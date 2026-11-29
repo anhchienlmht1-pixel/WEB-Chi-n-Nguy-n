@@ -893,3 +893,22 @@ b, strong { font-weight: 600; }
 /* Màu biểu đồ đi theo màu chủ đạo: cột/đường chính = --chart-1, phụ = --chart-2, so sánh = xám */
 :root { --chart-1: #10b981; --chart-2: #0f766e; --chart-3: #9aa8a3; }
 .theme-dark { --chart-1: #34d399; --chart-2: #2dd4bf; --chart-3: #6d8078; }
+
+/* ---------------------------------------------------------------------------
+   CHỮ TRONG BIỂU ĐỒ (recharts + SVG tự vẽ) — cùng thang chữ của web
+     Trục, nhãn cột     11px  Be Vietnam Pro, chữ số đều, màu phụ
+     Chú giải (legend)  12px  màu chữ phụ
+     Hộp thông tin      12.5px, tiêu đề 600
+   Biểu đồ nến (KLinePanel) đặt cùng font trong code: 11px.
+--------------------------------------------------------------------------- */
+.recharts-wrapper, .recharts-wrapper text, .recharts-wrapper tspan {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.recharts-cartesian-axis-tick text, .recharts-label, .recharts-label-list text { font-size: 11px; }
+.recharts-cartesian-axis-tick text { fill: var(--sm-mut); }
+.recharts-legend-item-text { font-size: 12px; color: var(--sm-egg2) !important; }
+.recharts-default-tooltip { font-size: 12.5px !important; border-radius: 10px !important; border-color: var(--sm-line) !important; background: var(--sm-pop) !important; box-shadow: 0 10px 30px -14px rgba(15, 26, 23, 0.35); }
+.recharts-tooltip-label { font-weight: 600; color: var(--sm-egg) !important; margin-bottom: 4px !important; }
+.recharts-tooltip-item { padding: 1px 0 !important; }
+svg text { font-family: var(--font-sans); }

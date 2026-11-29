@@ -115,7 +115,7 @@ export default function BankBarChart({
   // Cột xanh rêu đậm, đổ dần từ sáng (đỉnh) xuống tối (chân); cột đang chọn
   // chuyển vàng son. Chú thích/tooltip dùng màu đặc tương ứng.
   const gid = `moss-${title.replace(/[^a-z0-9]/gi, "").slice(0, 24)}`;
-  const MOSS = "#4f6b47";
+  const MOSS = "var(--chart-1)";
   const barColor = (v: number, on: boolean) =>
     signColor ? (v >= 0 ? "var(--heat-up)" : "var(--heat-down)") : on ? "#10b981" : MOSS;
   const barFill = (v: number, on: boolean) => (signColor || on ? barColor(v, on) : `url(#${gid})`);
@@ -236,7 +236,7 @@ export default function BankBarChart({
       </div>
       <div className="mt-1 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[0.8rem] text-[var(--ab-muted)]">
         <span className="flex items-center gap-1.5">
-          <i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: signColor ? "var(--heat-up)" : MOSS }} />
+          <i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: signColor ? "var(--heat-up)" : MOSS }} />
           {label1}
           {ax2 ? " (trục phải)" : ""}
         </span>

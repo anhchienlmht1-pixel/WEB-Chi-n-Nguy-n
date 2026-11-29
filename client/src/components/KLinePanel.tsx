@@ -25,8 +25,8 @@ import { dropUnclosedBars } from "../utils/sessionClose";
 // gọn với nhóm phân đoạn, cột biểu tượng vẽ bên trái, khung khối lượng mảnh.
 // Điểm Mua/Đóng lệnh của hệ thống tính từ phiên đã đóng.
 
-const UP = "#12a150";
-const DOWN = "#e5484d";
+const UP = "#12b76a";
+const DOWN = "#f04438";
 const FONT = "'Be Vietnam Pro', system-ui, sans-serif";
 
 // Thẻ màu có mũi nhọn chỉ vào nến: Mua dưới đáy nến, Đóng lệnh trên đỉnh nến.
@@ -140,7 +140,7 @@ function themeStyles(dark: boolean): DeepPartial<Styles> {
   const axis = dark ? "rgba(239,231,212,0.12)" : "rgba(31,43,29,0.12)";
   const tick = { color: text, family: FONT, size: 11 };
   const cross = { color: dark ? "rgba(230,200,120,0.55)" : "rgba(138,106,30,0.5)", dashedValue: [4, 3] };
-  const crossText = { backgroundColor: dark ? "#3a3218" : "#1f2b1d", borderColor: "transparent", family: FONT, size: 11, color: "#ffffff" };
+  const crossText = { backgroundColor: dark ? "#17241f" : "#0f1a17", borderColor: "transparent", family: FONT, size: 11, color: "#ffffff" };
   return {
     grid: { horizontal: { color: grid, style: LineType.Dashed, dashedValue: [3, 3] }, vertical: { show: false } },
     candle: {
