@@ -11,7 +11,7 @@ import { scanMovingAverages } from "../signals/maScanner.js";
 import { buildFundInsight } from "../signals/fundInsight.js";
 import { buildHoseBreadth } from "../signals/hoseBreadth.js";
 import { lastClosedSessionDate } from "../signals/sessionClose.js";
-import { writePrecomputed as writeBlob, type PrecomputeMeta, type PrecomputedName } from "../signals/precomputed.js";
+import { readPrecomputed, writePrecomputed as writeBlob, type PrecomputeMeta, type PrecomputedName } from "../signals/precomputed.js";
 
 // Không có nơi ghi: chạy thử, chỉ in kết quả (kiểm tra nguồn dữ liệu).
 const DRY = !process.env.PRECOMPUTE_OUT_DIR && !process.env.BLOB_READ_WRITE_TOKEN;
@@ -25,6 +25,13 @@ async function run(name: PrecomputedName, fn: () => Promise<unknown>): Promise<v
   const t = Date.now();
   try {
     const data = await fn();
+    // không ghi đè bản của phiên mới hơn bằng bản cũ hơn (nguồn lịch sử đôi khi trễ khi job chạy muộn)
+    const newDate = (data as { sessionDate?: string } | null)?.sessionDate;
+    const oldDate = newDate ? (await readPrecomputed<{ sessionDate?: string }>(name).catch(() => null))?.sessionDate : undefined;
+    if (newDate && oldDate && oldDate > newDate) {
+      console.log(`= ${name}: giữ bản phiên ${oldDate} (lần này chỉ có ${newDate})`);
+      return;
+    }
     await writePrecomputed(name, data);
     console.log(`✓ ${name} (${((Date.now() - t) / 1000).toFixed(1)}s)`);
   } catch (e) {
