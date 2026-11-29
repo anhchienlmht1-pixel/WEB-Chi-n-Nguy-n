@@ -14,12 +14,7 @@ export default function About() {
       <section className="relative overflow-hidden border-b border-[var(--sm-line)]">
         {/* nền: lưới mảnh + quầng lục bảo rất nhẹ, thay cho bảng giá chạy phía sau (rối mắt) */}
         <div aria-hidden="true" className="hero-bg pointer-events-none absolute inset-0" />
-        <div className="gutter-x relative z-[1] mx-auto grid max-w-[1920px] items-center gap-x-12 gap-y-10 pt-8 pb-16 lg:grid-cols-12 lg:pt-10 lg:pb-20">
-          <div className="lg:col-span-12">
-            <div className="max-w-[44rem]">
-              <SearchBox variant="hero" />
-            </div>
-          </div>
+        <div className="gutter-x relative z-[1] mx-auto grid max-w-[1920px] items-center gap-x-12 gap-y-10 pt-12 pb-16 lg:grid-cols-12 lg:pt-16 lg:pb-20">
           <div className="lg:col-span-7">
             <h1 className="text-[clamp(2.05rem,3.3vw,3.05rem)] leading-[1.14] tracking-[-0.03em] text-[var(--sm-egg)]">
               <span className="block">
@@ -49,6 +44,9 @@ export default function About() {
             <MarketIndexCards />
             <div className="mt-5">
               <HomePillarsCompact />
+            </div>
+            <div className="mt-5">
+              <SearchBox variant="hero" />
             </div>
           </div>
         </div>
