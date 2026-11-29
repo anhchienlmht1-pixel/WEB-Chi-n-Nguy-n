@@ -22,6 +22,7 @@ import { COMPANY_DOMAINS } from "../data/companyDomains.js";
 import { SECTOR_MAP } from "../data/sectorMap.js";
 import { getSessionStats } from "../signals/sessionStats.js";
 import { loadPrecomputed, readPrecomputed } from "../signals/precomputed.js";
+import { getForeignHistory, getPropHistory } from "../providers/cafefFlows.js";
 import type { HoseBreadth } from "../signals/hoseBreadth.js";
 import { buildFundInsight } from "../signals/fundInsight.js";
 import inspectFmarketApi from "../providers/fmarketInspect.js";
@@ -252,6 +253,24 @@ router.get(
     const data = await cached(`search:${q.toLowerCase()}`, 3600, () => provider.search(q));
     edgeCache(res, 3600, 86400);
     res.json({ results: data });
+  })
+);
+
+router.get(
+  "/flows/:symbol",
+  asyncHandler(async (req, res) => {
+    // Lịch sử khối ngoại + tự doanh ~1 năm (CafeF); mỗi phần lỗi riêng thì trả mảng rỗng.
+    const symbol = String(req.params.symbol).toUpperCase();
+    if (!/^[A-Z0-9]{3,10}$/.test(symbol)) {
+      res.status(400).json({ error: "Mã không hợp lệ" });
+      return;
+    }
+    const data = await cached(`flows:${symbol}`, 3 * 3600, async () => {
+      const [foreign, prop] = await Promise.all([getForeignHistory(symbol).catch(() => []), getPropHistory(symbol).catch(() => [])]);
+      return { symbol, foreign, prop };
+    });
+    edgeCache(res, 1800, 3600);
+    res.json(data);
   })
 );
 

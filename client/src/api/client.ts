@@ -381,3 +381,16 @@ export async function fetchMaScan(): Promise<MaScanHit[]> {
   const { data } = await api.get("/ma-scan", { timeout: 60_000 });
   return data.items;
 }
+
+export interface FlowDay {
+  date: string;
+  buy: number;
+  sell: number;
+  net: number;
+  own?: number;
+}
+/** Lịch sử khối ngoại và tự doanh ~1 năm của một mã (đồng, cũ → mới). */
+export async function fetchFlows(symbol: string): Promise<{ symbol: string; foreign: FlowDay[]; prop: FlowDay[] }> {
+  const { data } = await api.get(`/flows/${encodeURIComponent(symbol)}`, { timeout: 25_000 });
+  return data;
+}

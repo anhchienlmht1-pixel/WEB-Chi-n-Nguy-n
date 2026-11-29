@@ -18,12 +18,14 @@ import { RE_SYMBOLS } from "../data/realestate";
 import StockSummary, { type StockTab } from "../components/StockSummary";
 import NewsFeed from "../components/NewsFeed";
 import CompanyProfileCard from "../components/CompanyProfileCard";
+import StockFlows from "../components/StockFlows";
 
 // Trang từng mã: đầu trang (giá + chỉ số chính) và các tab
-//   Tổng quan (biểu đồ, sổ lệnh) · Tài chính · Mùa vụ giá · Tin tức · Hồ sơ doanh nghiệp.
+//   Tổng quan (biểu đồ, sổ lệnh) · Dòng tiền · Tài chính · Mùa vụ giá · Tin tức · Hồ sơ doanh nghiệp.
 // Chỉ số và phái sinh chỉ có Tổng quan.
 const STOCK_TABS: StockTab[] = [
   { id: "tong-quan", label: "Tổng quan" },
+  { id: "dong-tien", label: "Dòng tiền" },
   { id: "tai-chinh", label: "Tài chính" },
   { id: "mua-vu", label: "Mùa vụ giá" },
   { id: "tin-tuc", label: "Tin tức" },
@@ -73,6 +75,9 @@ export default function StockDetail() {
                 </div>
               )}
             </div>
+          )}
+          {tab === "dong-tien" && (
+            <StockFlows symbol={quote.symbol} sharesOutstanding={quote.marketCap && quote.price ? quote.marketCap / quote.price : null} />
           )}
           {tab === "mua-vu" && <SeasonalityHeatmap symbol={quote.symbol} />}
           {tab === "tin-tuc" && <NewsFeed symbol={quote.symbol} />}
