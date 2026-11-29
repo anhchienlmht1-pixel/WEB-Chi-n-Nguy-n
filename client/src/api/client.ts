@@ -352,6 +352,7 @@ export interface SessionStats {
   matched: number | null;
   vsAvg20: { today: number; avg20: number; pct: number; basis?: "value" | "volume" } | null;
   foreign: { buy: number; sell: number; net: number };
+  heat?: { s: string; g: string; p: number; c: number; cap: number }[];
 }
 export async function fetchSessionStats(): Promise<SessionStats> {
   const { data } = await api.get("/market/session-stats", { timeout: 30_000 });

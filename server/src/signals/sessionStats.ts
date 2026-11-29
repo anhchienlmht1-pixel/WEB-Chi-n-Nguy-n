@@ -3,6 +3,7 @@ import { getVpsExchangeSymbols, getVpsIndexRaw, getVpsRawStocks } from "../provi
 import { getKbsBoardRaw, kbsListedSharesFrom, kbsSessionRow } from "../providers/kbsMarketProvider.js";
 import { HOSE_SNAPSHOT } from "../providers/hoseList.js";
 import { readPrecomputed } from "./precomputed.js";
+import { SECTOR_MAP } from "../data/sectorMap.js";
 import type { HoseBreadth } from "./hoseBreadth.js";
 import { getHistoryWithFallback, getQuoteWithFallback } from "../providers/fallback.js";
 
@@ -27,6 +28,8 @@ export interface SessionStats {
   /** khối lượng khớp phiên này so với TB 20 phiên trước (lấy từ lịch sử VN-Index), null nếu chưa có */
   vsAvg20: { today: number; avg20: number; pct: number; basis: "value" | "volume" } | null;
   foreign: { buy: number; sell: number; net: number };
+  /** bản đồ nhiệt: mã, ngành, giá (nghìn đồng), % thay đổi, vốn hóa (đồng) — mọi mã HOSE có số CP niêm yết */
+  heat?: { s: string; g: string; p: number; c: number; cap: number }[];
 }
 
 let sharesCache: { at: number; map: Map<string, number> } | null = null;
@@ -160,5 +163,15 @@ export async function getSessionStats(): Promise<SessionStats> {
     matched: matched > 0 ? Math.round(matched) : null,
     vsAvg20,
     foreign: { buy: Math.round(fb), sell: Math.round(fs), net: Math.round(fb - fs) },
+    heat: rows
+      .filter((r) => shares.has(r.symbol) && r.ref > 0)
+      .map((r) => ({
+        s: r.symbol,
+        g: SECTOR_MAP[r.symbol] ?? "Khác",
+        p: Math.round(r.last * 100) / 100,
+        c: Math.round(((r.last - r.ref) / r.ref) * 10000) / 100,
+        cap: Math.round(r.last * 1000 * shares.get(r.symbol)!),
+      }))
+      .sort((a, b) => b.cap - a.cap)
   };
 }

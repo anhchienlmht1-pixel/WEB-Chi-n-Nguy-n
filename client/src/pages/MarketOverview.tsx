@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchHoseBreadth, fetchMaScan, fetchMarketOverview, fetchQuote, fetchSessionStats, type SessionStats } from "../api/client";
+import { fetchHistory, fetchHoseBreadth, fetchMaScan, fetchMarketOverview, fetchQuote, fetchSessionStats, type SessionStats } from "../api/client";
+import MarketHeatmap from "../components/MarketHeatmap";
+import CompanyLogo from "../components/CompanyLogo";
 import { usePolling } from "../hooks/usePolling";
 import { useLivePoll } from "../hooks/useMarketClock";
 import KLinePanel from "../components/KLinePanel";
@@ -440,6 +442,164 @@ function TopStocks({ quotes, loading }: { quotes: Quote[]; loading: boolean }) {
   );
 }
 
+// Đầu trang: VN-Index (giá, thay đổi, biên độ phiên), độ rộng, và các số chính của phiên.
+function IndexHeader({ st }: { st: SessionStats | null }) {
+  const q = usePolling(() => fetchQuote("VNINDEX"), [], useLivePoll(5_000));
+  const h = usePolling(() => fetchHistory("VNINDEX", "1Y"), [], 60 * 60_000);
+  const price = q.data?.price ?? st?.index?.price ?? 0;
+  const prev = q.data?.prevClose ?? st?.index?.prev ?? 0;
+  const ch = price && prev ? price - prev : 0;
+  const pct = prev ? (ch / prev) * 100 : 0;
+  const lo = q.data?.low ?? 0;
+  const hi = q.data?.high ?? 0;
+  const pos = hi > lo ? Math.min(100, Math.max(0, ((price - lo) / (hi - lo)) * 100)) : 50;
+  const pts = h.data?.points ?? [];
+  const h52 = pts.length ? Math.max(...pts.map((p) => p.high || p.close)) : null;
+  const l52 = pts.length ? Math.min(...pts.map((p) => p.low || p.close)) : null;
+  const b = st?.breadth;
+  const kv: [string, React.ReactNode][] = [
+    ["Thanh khoản khớp", st?.matched != null ? ty(st.matched) : "—"],
+    [
+      "So với TB 20 phiên",
+      st?.vsAvg20 ? <span className={tone(st.vsAvg20.pct)}>{`${sign(st.vsAvg20.pct)}${vn(Math.abs(st.vsAvg20.pct), 1)}%`}</span> : "—",
+    ],
+    ["Khối ngoại ròng", st ? <span className={tone(st.foreign.net)}>{`${sign(st.foreign.net)}${ty(st.foreign.net)}`}</span> : "—"],
+    ["Cao – thấp 52 tuần", h52 && l52 ? `${vn(h52, 0)} – ${vn(l52, 0)}` : "—"],
+  ];
+  return (
+    <section className={`${CARD} p-5 sm:p-6`} aria-label="VN-Index">
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-[rgba(127,120,90,0.12)] px-2 py-1 text-[0.8rem] font-semibold">VN-Index</span>
+            <span className="text-[0.8rem] text-[var(--sm-mut)]">HOSE</span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-[clamp(2.1rem,3.6vw,2.7rem)] font-bold leading-none tracking-[-0.02em] tabular-nums">{price ? vn(price) : "—"}</span>
+            <span className={`text-[1.1rem] font-semibold tabular-nums ${tone(ch)}`}>
+              {sign(ch)}
+              {vn(Math.abs(ch))}
+            </span>
+            <span
+              className={`rounded-md px-2 py-0.5 text-[0.92rem] font-semibold tabular-nums ${tone(ch)}`}
+              style={{ background: ch > 0 ? "rgba(16,185,129,0.12)" : ch < 0 ? "rgba(217,45,32,0.10)" : "rgba(224,178,74,0.16)" }}
+            >
+              {sign(pct)}
+              {vn(Math.abs(pct))}%
+            </span>
+          </div>
+          {hi > 0 && lo > 0 && (
+            <div className="mt-4 max-w-[28rem]">
+              <div className="flex justify-between text-[0.78rem] text-[var(--sm-mut)]">
+                <span>Thấp nhất phiên</span>
+                <span>Cao nhất phiên</span>
+              </div>
+              <div className="mt-1 flex items-center gap-3">
+                <b className="text-[0.92rem] tabular-nums">{vn(lo)}</b>
+                <div className="relative h-1.5 flex-1 rounded-full bg-[rgba(127,120,90,0.18)]">
+                  <i className="absolute inset-y-0 left-0 rounded-full bg-[var(--sm-gold)]" style={{ width: `${pos}%` }} />
+                  <i className="absolute -top-1 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-[var(--sm-panel)] bg-[var(--sm-egg)]" style={{ left: `${pos}%` }} />
+                </div>
+                <b className="text-[0.92rem] tabular-nums">{vn(hi)}</b>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 lg:col-span-7 lg:border-l lg:border-[var(--sm-line2)] lg:pl-10">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[0.85rem] text-[var(--sm-mut)]">Độ rộng thị trường</span>
+            {b && (
+              <span className="flex items-center gap-3 text-[0.9rem] font-semibold tabular-nums">
+                <span className="up">
+                  ▲ {b.up} <span className="text-[#a03cc9]">({b.ceiling})</span>
+                </span>
+                <span className="text-[#b8862a]">■ {b.flat}</span>
+                <span className="down">
+                  ▼ {b.down} <span className="text-[#1e8fb8]">({b.floor})</span>
+                </span>
+              </span>
+            )}
+          </div>
+          <div className="mt-2 flex h-2 gap-[2px] overflow-hidden rounded-full bg-[rgba(127,120,90,0.15)]">
+            {b && b.up + b.flat + b.down > 0 && (
+              <>
+                <i className="block h-full bg-[var(--sm-up)]" style={{ width: `${(b.up / (b.up + b.flat + b.down)) * 100}%` }} />
+                <i className="block h-full bg-[#e0b24a]" style={{ width: `${(b.flat / (b.up + b.flat + b.down)) * 100}%` }} />
+                <i className="block h-full bg-[var(--sm-dn)]" style={{ width: `${(b.down / (b.up + b.flat + b.down)) * 100}%` }} />
+              </>
+            )}
+          </div>
+          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+            {kv.map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="text-[0.8rem] text-[var(--sm-mut)]">{k}</dt>
+                <dd className="mt-1 truncate text-[1.02rem] font-semibold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-[0.75rem] text-[var(--sm-mut)]">(trong ngoặc: số mã tăng trần / giảm sàn)</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Cột phải: 10 mã đỡ VN-Index nhiều nhất và 10 mã kéo giảm nhiều nhất trong phiên.
+function TopImpact({ st }: { st: SessionStats | null }) {
+  const imp = st?.impact ?? [];
+  const pos = [...imp].filter((x) => x.points > 0).sort((a, b) => b.points - a.points).slice(0, 10);
+  const neg = [...imp].filter((x) => x.points < 0).sort((a, b) => a.points - b.points).slice(0, 10);
+  const List = ({ title, rows, up }: { title: string; rows: typeof imp; up: boolean }) => (
+    <div className="rounded-xl p-3" style={{ background: up ? "rgba(16,185,129,0.06)" : "rgba(217,45,32,0.05)" }}>
+      <h3 className="px-1 text-[0.95rem] text-[var(--sm-egg)]">{title}</h3>
+      <table className="mt-2 w-full text-[0.86rem] tabular-nums">
+        <thead>
+          <tr className="text-[0.72rem] text-[var(--sm-mut)]">
+            <th className="px-1 pb-1 text-left font-medium">Mã</th>
+            <th className="px-1 pb-1 text-right font-medium">% thay đổi</th>
+            <th className="px-1 pb-1 text-right font-medium">Tác động (điểm)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={3} className="px-1 py-3 text-[var(--sm-mut)]">
+                {st ? "Chưa có số liệu phiên." : "Đang tải…"}
+              </td>
+            </tr>
+          ) : (
+            rows.map((r) => (
+              <tr key={r.symbol} className="border-t border-[var(--sm-line2)]">
+                <td className="px-1 py-1.5">
+                  <Link to={`/stock/${r.symbol}`} className="flex items-center gap-2 font-semibold hover:text-[var(--sm-gold2)]">
+                    <CompanyLogo symbol={r.symbol} size={18} fallback="space" />
+                    {r.symbol}
+                  </Link>
+                </td>
+                <td className={`px-1 py-1.5 text-right ${tone(r.changePercent)}`}>
+                  {sign(r.changePercent)}
+                  {vn(Math.abs(r.changePercent))}%
+                </td>
+                <td className={`px-1 py-1.5 text-right font-semibold ${tone(r.points)}`}>
+                  {sign(r.points)}
+                  {vn(Math.abs(r.points))}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+  return (
+    <section className={`${CARD} flex h-full flex-col gap-3 p-4`} aria-label="Cổ phiếu tác động mạnh nhất">
+      <h2 className="px-1 text-[1.15rem] text-[var(--sm-egg)]">Tác động mạnh nhất đến VN-Index</h2>
+      <List title="Đỡ chỉ số" rows={pos} up />
+      <List title="Kéo giảm chỉ số" rows={neg} up={false} />
+    </section>
+  );
+}
+
 export default function MarketOverview() {
   const board = usePolling(fetchMarketOverview, [], useLivePoll(5_000));
   const quotes = useMemo(() => (board.data?.quotes ?? []).filter((q) => q.price > 0 && q.volume > 0), [board.data]);
@@ -449,17 +609,40 @@ export default function MarketOverview() {
     <div className="text-[var(--sm-egg)]">
       <PageHeader section="Dữ liệu thị trường" title="Toàn cảnh thị trường" subtitle="Chỉ số, độ rộng, ngành và dòng tiền khối ngoại trong phiên, gom vào một trang." />
 
-      <div className="gutter-x mx-auto flex max-w-[1920px] flex-col gap-6 pt-8 pb-20">
-        <div className="grid items-stretch gap-6 lg:h-[640px] lg:grid-cols-12">
-          <div className="min-h-[460px] min-w-0 lg:col-span-8 lg:min-h-0">
+      <div className="gutter-x mx-auto flex max-w-[1920px] flex-col gap-6 pt-6 pb-20">
+        <IndexHeader st={stats.data} />
+
+        <div className="grid items-stretch gap-6 lg:grid-cols-12">
+          <div className="min-h-[460px] min-w-0 lg:col-span-8 lg:h-[760px]">
             <KLinePanel symbol="VNINDEX" height={460} fill soft />
+          </div>
+          <div className="min-w-0 lg:col-span-4">
+            <TopImpact st={stats.data} />
+          </div>
+        </div>
+
+        <section className={`${CARD} p-4 sm:p-5`} aria-label="Bản đồ thị trường">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-[1.3rem] text-[var(--sm-egg)]">Bản đồ thị trường</h2>
+              <p className="text-[0.85rem] text-[var(--sm-mut)]">Mã HOSE theo ngành, ô to là vốn hóa lớn, màu theo % thay đổi trong phiên. Bấm vào ô để xem mã.</p>
+            </div>
+          </div>
+          {stats.data?.heat?.length ? (
+            <MarketHeatmap items={stats.data.heat} />
+          ) : (
+            <div className="h-[520px] animate-pulse rounded-xl bg-[var(--ab-skel)]" />
+          )}
+        </section>
+
+        <div className="grid items-stretch gap-6 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-8">
+            <ImpactChart st={stats.data} />
           </div>
           <div className="min-w-0 lg:col-span-4">
             <SessionPanel st={stats.data} />
           </div>
         </div>
-
-        <ImpactChart st={stats.data} />
         <Breadth />
         <SectorsToday quotes={quotes} loading={loading} />
         <TopStocks quotes={quotes} loading={loading} />
