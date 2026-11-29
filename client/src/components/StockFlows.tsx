@@ -262,7 +262,7 @@ function FlowCard({
             <ComposedChart data={view} syncId={`flow-${sync}`} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--sm-chart-grid)" />
               <XAxis dataKey="date" tickFormatter={dm} minTickGap={36} tickLine={false} axisLine={{ stroke: "var(--sm-line)" }} />
-              <YAxis width={44} tickFormatter={yFmt} tickLine={false} axisLine={false} />
+              <YAxis width={56} tickFormatter={yFmt} tickLine={false} axisLine={false} />
               <ReferenceLine y={0} stroke="var(--sm-line)" />
               <Tooltip
                 cursor={{ fill: "rgba(127,120,90,0.08)" }}
