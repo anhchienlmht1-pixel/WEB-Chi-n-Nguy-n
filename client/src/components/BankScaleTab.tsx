@@ -167,7 +167,7 @@ export default function BankScaleTab({ group }: { group: GroupFilter }) {
                           className="absolute inset-y-0 left-0 rounded-[3px]"
                           style={{
                             width: `${Math.max(2, (Math.abs(v) / maxSort) * 130)}px`,
-                            background: isYoy ? (v >= 0 ? "var(--heat-up)" : "var(--heat-down)") : "linear-gradient(90deg,#0f1a17,#6a8a5e)",
+                            background: isYoy ? (v >= 0 ? "var(--heat-up)" : "var(--heat-down)") : "linear-gradient(90deg,var(--chart-2),var(--chart-1))",
                             opacity: isYoy ? 0.3 + 0.7 * (Math.abs(v) / maxSort) : 1,
                           }}
                         />

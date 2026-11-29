@@ -10,7 +10,7 @@ import type { TradingSignal } from "../utils/signals";
 type Key = "1D" | "5D" | "1M" | "6M" | "YTD" | "1Y" | "5Y" | "ALL";
 const KEYS: Key[] = ["1D", "5D", "1M", "6M", "YTD", "1Y", "5Y", "ALL"];
 
-const GOLD = "#d9b155";
+const GOLD = "var(--chart-1)";
 const AXIS = "#82958c";
 const VOL = "rgba(203,191,159,0.28)";
 

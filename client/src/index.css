@@ -889,3 +889,7 @@ b, strong { font-weight: 600; }
     linear-gradient(to right, rgba(236, 242, 239, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(236, 242, 239, 0.04) 1px, transparent 1px);
 }
+
+/* Màu biểu đồ đi theo màu chủ đạo: cột/đường chính = --chart-1, phụ = --chart-2, so sánh = xám */
+:root { --chart-1: #10b981; --chart-2: #0f766e; --chart-3: #9aa8a3; }
+.theme-dark { --chart-1: #34d399; --chart-2: #2dd4bf; --chart-3: #6d8078; }

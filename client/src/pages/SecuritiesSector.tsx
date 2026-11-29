@@ -428,7 +428,7 @@ function ScaleTab({ d, group }: { d: SecSector; group: SecGroupFilter }) {
 
 /* ------------------------------------------------------------ Thị phần môi giới */
 
-const LINE_COLORS = ["#10b981", "#4f8a5b", "#2f7fd6", "#d6456b", "#8a5cc4", "#14a3a3", "#d08a1e", "#6b7b5e", "#a14f3a", "#5a6fb0", "#9b8f6a", "#3f9f86"];
+const LINE_COLORS = ["#10b981", "var(--chart-2)", "#2f7fd6", "#d6456b", "#8a5cc4", "#14a3a3", "#d08a1e", "#6b7b5e", "#a14f3a", "#5a6fb0", "#9b8f6a", "#3f9f86"];
 
 function ShareTab({ d }: { d: SecSector }) {
   const sh = d.share;

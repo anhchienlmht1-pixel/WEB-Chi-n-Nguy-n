@@ -818,7 +818,7 @@ export default function SectorWavesPage() {
                         <YAxis yAxisId="b" orientation="right" width={52} domain={[0, 100]} tick={{ fontSize: 10, fill: "var(--sm-mut)" }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
                         <Tooltip content={() => null} cursor={{ fill: "rgba(16,185,129,0.08)" }} />
                         <ReferenceLine yAxisId="b" y={d.threshold} stroke="rgba(16,185,129,0.5)" strokeDasharray="3 3" />
-                        <Bar yAxisId="w" dataKey="waves" fill="#1f9d63" isAnimationActive={false} />
+                        <Bar yAxisId="w" dataKey="waves" fill="var(--chart-1)" isAnimationActive={false} />
                         <Line yAxisId="b" dataKey="breadth" stroke="var(--sm-gold)" strokeWidth={1.8} dot={false} isAnimationActive={false} />
                       </ComposedChart>
                     </ResponsiveContainer>

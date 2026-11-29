@@ -27,7 +27,7 @@ const median = (xs: number[]) => {
   const m = Math.floor(s.length / 2);
   return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0;
 };
-const GROUP_COLOR: Record<string, string> = { "Cho vay margin": "#10b981", "Tự doanh": "#4f8a5b", Khác: "#5b8def" };
+const GROUP_COLOR: Record<string, string> = { "Cho vay margin": "#10b981", "Tự doanh": "var(--chart-2)", Khác: "#5b8def" };
 
 function RangeBar({ sym, s }: { sym: string; s: SecPbStat }) {
   const lo = s.min;

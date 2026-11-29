@@ -129,7 +129,7 @@ function ScorePill({ s }: { s: number | null }) {
 
 /* ----------------------------------------- Người mua trả trước & tồn kho */
 
-const LINE_COLORS = ["#10b981", "#4f8a5b", "#2f7fd6", "#d6456b", "#8a5cc4", "#14a3a3", "#d08a1e", "#6b7b5e", "#a14f3a", "#5a6fb0", "#9b8f6a", "#3f9f86", "#b0577f"];
+const LINE_COLORS = ["#10b981", "var(--chart-2)", "#2f7fd6", "#d6456b", "#8a5cc4", "#14a3a3", "#d08a1e", "#6b7b5e", "#a14f3a", "#5a6fb0", "#9b8f6a", "#3f9f86", "#b0577f"];
 const TREND_KEYS: { k: ReLongKey; label: string; ratio: boolean }[] = [
   { k: "prepaid", label: "Người mua trả tiền trước", ratio: false },
   { k: "inventory", label: "Hàng tồn kho", ratio: false },

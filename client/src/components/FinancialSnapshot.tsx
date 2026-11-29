@@ -22,8 +22,8 @@ import { formatPercent } from "../utils/format";
 // Bảng màu Sơn mài: vàng son cho chỉ tiêu chính (lợi nhuận, ROE, P/E), vỏ trứng
 // cho chỉ tiêu đi kèm (doanh thu, P/B). Lưới chỉ kẻ ngang, rất mờ.
 const REVENUE_COLOR = "#9aa8a3";
-const PROFIT_COLOR = "#d9b155";
-const PE_COLOR = "#d9b155";
+const PROFIT_COLOR = "var(--chart-1)";
+const PE_COLOR = "var(--chart-1)";
 const PB_COLOR = "#9aa8a3";
 const GRID = "rgba(239,231,212,0.07)";
 const AXIS = "#82958c";

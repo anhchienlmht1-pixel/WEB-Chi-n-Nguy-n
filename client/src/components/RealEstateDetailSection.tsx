@@ -10,9 +10,9 @@ const C = {
   stock: "var(--sm-stock)",
   stock2: "var(--sm-stock2)",
   ind: "var(--sm-ind)",
-  gold: "#d9b155",
+  gold: "var(--chart-1)",
   egg: "#9aa8a3",
-  moss: "#6f8f63",
+  moss: "var(--chart-2)",
   mossDark: "#0f1a17",
   sky: "#7fb3c8",
   rose: "#e08a7a",
@@ -20,7 +20,7 @@ const C = {
   grid: "rgba(127,120,90,0.14)",
   axis: "#82958c",
 };
-const STACK = ["#10b981", "#4f8a5b", "#7fb3c8", "#a68bc4", "#e08a7a", "#3f9f86", "#9b8f6a"];
+const STACK = ["#10b981", "var(--chart-2)", "#7fb3c8", "#a68bc4", "#e08a7a", "#3f9f86", "#9b8f6a"];
 
 const vn = (n: number, d = 1) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const qShort = (q: string) => q.replace(/^Q(\d) 20(\d\d)$/, "Q$1/$2");

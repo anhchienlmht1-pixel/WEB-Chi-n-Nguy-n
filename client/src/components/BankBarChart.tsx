@@ -133,8 +133,8 @@ export default function BankBarChart({
         <svg viewBox={`0 0 ${W} ${H}`} className={`block h-auto w-full ${compact ? "min-w-[520px]" : "min-w-[640px]"} sm:min-w-0`} role="img" aria-label={title}>
           <defs>
             <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6a8a5e" />
-              <stop offset="100%" stopColor="#0f1a17" />
+              <stop offset="0%" stopColor="var(--chart-2)" />
+              <stop offset="100%" stopColor="var(--chart-1)" />
             </linearGradient>
           </defs>
           {grid.map((k) => (
