@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Bar, CartesianGrid, Cell, ComposedChart, Area, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { fetchFlows, fetchHistory, type FlowDay } from "../api/client";
+import { fetchCompanyProfile, fetchFlows, fetchHistory, type FlowDay } from "../api/client";
 import { usePolling } from "../hooks/usePolling";
 
 // Tab "Dòng tiền" của trang mã: 5 chỉ báo, mỗi thẻ gồm đường giá phía trên và chỉ báo bên dưới
@@ -41,6 +41,9 @@ interface Row {
 export default function StockFlows({ symbol, sharesOutstanding }: { symbol: string; sharesOutstanding?: number | null }) {
   const [range, setRange] = useState<number>(130);
   const hist = usePolling(() => fetchHistory(symbol, "1Y"), [symbol], 30 * 60_000);
+  // số CP lưu hành: lấy từ vốn hóa ÷ giá nếu có, không thì từ hồ sơ công ty
+  const profile = usePolling(() => (sharesOutstanding ? Promise.resolve(null) : fetchCompanyProfile(symbol).catch(() => null)), [symbol, sharesOutstanding], 24 * 3600_000);
+  const shares = sharesOutstanding || profile.data?.outstandingShares || null;
   const flows = usePolling(() => fetchFlows(symbol).catch(() => ({ symbol, foreign: [] as FlowDay[], prop: [] as FlowDay[] })), [symbol], 60 * 60_000);
 
   const rows = useMemo<Row[]>(() => {
@@ -71,11 +74,11 @@ export default function StockFlows({ symbol, sharesOutstanding }: { symbol: stri
         fCum: null,
         pNet: pMap.has(date) ? pMap.get(date)! : null,
         pCum: null,
-        turnover: sharesOutstanding && sharesOutstanding > 0 ? (p.volume / sharesOutstanding) * 100 : null,
+        turnover: shares && shares > 0 ? (p.volume / shares) * 100 : null,
       });
     }
     return out;
-  }, [hist.data, flows.data, sharesOutstanding]);
+  }, [hist.data, flows.data, shares]);
 
   // cắt theo khung thời gian rồi mới cộng dồn, để đường lũy kế bắt đầu từ 0 ở đầu khung
   const view = useMemo(() => {
