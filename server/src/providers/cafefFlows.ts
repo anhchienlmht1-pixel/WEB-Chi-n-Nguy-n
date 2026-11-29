@@ -35,11 +35,18 @@ async function getJson(path: string): Promise<any> {
 }
 
 export async function getForeignHistory(symbol: string, size = 260): Promise<ForeignDay[]> {
-  const j = await getJson(`GDKhoiNgoai.ashx?Symbol=${encodeURIComponent(symbol)}&StartDate=&EndDate=&PageIndex=1&PageSize=${size}`);
-  const rows: any[] = j?.Data?.Data ?? [];
+  // CafeF trả tối đa 30 phiên mỗi trang cho khối ngoại: lấy trang 1 để biết tổng số, rồi các trang còn lại song song
+  const PAGE = 30;
+  const url = (i: number) => `GDKhoiNgoai.ashx?Symbol=${encodeURIComponent(symbol)}&StartDate=&EndDate=&PageIndex=${i}&PageSize=${PAGE}`;
+  const first = await getJson(url(1));
+  const total = Math.min(size, Number(first?.Data?.TotalCount) || 0);
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, k) => getJson(url(k + 2)).catch(() => null)));
+  const rows: any[] = [first, ...rest].flatMap((j) => (j?.Data?.Data ?? []) as any[]);
+  const seen = new Set<string>();
   return rows
     .map((x) => ({ date: iso(x.Ngay), buy: num(x.GtMua), sell: num(x.GtBan), net: num(x.GtMua) - num(x.GtBan), own: x.DangSoHuu != null ? num(x.DangSoHuu) : undefined }))
-    .filter((x) => x.date)
+    .filter((x) => x.date && !seen.has(x.date) && (seen.add(x.date), true))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
