@@ -127,13 +127,6 @@ const ICON: Record<string, ReactNode> = {
 const UP = "#2f8a55";
 const DN = "#b3261e";
 const ART: Record<string, ReactNode> = {
-  bars: (
-    <>
-      {[38, 52, 46, 64, 58, 76, 70, 90].map((h, i) => (
-        <rect key={i} x={6 + i * 24} y={104 - h} width="16" height={h} rx="3" fill="currentColor" opacity={0.35 + i * 0.08} />
-      ))}
-    </>
-  ),
   pulse: (
     <>
       <rect x="0" y="0" width="46" height="110" fill={UP} opacity="0.35" />
@@ -339,40 +332,74 @@ export function HomePillars() {
 }
 
 /* ------------------------- Ba bước rút gọn cho phần mở đầu trang chủ */
-const SHORT: { title: string; line: string; to: string; art: string }[] = [
-  { title: "Dữ liệu", line: "Lợi nhuận, định giá ngân hàng, chứng khoán, bất động sản mỗi quý.", to: "/nganh-ngan-hang", art: "bars" },
-  { title: "Sóng ngành", line: "Dòng tiền đang vào ngành nào, thị trường có thuận lợi để mua mới.", to: "/song-nganh", art: "heat" },
-  { title: "Tín hiệu", line: "Mã đang đi lên, mua từng phần, thoát khi gãy xu hướng.", to: "/tin-hieu", art: "candles" },
+// Một khối danh sách gọn kiểu ứng dụng tài chính: icon nét mảnh (bộ Lucide, ISC),
+// tên + một dòng mô tả, nhãn tần suất cập nhật, mũi tên. Đơn sắc, không minh họa.
+const LUCIDE: Record<string, ReactNode> = {
+  // chart-column-increasing
+  data: (
+    <>
+      <path d="M13 17V9" />
+      <path d="M18 17V5" />
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="M8 17v-3" />
+    </>
+  ),
+  // waves
+  waves: (
+    <>
+      <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+      <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+      <path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+    </>
+  ),
+  // radar
+  radar: (
+    <>
+      <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" />
+      <path d="M4 6h.01" />
+      <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35" />
+      <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67" />
+      <path d="M12 18h.01" />
+      <path d="M17.99 11.66A6 6 0 0 1 15.77 16.67" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="m13.41 10.59 5.66-5.66" />
+    </>
+  ),
+};
+
+const SHORT: { title: string; line: string; to: string; icon: string; tag: string }[] = [
+  { title: "Dữ liệu ngành", line: "Lợi nhuận, sức khỏe tài chính và định giá ngân hàng, chứng khoán, bất động sản.", to: "/nganh-ngan-hang", icon: "data", tag: "Theo quý" },
+  { title: "Sóng ngành", line: "Dòng tiền đang vào ngành nào, thị trường có thuận lợi để mua mới hay không.", to: "/song-nganh", icon: "waves", tag: "Hằng tuần" },
+  { title: "Tín hiệu xu hướng", line: "Mã đang đi lên, mua từng phần, thoát khi gãy xu hướng, công khai mọi lệnh.", to: "/tin-hieu", icon: "radar", tag: "Sau mỗi phiên" },
 ];
 
 export function HomePillarsCompact() {
   return (
-    <ol className="relative flex flex-col gap-3" aria-label="Ba bước đọc thị trường">
-      {SHORT.map((x, i) => {
-        const p = PILLARS[i];
-        return (
-          <li key={x.title}>
-            <Link
-              to={x.to}
-              className="group grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-2xl border border-[var(--sm-line)] bg-[var(--sm-panel)] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-[transform,box-shadow] hover:-translate-y-px hover:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)] sm:p-5"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full font-display text-[1.3rem] text-white" style={{ background: p.accent }} aria-hidden="true">
-                {i + 1}
-              </span>
-              <span className="min-w-0">
-                <b className="block font-display text-[1.35rem] leading-tight" style={{ color: p.accent }}>
-                  {x.title}
-                </b>
-                <span className="mt-1 block text-[0.95rem] leading-snug text-[var(--sm-egg2)]">{x.line}</span>
-              </span>
-              <svg viewBox="0 0 200 110" aria-hidden="true" className="hidden h-[54px] w-[98px] shrink-0 opacity-70 transition-opacity group-hover:opacity-100 sm:block" style={{ color: p.accent }}>
-                {ART[x.art]}
-              </svg>
-            </Link>
-          </li>
-        );
-      })}
-    </ol>
+    <nav aria-label="Bull Stock có gì" className="overflow-hidden rounded-2xl border backdrop-blur-md border-[var(--sm-line)] bg-[var(--sm-panel)] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-20px_rgba(0,0,0,0.25)]">
+      {SHORT.map((x, i) => (
+        <Link
+          key={x.title}
+          to={x.to}
+          className={`group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-[rgba(201,162,74,0.07)] focus-visible:bg-[rgba(201,162,74,0.07)] sm:px-5 ${i > 0 ? "border-t border-[var(--sm-line2)]" : ""}`}
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--sm-line)] text-[var(--sm-egg)] transition-colors group-hover:border-[var(--sm-gold)] group-hover:text-[var(--sm-gold2)]">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {LUCIDE[x.icon]}
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <b className="text-[1.02rem] font-semibold leading-tight text-[var(--sm-egg)]">{x.title}</b>
+              <span className="rounded-full bg-[rgba(127,120,90,0.12)] px-2 py-0.5 text-[0.72rem] font-medium leading-none text-[var(--sm-mut)]">{x.tag}</span>
+            </span>
+            <span className="mt-1 block text-[0.9rem] leading-snug text-[var(--sm-egg2)]">{x.line}</span>
+          </span>
+          <svg viewBox="0 0 20 20" width="16" height="16" className="shrink-0 text-[var(--sm-mut)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--sm-gold2)]" aria-hidden="true">
+            <path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </Link>
+      ))}
+    </nav>
   );
 }
 
