@@ -4,7 +4,7 @@ import { OrderBookTab, PriceLevelsTab, inSession } from "./StockTapeTabs";
 import AnimatedNumber from "./AnimatedNumber";
 import { usePolling } from "../hooks/usePolling";
 import { useMemo, useState, type ReactNode } from "react";
-import { fetchCompanyProfile, fetchFinancials, fetchHistory } from "../api/client";
+import { fetchCompanyProfile, fetchFinancials, fetchFlows, fetchHistory } from "../api/client";
 import { computeTradingSignals, latestConditions, type TradingSignal } from "../utils/signals";
 import { dropUnclosedBars } from "../utils/sessionClose";
 import type { Quote } from "../types";
@@ -264,7 +264,14 @@ export default function StockSummary({
   // room còn lại -> NN đang sở hữu = trần − room còn lại.
   const capPct = quote.foreignOwnershipPercent ?? null;
   const roomPct = quote.foreignRoomPercent ?? null;
-  const ownPct = capPct != null && roomPct != null ? Math.max(0, capPct - roomPct) : null;
+  // % NN đang sở hữu: ưu tiên số CafeF công bố theo phiên (khớp với SSI); thiếu thì tính từ trần − room còn lại
+  const { data: flows } = usePolling(
+    () => (isIndexOrFutures ? Promise.resolve(null) : fetchFlows(symbol).catch(() => null)),
+    [symbol, isIndexOrFutures],
+    60 * 60_000
+  );
+  const ownCafef = flows?.foreign?.length ? flows.foreign[flows.foreign.length - 1].own ?? null : null;
+  const ownPct = ownCafef != null ? ownCafef : capPct != null && roomPct != null ? Math.max(0, capPct - roomPct) : null;
 
   // Bố cục tổng quan: đầu trang (logo, tên, mã, giá, ngành), bên trái biểu đồ
   // giá + % thay đổi theo khung thời gian, bên phải bảng số liệu phiên và định
@@ -293,7 +300,7 @@ export default function StockSummary({
     ["Mua", count(quote.foreignBuyVolume, "")],
     ["Bán", count(quote.foreignSellVolume, "")],
     ["Mua − bán ròng", net == null ? null : `${net > 0 ? "+" : net < 0 ? "−" : ""}${Math.abs(Math.round(net)).toLocaleString("vi-VN")}`, net == null ? undefined : net > 0 ? "up" : net < 0 ? "down" : undefined],
-    ["Room tối đa", capPct != null ? p2(capPct) : null],
+    ["Room tối đa", ownCafef != null && roomPct != null ? p2(ownCafef + roomPct) : capPct != null ? p2(capPct) : null],
     ["Đang sở hữu", ownPct != null ? p2(ownPct) : null],
     ["Room còn lại (CP)", room ? room.replace(" CP", "") : null],
     ["Room còn lại (%)", roomPct != null ? p2(roomPct) : null],
