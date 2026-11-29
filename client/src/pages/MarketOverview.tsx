@@ -5,6 +5,7 @@ import { usePolling } from "../hooks/usePolling";
 import { useLivePoll } from "../hooks/useMarketClock";
 import KLinePanel from "../components/KLinePanel";
 import type { Quote } from "../types";
+import PageHeader from "../components/PageHeader";
 
 // Toàn cảnh thị trường: chỉ số, độ rộng và thanh khoản từng sàn, ngành hôm nay,
 // cổ phiếu nổi bật và khối ngoại. Chỉ là số liệu phiên, không kèm nhận định mua bán.
@@ -446,14 +447,7 @@ export default function MarketOverview() {
   const stats = usePolling(fetchSessionStats, [], useLivePoll(20_000));
   return (
     <div className="text-[var(--sm-egg)]">
-      <header className="border-b border-[var(--sm-line)] bg-[var(--sm-panel)]">
-        <div className="gutter-x mx-auto max-w-[1920px] py-8">
-          <h1 className="text-[clamp(2rem,3.6vw,2.8rem)] leading-tight text-[var(--sm-egg)]">Toàn cảnh thị trường</h1>
-          <p className="mt-2 max-w-[44rem] text-[1.05rem] leading-relaxed text-[var(--sm-egg2)]">
-            Chỉ số, độ rộng, ngành và dòng tiền khối ngoại trong phiên, gom vào một trang.
-          </p>
-        </div>
-      </header>
+      <PageHeader section="Dữ liệu thị trường" title="Toàn cảnh thị trường" subtitle="Chỉ số, độ rộng, ngành và dòng tiền khối ngoại trong phiên, gom vào một trang." />
 
       <div className="gutter-x mx-auto flex max-w-[1920px] flex-col gap-6 pt-8 pb-20">
         <div className="grid items-stretch gap-6 lg:h-[640px] lg:grid-cols-12">

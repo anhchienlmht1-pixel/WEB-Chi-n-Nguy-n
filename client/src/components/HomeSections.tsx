@@ -19,7 +19,7 @@ export function SectionHead({ title, lead, id, right }: { title: string; lead?: 
   return (
     <div id={id} className="mb-6 flex scroll-mt-28 flex-wrap items-end justify-between gap-x-8 gap-y-3">
       <div className="max-w-[44rem]">
-        <h2 className="text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight text-[var(--sm-egg)]">{title}</h2>
+        <h2 className="text-[1.5rem] leading-tight text-[var(--sm-egg)]">{title}</h2>
         {lead && <p className="mt-2 text-[1.02rem] leading-relaxed text-[var(--sm-egg2)]">{lead}</p>}
       </div>
       {right}
@@ -267,7 +267,7 @@ export function HomePillars() {
             <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[0.8rem] font-semibold text-white" style={{ background: p.accent }}>
               Bước {i + 1}
             </span>
-            <h2 className="pl-accent mt-3 text-[clamp(1.8rem,2.8vw,2.4rem)] leading-tight" style={{ color: p.accent }}>
+            <h2 className="pl-accent mt-3 text-[1.5rem] leading-tight" style={{ color: p.accent }}>
               {p.title}
             </h2>
             <p className="mt-3 text-[1.08rem] leading-relaxed text-[var(--sm-egg2)]">{p.message}</p>
@@ -453,7 +453,7 @@ export function AdvisorAndAccount() {
     <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
       <div className="rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-6 sm:p-7">
         <p className="text-[0.85rem] text-[var(--sm-mut)]">Người phụ trách</p>
-        <h3 className="mt-1 text-[1.6rem] leading-tight text-[var(--sm-egg)]">Nguyễn Anh Chiến</h3>
+        <h3 className="mt-1 text-[1.2rem] leading-tight text-[var(--sm-egg)]">Nguyễn Anh Chiến</h3>
         <p className="mt-1 text-[1rem] text-[var(--sm-gold2)]">Chuyên viên tư vấn đầu tư, CTCP Chứng khoán KAFI</p>
         <p className="mt-3 max-w-xl text-[1rem] leading-relaxed text-[var(--sm-egg2)]">
           Đầu tư theo xu hướng, đặt quản trị rủi ro lên hàng đầu: đi theo con sóng lớn, sai thì cắt sớm.
@@ -483,7 +483,7 @@ export function AdvisorAndAccount() {
       <div className="flex flex-col rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-panel)] p-6 sm:p-7">
         <div className="flex items-center gap-3">
           <img src="/kafi-logo.png" alt="Logo KAFI" className="block h-11! w-11 rounded-[10px]" />
-          <h3 className="text-[1.4rem] leading-tight text-[var(--sm-egg)]">Mở tài khoản tại KAFI</h3>
+          <h3 className="text-[1.2rem] leading-tight text-[var(--sm-egg)]">Mở tài khoản tại KAFI</h3>
         </div>
         <ul className="mt-4 border-t border-[var(--sm-line2)] text-[0.98rem] text-[var(--sm-egg2)]">
           <li className="border-b border-[var(--sm-line2)] py-2.5">Mở miễn phí trên điện thoại, qua app KAFI X.</li>

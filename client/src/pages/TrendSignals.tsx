@@ -5,6 +5,7 @@ import KLinePanel from "../components/KLinePanel";
 import { SonMaiKpis, dmy, useMarketTrend, useSignalData } from "../components/SonMaiHome";
 import SignalSidePanel from "../components/SignalSidePanel";
 import { MethodSteps, SectionHead } from "../components/HomeSections";
+import PageHeader from "../components/PageHeader";
 
 const DEFAULT_SYMBOL = "VNINDEX";
 
@@ -49,32 +50,29 @@ export default function TrendSignals() {
   return (
     <div id="tin-hieu" className="scroll-mt-20 text-[var(--sm-egg)]">
       {/* 1. Tiêu đề + trạng thái */}
-      <header className="border-b border-[var(--sm-line)] bg-[var(--sm-panel)]">
-        <div className="gutter-x mx-auto flex max-w-[1920px] flex-wrap items-end justify-between gap-x-10 gap-y-5 py-8">
-          <div className="max-w-[42rem]">
-            <h1 className="text-[clamp(2rem,3.6vw,2.8rem)] leading-tight text-[var(--sm-egg)]">Tín hiệu xu hướng</h1>
-            <p className="mt-2 text-[1.05rem] leading-relaxed text-[var(--sm-egg2)]">
-              Danh sách mã đang đi lên theo hệ thống của chuyên viên Nguyễn Anh Chiến, chốt sau 15:00 mỗi ngày giao dịch, kèm nhật ký lệnh công khai.
-            </p>
-          </div>
-          <dl className="grid grid-cols-3 gap-x-8 gap-y-2 text-[0.9rem]">
-            <div>
-              <dt className="text-[var(--sm-mut)]">Chốt phiên</dt>
-              <dd className="mt-0.5 font-display text-[1.35rem] leading-tight text-[var(--sm-egg)]">{scan ? dmy(scan.sessionDate) : "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-[var(--sm-mut)]">Đang giữ · mua mới</dt>
-              <dd className="mt-0.5 font-display text-[1.35rem] leading-tight text-[var(--sm-egg)]">
-                {held ?? "—"} · <span className="up">{fresh ?? "—"}</span>
-              </dd>
-            </div>
-            <div title={trendSub}>
-              <dt className="text-[var(--sm-mut)]">VN-Index</dt>
-              <dd className={`mt-0.5 font-display text-[1.35rem] leading-tight ${trendCls || "text-[var(--sm-egg)]"}`}>{trend}</dd>
-            </div>
-          </dl>
-        </div>
-      </header>
+      <PageHeader
+        section="Dữ liệu thị trường"
+        title="Tín hiệu xu hướng"
+        subtitle="Mã đang đi lên theo hệ thống của chuyên viên Nguyễn Anh Chiến, chốt sau 15:00 mỗi ngày giao dịch, kèm nhật ký lệnh công khai."
+        right={
+    <dl className="grid grid-cols-3 gap-x-8 gap-y-2 text-[0.9rem]">
+      <div>
+        <dt className="text-[var(--sm-mut)]">Chốt phiên</dt>
+        <dd className="mt-0.5 text-[1.25rem] font-semibold tabular-nums leading-tight text-[var(--sm-egg)]">{scan ? dmy(scan.sessionDate) : "—"}</dd>
+      </div>
+      <div>
+        <dt className="text-[var(--sm-mut)]">Đang giữ · mua mới</dt>
+        <dd className="mt-0.5 text-[1.25rem] font-semibold tabular-nums leading-tight text-[var(--sm-egg)]">
+          {held ?? "—"} · <span className="up">{fresh ?? "—"}</span>
+        </dd>
+      </div>
+      <div title={trendSub}>
+        <dt className="text-[var(--sm-mut)]">VN-Index</dt>
+        <dd className={`mt-0.5 text-[1.25rem] font-semibold tabular-nums leading-tight ${trendCls || "text-[var(--sm-egg)]"}`}>{trend}</dd>
+      </div>
+    </dl>
+        }
+      />
 
       <div className="gutter-x mx-auto max-w-[1920px] pb-20">
         {/* 2. Hiệu suất */}

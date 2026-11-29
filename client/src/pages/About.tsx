@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import PriceBoard from "../components/PriceBoardBg";
 import MarketIndexCards from "../components/MarketIndexCards";
 import { AdvisorAndAccount, HomePillarsCompact, SectionHead } from "../components/HomeSections";
 
@@ -10,22 +9,10 @@ export default function About() {
 
   return (
     <div className="text-[var(--sm-egg)]">
-      {/* 1. Mở đầu trên nền bảng điện */}
-      <section className="relative overflow-hidden">
-        <PriceBoard />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(90deg, rgba(var(--ab-bg-rgb),0.97) 0%, rgba(var(--ab-bg-rgb),0.9) 45%, rgba(var(--ab-bg-rgb),0.7) 100%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-40"
-          style={{ background: "linear-gradient(180deg, rgba(var(--ab-bg-rgb),0) 0%, var(--ab-bg) 100%)" }}
-        />
+      {/* 1. Mở đầu */}
+      <section className="relative overflow-hidden border-b border-[var(--sm-line)]">
+        {/* nền: lưới mảnh + quầng lục bảo rất nhẹ, thay cho bảng giá chạy phía sau (rối mắt) */}
+        <div aria-hidden="true" className="hero-bg pointer-events-none absolute inset-0" />
         <div className="gutter-x relative z-[1] mx-auto grid max-w-[1920px] items-center gap-x-12 gap-y-10 pt-12 pb-16 lg:grid-cols-12 lg:pt-20 lg:pb-20">
           <div className="lg:col-span-7">
             <h1 className="text-[clamp(2.05rem,3.3vw,3.05rem)] leading-[1.14] tracking-[-0.03em] text-[var(--sm-egg)]">
@@ -52,7 +39,7 @@ export default function About() {
             </p>
           </div>
           <div className="min-w-0 lg:col-span-5">
-            <p className="mb-3 text-[0.95rem] font-bold uppercase tracking-[0.06em] text-[var(--ab-accent)]">Thị trường hôm nay</p>
+            <h2 className="mb-3 text-[1.05rem] font-semibold text-[var(--sm-egg)]">Thị trường hôm nay</h2>
             <MarketIndexCards />
             <div className="mt-5">
               <HomePillarsCompact />

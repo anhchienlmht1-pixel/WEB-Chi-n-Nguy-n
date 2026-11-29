@@ -178,7 +178,7 @@ export default function SecuritiesDetailSection({ symbol }: { symbol: string }) 
     <section aria-label="Chi tiết công ty chứng khoán" className="mt-2">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(16,185,129,0.35)] pb-3">
         <div>
-          <h3 className="font-display text-[1.35rem] leading-tight text-[var(--sm-egg)]">Chi tiết công ty chứng khoán {symbol}</h3>
+          <h3 className="font-display text-[1.2rem] leading-tight text-[var(--sm-egg)]">Chi tiết công ty chứng khoán {symbol}</h3>
           <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">
             Nhóm {d.group.toLowerCase()} · theo quý, {d.quarters[0]} – {d.quarters[d.quarters.length - 1]} · nguồn: tổng hợp báo cáo tài chính (file phân tích ngành chứng khoán)
           </p>

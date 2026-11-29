@@ -119,7 +119,7 @@ export default function CompanyProfileCard({ symbol, fallbackName }: { symbol: s
         <CompanyLogo symbol={upper} size={64} fallback="none" />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="font-display text-[1.5rem] leading-tight text-[var(--sm-gold2)]">{name}</h3>
+        <h3 className="font-display text-[1.2rem] leading-tight text-[var(--sm-gold2)]">{name}</h3>
         <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.85rem] text-[var(--sm-mut)]">
           {founded && <span>Thành lập {founded}</span>}
           {headquarters && <span>· {headquarters}</span>}

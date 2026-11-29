@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ShieldCheck, Phone, Copy, Check, ExternalLink } from "lucide-react";
+import PageHeader from "../components/PageHeader";
 
 const REF_CODE = "CHIEN005";
 const SIGNUP_URL = "https://open.kafi.vn/x";
@@ -52,16 +53,14 @@ function RefCode() {
 // who to ask. The Zalo button is the one orange element on the page.
 export default function AccountOpeningGuide() {
   return (
-    <div className="gutter-x mx-auto max-w-[1920px] pt-12 pb-20 lg:pt-16">
-      <p className="text-[0.92rem] text-[var(--sm-mut)]">Hướng dẫn</p>
-      <h1 className="mt-4 max-w-[52rem] font-display text-[clamp(2.2rem,4.4vw,3.1rem)] leading-[1.15] text-[var(--sm-egg)]">
-        Mở tài khoản Kafi X ngay trên điện thoại.
-      </h1>
-      <p className="mt-4 max-w-[40rem] text-[1.15rem] leading-relaxed text-[var(--sm-egg2)]">
-        Làm theo 5 bước dưới đây. Nếu vướng ở bước nào, nhắn Zalo cho anh Chiến để được hướng dẫn.
-      </p>
-
-      <div className="mt-12 grid items-start gap-x-6 gap-y-10 lg:grid-cols-12">
+    <>
+    <PageHeader
+      section="Hướng dẫn"
+      title="Mở tài khoản Kafi X ngay trên điện thoại"
+      subtitle="Làm theo 5 bước dưới đây. Nếu vướng ở bước nào, nhắn Zalo cho anh Chiến để được hướng dẫn."
+    />
+    <div className="gutter-x mx-auto max-w-[1920px] pt-2 pb-20">
+      <div className="mt-8 grid items-start gap-x-6 gap-y-10 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7">
           <ol className="border-t border-[var(--sm-gold)]">
             {STEPS.map(([t, d], i) => (
@@ -109,5 +108,6 @@ export default function AccountOpeningGuide() {
         </aside>
       </div>
     </div>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fetchSectorWaves, fetchSectorWavesLive, type SectorWaves, type SectorWavesLive } from "../api/client";
+import PageHeader from "../components/PageHeader";
 
 // Sóng ngành theo cách nhìn của Mark Minervini:
 //  - VN-Index và 4 giai đoạn (1 tích lũy · 2 tăng · 3 phân phối · 4 giảm)
@@ -480,18 +481,18 @@ export default function SectorWavesPage() {
 
   return (
     <div className="text-[var(--sm-egg)]">
-      <header className="border-b border-[var(--sm-line)] bg-[var(--sm-panel)]">
-        <div className="gutter-x mx-auto max-w-[1920px] py-8">
-          <h1 className="text-[clamp(2rem,3.6vw,2.8rem)] leading-tight">Sóng ngành</h1>
-          <p className="mt-2 max-w-[48rem] text-[1.05rem] leading-relaxed text-[var(--sm-egg2)]">
-            Theo cách nhìn của Mark Minervini: một ngành đang có sóng khi nhiều cổ phiếu trong ngành cùng lúc vào xu hướng tăng (đạt Trend Template). Biểu đồ VN-Index cho
-            biết thị trường đang ở giai đoạn nào; bản đồ nhiệt bên dưới cho biết sóng đang nằm ở ngành nào.{" "}
+      <PageHeader
+        section="Dữ liệu thị trường"
+        title="Sóng ngành"
+        subtitle={
+          <>
+            Một ngành có sóng khi nhiều cổ phiếu trong ngành cùng vào xu hướng tăng (Trend Template của Mark Minervini).{" "}
             <a href="#giai-thich" className="text-[var(--sm-gold2)] hover:underline">
-              Xem câu hỏi thường gặp cuối trang
+              Cách đọc
             </a>
-          </p>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <div className="gutter-x mx-auto max-w-[1920px] pb-20">
         {err && (
@@ -589,7 +590,7 @@ export default function SectorWavesPage() {
             <section aria-label="Nhịp thị trường" className="mt-10">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="text-[1.6rem] leading-tight">Nhịp thị trường</h2>
+                  <h2 className="text-[1.5rem] leading-tight">Nhịp thị trường</h2>
                   <p className="mt-1 text-[0.92rem] text-[var(--sm-egg2)]">Chỉ số cân bằng của Bull Stock (cổ phiếu trung bình), nền màu là nhịp Tích cực / Thận trọng.</p>
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.8rem] text-[var(--sm-egg2)]">
@@ -746,7 +747,7 @@ export default function SectorWavesPage() {
             <section aria-label="Chu kỳ VN-Index" className="mt-10">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="text-[1.6rem] leading-tight">Chu kỳ VN-Index</h2>
+                  <h2 className="text-[1.5rem] leading-tight">Chu kỳ VN-Index</h2>
                   <p className="mt-1 text-[0.92rem] text-[var(--sm-egg2)]">
                     {range === "all" ? "Mỗi điểm một tháng" : "Mỗi điểm một tuần"}, {my(d.weeks[0])} – {my(d.weeks[view.last])}
                     {range === "all" ? " (thang logarit)" : ""}. Nền màu là giai đoạn Tăng / Giảm.
@@ -885,7 +886,7 @@ export default function SectorWavesPage() {
                     </div>
                   );
                 })()}
-              <h2 className="text-[1.6rem] leading-tight">Bản đồ sóng ngành</h2>
+              <h2 className="text-[1.5rem] leading-tight">Bản đồ sóng ngành</h2>
               <p className="mt-1 text-[0.92rem] text-[var(--sm-egg2)]">
                 Mỗi ô là {range === "all" ? "một tháng" : "một tuần"}, màu càng đậm càng nhiều mã đạt Trend Template; viền vàng là ngành có sóng.
               </p>
@@ -987,7 +988,7 @@ export default function SectorWavesPage() {
 
             {/* Giải thích: dạng câu hỏi thường gặp, bấm để mở */}
             <section id="giai-thich" aria-label="Câu hỏi thường gặp" className="mt-16 scroll-mt-24">
-              <h2 className="text-[clamp(1.6rem,2.4vw,2.1rem)] leading-tight">Câu hỏi thường gặp</h2>
+              <h2 className="text-[1.5rem] leading-tight">Câu hỏi thường gặp</h2>
               <div className="mt-4 grid gap-x-10 lg:grid-cols-2">
                 {[0, 1].map((col) => (
                   <div key={col} className="border-t border-[var(--sm-line)]">

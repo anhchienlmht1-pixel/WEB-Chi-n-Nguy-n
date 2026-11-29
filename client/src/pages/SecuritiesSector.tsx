@@ -6,6 +6,7 @@ import BankBarChart from "../components/BankBarChart";
 import SecValuationTab from "../components/SecValuationTab";
 import { STEPS, Seg, Tile, heat, mean, stats, vn } from "../components/bankUi";
 import { SEC_GROUPS, qLabel, useSecSector, type SecGroupFilter, type SecMetric, type SecRow, type SecScale, type SecSector } from "../data/securities";
+import PageHeader from "../components/PageHeader";
 
 // Ngành chứng khoán: cùng khung với Ngành ngân hàng — bảng chỉ số 18 CTCK (màu ô
 // = so với trung bình ngành, mũi tên = so với cùng kỳ), xếp hạng theo chỉ số,
@@ -558,38 +559,16 @@ export default function SecuritiesSector() {
   const { data, error } = useSecSector();
   return (
     <div className="text-[var(--ab-text)]">
-      <nav aria-label="Mục trong Ngành chứng khoán" className="border-b border-[var(--ab-line)] bg-[var(--ab-card)]">
-        <div className="gutter-x mx-auto flex max-w-[1920px] gap-1 overflow-x-auto">
-          {TABS.map((t) => {
-            const on = t.id === tab;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-current={on ? "page" : undefined}
-                onClick={() => setParams(t.id === "tong-quan" ? {} : { muc: t.id }, { replace: true })}
-                className={`shrink-0 border-b-2 px-4 py-3 text-[0.95rem] whitespace-nowrap transition-colors ${
-                  on ? "border-[#e07b39] font-bold text-[var(--ab-strong)]" : "border-transparent text-[var(--ab-muted)] hover:text-[var(--ab-strong)]"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <PageHeader
+        section="Dữ liệu ngành"
+        title={`Ngành chứng khoán`}
+        subtitle={data ? `${data.rows.length} công ty chứng khoán niêm yết · số liệu báo cáo tài chính ${qLabel(data.period)}` : "Đang tải số liệu…"}
+        right={tab !== "thi-phan" ? <Seg items={SEC_GROUPS} value={group} onChange={setGroup} label="Nhóm CTCK" /> : undefined}
+        tabs={TABS}
+        tab={tab}
+        onTab={(id) => setParams(id === "tong-quan" ? {} : { muc: id }, { replace: true })}
+      />
       <div className="gutter-x mx-auto flex max-w-[1920px] flex-col gap-4 py-7">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="mr-auto">
-            <h1 className="text-[clamp(1.6rem,3vw,2rem)] font-bold leading-tight text-[var(--ab-strong)]">
-              Ngành chứng khoán · {TABS.find((t) => t.id === tab)!.label}
-            </h1>
-            <p className="mt-1 text-[var(--ab-muted)]">
-              {data ? `${data.rows.length} công ty chứng khoán niêm yết · số liệu báo cáo tài chính ${qLabel(data.period)}` : "Đang tải số liệu…"}
-            </p>
-          </div>
-          {tab !== "thi-phan" && <Seg items={SEC_GROUPS} value={group} onChange={setGroup} label="Nhóm CTCK" />}
-        </div>
         {error && <p className="text-[var(--ab-muted)]">Không tải được số liệu ngành chứng khoán. Tải lại trang để thử lại.</p>}
         {!data && !error && <div aria-busy="true" className="h-[600px] animate-pulse rounded-[10px] bg-[var(--ab-skel)]" />}
         {data && tab === "tong-quan" && <OverviewTab d={data} group={group} />}

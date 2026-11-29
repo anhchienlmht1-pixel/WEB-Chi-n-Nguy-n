@@ -226,7 +226,7 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
     <section className="mt-2">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(16,185,129,0.35)] pb-4">
         <div>
-          <h3 className="flex items-center gap-2 font-display text-[1.6rem] leading-tight text-[var(--sm-egg)]">
+          <h3 className="flex items-center gap-2 font-display text-[1.2rem] leading-tight text-[var(--sm-egg)]">
             <LineChartIcon className="h-5 w-5 text-[var(--sm-gold2)]" strokeWidth={1.75} aria-hidden="true" />
             Tài chính {WINDOW} quý gần nhất
           </h3>

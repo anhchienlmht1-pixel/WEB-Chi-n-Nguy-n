@@ -5,6 +5,7 @@ import { GROUPS, STEPS, Seg, Tile, heat, mean, stats, vn, type GroupFilter, type
 import BankValuationTab from "../components/BankValuationTab";
 import BankScaleTab from "../components/BankScaleTab";
 import { BANKS, PERIOD, type BankGroup, type MetricKey } from "../data/bankSector";
+import PageHeader from "../components/PageHeader";
 
 // Ngành ngân hàng: 4 chỉ số trung bình ngành, bảng 16 ngân hàng (ô xanh = tốt lên
 // so với cùng kỳ, đỏ = xấu đi) và biểu đồ xếp hạng theo chỉ số được chọn.
@@ -276,38 +277,16 @@ export default function BankSector() {
   const [group, setGroup] = useState<GroupFilter>("Tất cả");
   return (
     <div className="text-[var(--ab-text)]">
-      <nav aria-label="Mục trong Ngành ngân hàng" className="border-b border-[var(--ab-line)] bg-[var(--ab-card)]">
-        <div className="gutter-x mx-auto flex max-w-[1920px] gap-1 overflow-x-auto">
-          {TABS.map((t) => {
-            const on = t.id === tab;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-current={on ? "page" : undefined}
-                onClick={() => setParams(t.id === "tong-quan" ? {} : { muc: t.id }, { replace: true })}
-                className={`shrink-0 border-b-2 px-4 py-3 text-[0.95rem] whitespace-nowrap transition-colors ${
-                  on
-                    ? "border-[#e07b39] font-bold text-[var(--ab-strong)]"
-                    : "border-transparent text-[var(--ab-muted)] hover:text-[var(--ab-strong)]"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <PageHeader
+        section="Dữ liệu ngành"
+        title={`Ngành ngân hàng`}
+        subtitle={`16 ngân hàng niêm yết · số liệu báo cáo tài chính ${PERIOD}`}
+        right={<Seg items={GROUPS} value={group} onChange={setGroup} label="Nhóm ngân hàng" />}
+        tabs={TABS}
+        tab={tab}
+        onTab={(id) => setParams(id === "tong-quan" ? {} : { muc: id }, { replace: true })}
+      />
       <div className="gutter-x mx-auto flex max-w-[1920px] flex-col gap-4 py-7">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="mr-auto">
-            <h1 className="text-[clamp(1.6rem,3vw,2rem)] font-bold leading-tight text-[var(--ab-strong)]">
-              Ngành ngân hàng · {TABS.find((t) => t.id === tab)!.label}
-            </h1>
-            <p className="mt-1 text-[var(--ab-muted)]">16 ngân hàng niêm yết · số liệu báo cáo tài chính {PERIOD}</p>
-          </div>
-          <Seg items={GROUPS} value={group} onChange={setGroup} label="Nhóm ngân hàng" />
-        </div>
         {tab === "tong-quan" && <OverviewTab group={group} />}
         {tab === "dinh-gia" && <BankValuationTab group={group} />}
         {tab === "quy-mo" && <BankScaleTab group={group} />}

@@ -174,7 +174,7 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
     <section aria-label="Chi tiết ngân hàng" className="mt-2">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(16,185,129,0.35)] pb-3">
         <div>
-          <h3 className="font-display text-[1.35rem] leading-tight text-[var(--sm-egg)]">Chi tiết ngân hàng {symbol}</h3>
+          <h3 className="font-display text-[1.2rem] leading-tight text-[var(--sm-egg)]">Chi tiết ngân hàng {symbol}</h3>
           <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">
             Theo quý, {d.quarters[0]} – {d.quarters[d.quarters.length - 1]} · nguồn: tổng hợp báo cáo tài chính (file phân tích ngành ngân hàng)
           </p>

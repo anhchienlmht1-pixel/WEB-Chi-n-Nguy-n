@@ -4,6 +4,7 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import BankBarChart from "../components/BankBarChart";
 import { Seg, Tile, vn } from "../components/bankUi";
 import { CRIT_LABEL, median, reQ, useReSector, type ReCrit, type ReLongKey, type ReRow, type ReSector } from "../data/realestate";
+import PageHeader from "../components/PageHeader";
 
 // Ngành bất động sản: cùng khung với ngành ngân hàng / chứng khoán.
 //  - Sức khỏe tài chính: chấm điểm 4 tiêu chí an toàn theo file (đạt +1, không đạt −1)
@@ -451,35 +452,16 @@ export default function RealEstateSector() {
   const { data, error } = useReSector();
   return (
     <div className="text-[var(--ab-text)]">
-      <nav aria-label="Mục trong Ngành bất động sản" className="border-b border-[var(--ab-line)] bg-[var(--ab-card)]">
-        <div className="gutter-x mx-auto flex max-w-[1920px] gap-1 overflow-x-auto">
-          {TABS.map((t) => {
-            const on = t.id === tab;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-current={on ? "page" : undefined}
-                onClick={() => setParams(t.id === "suc-khoe" ? {} : { muc: t.id }, { replace: true })}
-                className={`shrink-0 border-b-2 px-4 py-3 text-[0.95rem] whitespace-nowrap transition-colors ${
-                  on ? "border-[#e07b39] font-bold text-[var(--ab-strong)]" : "border-transparent text-[var(--ab-muted)] hover:text-[var(--ab-strong)]"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <PageHeader
+        section="Dữ liệu ngành"
+        title={`Ngành bất động sản`}
+        subtitle={data ? `${data.rows.length} chủ đầu tư niêm yết · số liệu báo cáo tài chính ${reQ(data.period)}` : "Đang tải số liệu…"}
+        right={undefined}
+        tabs={TABS}
+        tab={tab}
+        onTab={(id) => setParams(id === "suc-khoe" ? {} : { muc: id }, { replace: true })}
+      />
       <div className="gutter-x mx-auto flex max-w-[1920px] flex-col gap-4 py-7">
-        <div>
-          <h1 className="text-[clamp(1.6rem,3vw,2rem)] font-bold leading-tight text-[var(--ab-strong)]">
-            Ngành bất động sản · {TABS.find((t) => t.id === tab)!.label}
-          </h1>
-          <p className="mt-1 text-[var(--ab-muted)]">
-            {data ? `${data.rows.length} chủ đầu tư niêm yết · số liệu báo cáo tài chính ${reQ(data.period)}` : "Đang tải số liệu…"}
-          </p>
-        </div>
         {error && <p className="text-[var(--ab-muted)]">Không tải được số liệu ngành bất động sản. Tải lại trang để thử lại.</p>}
         {!data && !error && <div aria-busy="true" className="h-[600px] animate-pulse rounded-[10px] bg-[var(--ab-skel)]" />}
         {data && tab === "suc-khoe" && <HealthTab d={data} />}

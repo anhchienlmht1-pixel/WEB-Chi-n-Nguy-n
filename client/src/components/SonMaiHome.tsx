@@ -136,7 +136,7 @@ export function SonMaiHoldings({ scan, onPick }: { scan?: TrendBuyResult | null;
   return (
     <div id="danh-muc" className="min-w-0 scroll-mt-28">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[1.75rem] leading-tight">Danh mục đang giữ</h2>
+        <h2 className="text-[1.5rem] leading-tight">Danh mục đang giữ</h2>
         <div role="group" aria-label="Lọc danh mục" className="inline-flex border border-[var(--sm-line)] text-[0.9rem]">
           {(["Tất cả", "Mua mới", "Đang giữ"] as Filter[]).map((x) => (
             <button
@@ -229,7 +229,7 @@ export function SonMaiJournal({ journal }: { journal?: TradeJournal | null }) {
   return (
     <div id="nhat-ky" className="min-w-0 scroll-mt-28">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-[1.75rem] leading-tight">Nhật ký đóng lệnh</h2>
+        <h2 className="text-[1.5rem] leading-tight">Nhật ký đóng lệnh</h2>
         {closed.length > 6 && (
           <button type="button" onClick={() => setAll((v) => !v)} className="min-h-9 text-[0.92rem] text-[var(--sm-gold2)] hover:underline">
             {all ? "Thu gọn" : `Xem tất cả (${closed.length})`}
