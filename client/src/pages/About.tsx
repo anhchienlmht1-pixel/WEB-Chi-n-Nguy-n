@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
-import HeroSignals from "../components/HeroSignals";
 import PriceBoard from "../components/PriceBoardBg";
-import { AdvisorAndAccount, HomePillars, SectionHead } from "../components/HomeSections";
+import { AdvisorAndAccount, HomePillarsCompact, SectionHead } from "../components/HomeSections";
 
 // Trang Giới thiệu (trang chủ) — bố cục trang giới thiệu sản phẩm:
-//  1. Mở đầu: thông điệp + 2 nút hành động, bên phải là "hôm nay" (chỉ số + phiên vừa chốt)
-//  2. Dữ liệu → Sóng ngành → Tín hiệu: mỗi mảng một thông điệp và 3 thẻ dẫn sang trang chi tiết
-//  5. Người phụ trách + mở tài khoản
+//  1. Mở đầu: thông điệp + 2 nút hành động, bên phải là 3 bước Dữ liệu → Sóng ngành → Tín hiệu (rút gọn)
+//  2. Người phụ trách + mở tài khoản
 export default function About() {
 
   return (
@@ -48,19 +46,14 @@ export default function About() {
             </p>
           </div>
           <div className="min-w-0 lg:col-span-6">
-            <HeroSignals />
+            <HomePillarsCompact />
           </div>
         </div>
       </section>
 
       <div className="gutter-x mx-auto max-w-[1920px] pb-20">
-        {/* 2. Dữ liệu → Sóng ngành → Tín hiệu, mỗi mảng kèm insight sống */}
-        <div className="pt-6">
-          <HomePillars />
-        </div>
-
-        {/* 5. Người phụ trách + mở tài khoản */}
-        <section aria-label="Liên hệ" className="pt-16">
+        {/* 2. Người phụ trách + mở tài khoản */}
+        <section aria-label="Liên hệ" className="pt-6">
           <SectionHead title="Người phụ trách và mở tài khoản" />
           <AdvisorAndAccount />
         </section>

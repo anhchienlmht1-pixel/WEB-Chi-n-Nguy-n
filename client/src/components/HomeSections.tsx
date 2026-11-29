@@ -127,6 +127,13 @@ const ICON: Record<string, ReactNode> = {
 const UP = "#2f8a55";
 const DN = "#b3261e";
 const ART: Record<string, ReactNode> = {
+  bars: (
+    <>
+      {[38, 52, 46, 64, 58, 76, 70, 90].map((h, i) => (
+        <rect key={i} x={6 + i * 24} y={104 - h} width="16" height={h} rx="3" fill="currentColor" opacity={0.35 + i * 0.08} />
+      ))}
+    </>
+  ),
   pulse: (
     <>
       <rect x="0" y="0" width="46" height="110" fill={UP} opacity="0.35" />
@@ -328,6 +335,44 @@ export function HomePillars() {
         </section>
       ))}
     </div>
+  );
+}
+
+/* ------------------------- Ba bước rút gọn cho phần mở đầu trang chủ */
+const SHORT: { title: string; line: string; to: string; art: string }[] = [
+  { title: "Dữ liệu", line: "Lợi nhuận, định giá ngân hàng, chứng khoán, bất động sản mỗi quý.", to: "/nganh-ngan-hang", art: "bars" },
+  { title: "Sóng ngành", line: "Dòng tiền đang vào ngành nào, thị trường có thuận lợi để mua mới.", to: "/song-nganh", art: "heat" },
+  { title: "Tín hiệu", line: "Mã đang đi lên, mua từng phần, thoát khi gãy xu hướng.", to: "/tin-hieu", art: "candles" },
+];
+
+export function HomePillarsCompact() {
+  return (
+    <ol className="relative flex flex-col gap-3" aria-label="Ba bước đọc thị trường">
+      {SHORT.map((x, i) => {
+        const p = PILLARS[i];
+        return (
+          <li key={x.title}>
+            <Link
+              to={x.to}
+              className="group grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-2xl border border-[var(--sm-line)] bg-[var(--sm-panel)] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-[transform,box-shadow] hover:-translate-y-px hover:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)] sm:p-5"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-full font-display text-[1.3rem] text-white" style={{ background: p.accent }} aria-hidden="true">
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                <b className="block font-display text-[1.35rem] leading-tight" style={{ color: p.accent }}>
+                  {x.title}
+                </b>
+                <span className="mt-1 block text-[0.95rem] leading-snug text-[var(--sm-egg2)]">{x.line}</span>
+              </span>
+              <svg viewBox="0 0 200 110" aria-hidden="true" className="hidden h-[54px] w-[98px] shrink-0 opacity-70 transition-opacity group-hover:opacity-100 sm:block" style={{ color: p.accent }}>
+                {ART[x.art]}
+              </svg>
+            </Link>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
