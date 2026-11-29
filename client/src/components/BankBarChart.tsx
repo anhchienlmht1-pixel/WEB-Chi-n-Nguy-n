@@ -117,7 +117,7 @@ export default function BankBarChart({
   const gid = `moss-${title.replace(/[^a-z0-9]/gi, "").slice(0, 24)}`;
   const MOSS = "var(--chart-1)";
   const barColor = (v: number, on: boolean) =>
-    signColor ? (v >= 0 ? "var(--heat-up)" : "var(--heat-down)") : on ? "#10b981" : MOSS;
+    signColor ? (v >= 0 ? "var(--heat-up)" : "var(--heat-down)") : on ? "var(--chart-2)" : MOSS;
   const barFill = (v: number, on: boolean) => (signColor || on ? barColor(v, on) : `url(#${gid})`);
   const triColor = "#ecf2ef";
   const dotColor = (v: number) => (v >= 0 ? "var(--heat-up)" : "var(--heat-down)");
