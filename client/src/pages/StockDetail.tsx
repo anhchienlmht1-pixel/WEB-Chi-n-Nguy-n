@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useLivePoll } from "../hooks/useMarketClock";
 import { fetchQuote } from "../api/client";
 import { usePolling } from "../hooks/usePolling";
@@ -15,19 +15,35 @@ import SecuritiesDetailSection from "../components/SecuritiesDetailSection";
 import { SEC_SYMBOLS } from "../data/securities";
 import RealEstateDetailSection from "../components/RealEstateDetailSection";
 import { RE_SYMBOLS } from "../data/realestate";
-import StockSummary from "../components/StockSummary";
+import StockSummary, { type StockTab } from "../components/StockSummary";
+import NewsFeed from "../components/NewsFeed";
+import CompanyProfileCard from "../components/CompanyProfileCard";
 
+// Trang từng mã: đầu trang (giá + chỉ số chính) và các tab
+//   Tổng quan (biểu đồ, sổ lệnh) · Tài chính · Mùa vụ giá · Tin tức · Hồ sơ doanh nghiệp.
+// Chỉ số và phái sinh chỉ có Tổng quan.
+const STOCK_TABS: StockTab[] = [
+  { id: "tong-quan", label: "Tổng quan" },
+  { id: "tai-chinh", label: "Tài chính" },
+  { id: "mua-vu", label: "Mùa vụ giá" },
+  { id: "tin-tuc", label: "Tin tức" },
+  { id: "ho-so", label: "Hồ sơ doanh nghiệp" },
+];
 
 export default function StockDetail() {
   const { symbol = "" } = useParams();
+  const [params, setParams] = useSearchParams();
   const quoteState = usePolling(() => fetchQuote(symbol), [symbol], useLivePoll(5000));
   const quote = quoteState.data;
   const isIndexOrFutures = quote?.exchange === "Chỉ số" || quote?.exchange === "Phái sinh";
+  const tabs = isIndexOrFutures ? STOCK_TABS.slice(0, 1) : STOCK_TABS;
+  const tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? "tong-quan";
+  const setTab = (id: string) => setParams(id === "tong-quan" ? {} : { tab: id }, { replace: true });
 
   if (quoteState.error && !quote) {
     return (
       <div className="gutter-x mx-auto max-w-[1920px] py-10 text-center">
-        <p className="text-slate-500 dark:text-slate-400">
+        <p className="text-[var(--sm-mut)]">
           Không tải được mã "{symbol}": {quoteState.error}
         </p>
       </div>
@@ -35,25 +51,11 @@ export default function StockDetail() {
   }
 
   return (
-    <div className="gutter-x mx-auto max-w-[1920px] py-10">
-      {/* The chart only needs the symbol from the URL, so it starts loading its
-          history right away, in parallel with the quote. It used to wait for
-          the quote (to pin the same data source), so the two network round
-          trips ran one after the other. Everything that needs the quote
-          (summary, side panels, tables) still waits for it. */}
+    <div className="gutter-x mx-auto max-w-[1920px] pt-6 pb-10">
       {quote ? (
-        <StockSummary quote={quote} isIndexOrFutures={isIndexOrFutures} />
-      ) : (
-        <div
-          aria-hidden
-          className="mb-8 h-[30rem] animate-pulse rounded-md border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/40 lg:h-48"
-        />
-      )}
-
-      {quote && (
-        <>
-          {!isIndexOrFutures && (
-            <div className="mt-6">
+        <StockSummary quote={quote} isIndexOrFutures={isIndexOrFutures} tabs={tabs} tab={tab} onTab={setTab}>
+          {tab === "tai-chinh" && (
+            <div className="flex flex-col gap-6">
               {DETAIL_BANKS.has(quote.symbol) ? (
                 <BankDetailSection symbol={quote.symbol} />
               ) : SEC_SYMBOLS.has(quote.symbol) ? (
@@ -63,34 +65,24 @@ export default function StockDetail() {
               ) : (
                 <FinancialSnapshot symbol={quote.symbol} />
               )}
+              {isBankSymbol(quote.symbol) && <BankFundamentals symbol={quote.symbol} />}
+              {isSecuritiesSymbol(quote.symbol) && <SecuritiesFundamentals symbol={quote.symbol} />}
+              {isSecuritiesSymbol(quote.symbol) && (
+                <div className="overflow-hidden rounded-xl border border-[var(--sm-line)] bg-[var(--sm-panel)]">
+                  <SecuritiesDetailView symbol={quote.symbol} />
+                </div>
+              )}
             </div>
           )}
-
-          {isBankSymbol(quote.symbol) && (
-            <div className="mt-6">
-              <BankFundamentals symbol={quote.symbol} />
-            </div>
-          )}
-
-          {isSecuritiesSymbol(quote.symbol) && (
-            <div className="mt-6">
-              <SecuritiesFundamentals symbol={quote.symbol} />
-            </div>
-          )}
-
-          {isSecuritiesSymbol(quote.symbol) && (
-            <div className="mt-6 overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/40">
-              <SecuritiesDetailView symbol={quote.symbol} />
-            </div>
-          )}
-
-          <div className="mt-6">
-            <SeasonalityHeatmap symbol={quote.symbol} />
-          </div>
-
-          <AdvisorContactBar />
-        </>
+          {tab === "mua-vu" && <SeasonalityHeatmap symbol={quote.symbol} />}
+          {tab === "tin-tuc" && <NewsFeed symbol={quote.symbol} />}
+          {tab === "ho-so" && <CompanyProfileCard symbol={quote.symbol} fallbackName={quote.name} />}
+        </StockSummary>
+      ) : (
+        <div aria-hidden className="mb-8 h-[30rem] animate-pulse rounded-2xl border border-[var(--sm-line)] bg-[var(--sm-panel)] lg:h-64" />
       )}
+
+      {quote && <AdvisorContactBar />}
     </div>
   );
 }

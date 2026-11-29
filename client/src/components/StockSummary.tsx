@@ -3,7 +3,7 @@ import Flash from "./Flash";
 import { OrderBookTab, PriceLevelsTab, inSession } from "./StockTapeTabs";
 import AnimatedNumber from "./AnimatedNumber";
 import { usePolling } from "../hooks/usePolling";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { fetchCompanyProfile, fetchFinancials, fetchHistory } from "../api/client";
 import { computeTradingSignals, latestConditions, type TradingSignal } from "../utils/signals";
 import { dropUnclosedBars } from "../utils/sessionClose";
@@ -48,13 +48,7 @@ function perShare(n: number | null | undefined): string | null {
   return `${Math.round(n).toLocaleString("vi-VN")} Đồng/CP`;
 }
 
-function websiteHref(raw: string): string {
-  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-}
 
-function websiteLabel(raw: string): string {
-  return raw.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
-}
 
 // Giá trần/sàn theo biên độ của sàn (HOSE ±7%, HNX ±10%, UPCoM ±15%), làm tròn
 // theo bước giá: trần làm tròn xuống, sàn làm tròn lên. Chỉ tính khi giá tính
@@ -169,19 +163,6 @@ function SignalCard({
 }
 
 // Đoạn giới thiệu ngắn dưới tên công ty: vạch vàng bên trái, 2 dòng, "Xem thêm".
-function AboutLine({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="mt-3 max-w-[80ch] border-l-2 border-[var(--sm-gold)] pl-3">
-      <p className={`text-[0.9rem] leading-relaxed text-[var(--sm-egg2)] ${open ? "" : "line-clamp-2"}`}>{text}</p>
-      {text.length > 180 && (
-        <button type="button" onClick={() => setOpen((v) => !v)} className="text-[0.82rem] font-semibold text-[var(--sm-gold2)] hover:underline">
-          {open ? "Thu gọn" : "Xem thêm"}
-        </button>
-      )}
-    </div>
-  );
-}
 
 // Header card of the stock page: identity on the left, company figures in the
 // middle, live price and valuation on the right.
@@ -192,7 +173,26 @@ const SIDE_TABS: { v: SideTab; t: string }[] = [
   { v: "levels", t: "Mức giá" },
 ];
 
-export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote; isIndexOrFutures: boolean }) {
+export interface StockTab {
+  id: string;
+  label: string;
+}
+
+export default function StockSummary({
+  quote,
+  isIndexOrFutures,
+  tabs,
+  tab,
+  onTab,
+  children,
+}: {
+  quote: Quote;
+  isIndexOrFutures: boolean;
+  tabs: StockTab[];
+  tab: string;
+  onTab: (id: string) => void;
+  children?: ReactNode;
+}) {
   const symbol = quote.symbol;
 
   // Profile + ratios are secondary: a failure just means those rows are absent.
@@ -237,8 +237,6 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
       ? n.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       : formatPrice(n, quote.currency);
   const tone = trendClass(quote.change);
-  const arrow = quote.change > 0 ? "▲" : quote.change < 0 ? "▼" : "■";
-  const website = profile?.website?.trim() || null;
   // One name when every part came from the same provider, otherwise say which
   // part came from where.
   const sourceParts = [
@@ -271,6 +269,9 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
   // Bố cục tổng quan: đầu trang (logo, tên, mã, giá, ngành), bên trái biểu đồ
   // giá + % thay đổi theo khung thời gian, bên phải bảng số liệu phiên và định
   // giá. Màu số theo quy ước bảng điện Việt Nam.
+  // Trạng thái hệ thống: lần chuyển trạng thái gần nhất là mua (đang giữ) hay đóng lệnh.
+  const lastSig = signals.length ? signals[signals.length - 1] : null;
+  const sysState = isIndexOrFutures || !cond ? null : lastSig?.type === "buy" ? "Đang nắm giữ" : "Đứng ngoài";
   const ref = quote.prevClose;
   const lim = !isIndexOrFutures && quote.currency === "VND" ? limits(ref, quote.exchange || "") : null;
   const REF = "#e6c34a";
@@ -309,71 +310,138 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
 
   return (
     <div className="mb-8">
-      <nav aria-label="Đường dẫn" className="text-[0.92rem] text-[var(--sm-mut)]">
-        <Link to="/tin-hieu" className="hover:text-[var(--sm-egg)]">
-          Tín hiệu
+      <nav aria-label="Đường dẫn" className="flex items-center gap-1.5 text-[0.82rem] text-[var(--sm-mut)]">
+        <Link to="/" className="hover:text-[var(--sm-egg)]">
+          Trang chủ
         </Link>
-        <span className="mx-2">/</span>
+        <span aria-hidden="true">›</span>
+        <span>Cổ phiếu</span>
+        <span aria-hidden="true">›</span>
         <span className="text-[var(--sm-egg2)]">{symbol}</span>
       </nav>
 
-      <header className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <div className="grid h-16 w-28 shrink-0 place-items-center self-start rounded-md bg-[#ffffff] px-2 sm:h-28 sm:w-48 sm:px-3">
-          <span className="sm:hidden">
-            <CompanyLogo symbol={symbol} size={44} width={96} fallback="none" />
-          </span>
-          <span className="hidden sm:block">
-            <CompanyLogo symbol={symbol} size={72} width={156} fallback="none" />
-          </span>
-        </div>
-        <div className="min-w-0 flex-1">
-          {quote.name && quote.name !== symbol && <p className="truncate text-[1.1rem] text-[var(--sm-egg2)]">{quote.name}</p>}
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="rounded-[3px] border border-[rgba(16,185,129,0.55)] px-3 py-0.5 font-display text-[1.7rem] leading-tight text-[var(--sm-egg)]">
-              {symbol}
+      {/* Đầu trang mã: nhận diện + giá bên trái, chỉ số chính bên phải */}
+      <header className="mt-3 rounded-2xl border border-[var(--sm-line)] bg-[var(--sm-panel)] p-5 sm:p-6">
+        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="grid h-8 w-14 place-items-center overflow-hidden rounded-md border border-[var(--sm-line)] bg-white">
+                <CompanyLogo symbol={symbol} size={22} width={50} fallback="none" />
+              </span>
+              <span className="rounded-md bg-[rgba(127,120,90,0.12)] px-2 py-1 text-[0.8rem] font-semibold text-[var(--sm-egg)]">
+                {quote.exchange ? `${quote.exchange}:` : ""}
+                {symbol}
+              </span>
+              {quote.sector && <span className="rounded-md bg-[rgba(127,120,90,0.12)] px-2 py-1 text-[0.8rem] text-[var(--sm-egg2)]">{quote.sector}</span>}
+              <WatchButton symbol={symbol} />
+            </div>
+            <h1 className="mt-3 text-[clamp(1.15rem,1.6vw,1.4rem)] font-semibold leading-snug text-[var(--sm-egg)]">
+              {quote.name && quote.name !== symbol ? quote.name : symbol}
             </h1>
-            {quote.exchange && <span className="text-[1.05rem] font-semibold text-[var(--sm-egg2)]">{quote.exchange}</span>}
-            <WatchButton symbol={symbol} />
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-[clamp(2.2rem,4vw,2.8rem)] font-bold leading-none tracking-[-0.02em] tabular-nums" style={{ color: priceColor }}>
+                <Flash value={quote.price}>
+                  <AnimatedNumber value={quote.price} format={fmt} />
+                </Flash>
+              </span>
+              <span className={`text-[1.05rem] font-semibold tabular-nums ${tone}`}>
+                {quote.change > 0 ? "+" : quote.change < 0 ? "−" : ""}
+                {fmt(Math.abs(quote.change))}
+              </span>
+              <span
+                className={`rounded-md px-2 py-0.5 text-[0.95rem] font-semibold tabular-nums ${tone}`}
+                style={{ background: quote.change > 0 ? "rgba(16,185,129,0.12)" : quote.change < 0 ? "rgba(217,45,32,0.10)" : "rgba(224,178,74,0.16)" }}
+              >
+                {pctTxt}
+              </span>
+              <span className="text-[0.82rem] text-[var(--sm-mut)]">
+                {updated.toLocaleDateString("vi-VN")} {updated.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
+              </span>
+            </div>
+            {quote.low > 0 && quote.high > 0 && (
+              <div className="mt-5 max-w-[30rem]">
+                <div className="flex justify-between text-[0.78rem] text-[var(--sm-mut)]">
+                  <span>Thấp nhất phiên</span>
+                  <span>Cao nhất phiên</span>
+                </div>
+                <div className="mt-1 flex items-center gap-3">
+                  <b className="text-[0.95rem] tabular-nums text-[var(--sm-egg)]">{fmt(quote.low)}</b>
+                  <div className="relative h-1.5 flex-1 rounded-full bg-[rgba(127,120,90,0.18)]">
+                    <i
+                      className="absolute inset-y-0 left-0 rounded-full bg-[var(--sm-gold)]"
+                      style={{ width: `${quote.high > quote.low ? Math.min(100, Math.max(0, ((quote.price - quote.low) / (quote.high - quote.low)) * 100)) : 50}%` }}
+                    />
+                    <i
+                      className="absolute -top-1 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-[var(--sm-panel)] bg-[var(--sm-egg)]"
+                      style={{ left: `${quote.high > quote.low ? Math.min(100, Math.max(0, ((quote.price - quote.low) / (quote.high - quote.low)) * 100)) : 50}%` }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <b className="text-[0.95rem] tabular-nums text-[var(--sm-egg)]">{fmt(quote.high)}</b>
+                </div>
+              </div>
+            )}
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-display text-[clamp(2.2rem,4.5vw,3rem)] font-bold leading-none tabular-nums" style={{ color: priceColor }}>
-              <Flash value={quote.price}>
-                <AnimatedNumber value={quote.price} format={fmt} />
-              </Flash>
-            </span>
-            <span className={`text-[1.15rem] font-semibold tabular-nums ${tone}`}>
-              {arrow} {quote.change > 0 ? "+" : quote.change < 0 ? "−" : ""}
-              {fmt(Math.abs(quote.change))}
-            </span>
-            <span
-              className={`rounded-[3px] px-2 py-0.5 text-[1.05rem] font-semibold tabular-nums ${tone}`}
-              style={{ background: quote.change > 0 ? "rgba(79,209,139,0.14)" : quote.change < 0 ? "rgba(255,107,94,0.14)" : "rgba(239,231,212,0.08)" }}
-            >
-              {pctTxt}
-            </span>
-            <span className="text-[0.88rem] text-[var(--sm-mut)]">
-              {updated.toLocaleDateString("vi-VN")} {updated.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
-            </span>
-          </div>
-          {profile?.businessModel && <AboutLine text={profile.businessModel} />}
-          {(quote.sector || website) && (
-            <p className="mt-2 text-[0.92rem] text-[var(--sm-mut)]">
-              {quote.sector && (
-                <>
-                  Ngành: <span className="text-[var(--sm-egg2)]">{quote.sector}</span>
-                </>
-              )}
-              {quote.sector && website && <span className="mx-2">·</span>}
-              {website && (
-                <a href={websiteHref(website)} target="_blank" rel="noopener noreferrer" className="text-[var(--sm-gold2)] hover:underline">
-                  {websiteLabel(website)}
-                </a>
-              )}
-            </p>
-          )}
+
+          <dl className="grid content-start grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 lg:col-span-6 lg:border-l lg:border-[var(--sm-line2)] lg:pl-10">
+            {(isIndexOrFutures
+              ? [
+                  ["Khối lượng", count(quote.volume, "")],
+                  ["Giá trị", quote.value ? `${Math.round(quote.value / 1e9).toLocaleString("vi-VN")} tỷ` : null],
+                  ["Tham chiếu", ref > 0 ? fmt(ref) : null],
+                  ["Mở cửa", quote.open > 0 ? fmt(quote.open) : null],
+                ]
+              : [
+                  ["Tín hiệu hệ thống", sysState],
+                  ["P/E", ratio(pe?.value, "")],
+                  ["P/B", ratio(pb?.value, "")],
+                  ["EPS (đồng)", perShare(eps?.value)?.replace(" Đồng/CP", "") ?? null],
+                  ["Vốn hóa", marketCap ? marketCap.replace(" Tỷ", " tỷ") : null],
+                  ["Khối lượng", count(quote.volume, "")],
+                  ["NN sở hữu", ownPct != null ? p2(ownPct) : null],
+                  ["BVPS (đồng)", perShare(bvps?.value)?.replace(" Đồng/CP", "") ?? null],
+                ]
+            ).map(([label, v]) => (
+              <div key={label as string} className="min-w-0">
+                <dt className="text-[0.8rem] text-[var(--sm-mut)]">{label}</dt>
+                <dd
+                  className={`mt-1 truncate text-[1.02rem] font-semibold tabular-nums ${
+                    label === "Tín hiệu hệ thống" ? (sysState === "Đang nắm giữ" ? "up" : "text-[var(--sm-egg2)]") : "text-[var(--sm-egg)]"
+                  }`}
+                  title={label === "Tín hiệu hệ thống" ? "Trạng thái theo hệ thống lọc xu hướng của Bull Stock, không phải khuyến nghị mua bán" : undefined}
+                >
+                  {v ?? <span className="text-[var(--sm-mut)]">—</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </header>
 
+      {tabs.length > 1 && (
+        <div role="tablist" aria-label={`Thông tin ${symbol}`} className="mt-5 flex gap-1 overflow-x-auto rounded-xl bg-[rgba(127,120,90,0.10)] p-1">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => onTab(t.id)}
+              className={`min-w-[7.5rem] flex-1 shrink-0 rounded-lg px-3 py-2 text-[0.92rem] whitespace-nowrap transition-[background-color,color,box-shadow] ${
+                tab === t.id
+                  ? "bg-[var(--sm-panel)] font-semibold text-[var(--sm-egg)] shadow-[0_1px_2px_rgba(15,26,23,0.08)]"
+                  : "text-[var(--sm-mut)] hover:text-[var(--sm-egg)]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab !== "tong-quan" ? (
+        <div className="mt-6">{children}</div>
+      ) : (
       <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
           <KLinePanel symbol={symbol} height={560} fill />
@@ -412,14 +480,14 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
           )}
           <div className={`min-h-0 flex-1 flex-col overflow-y-auto p-4 ${isIndexOrFutures || side === "overview" ? "flex" : "hidden"}`}>
           {!isIndexOrFutures && <SignalCard signals={signals} cond={cond} price={quote.price} scale={histScale} fmt={fmt} closeAt={closeAt} />}
-          <div className="grid grid-cols-2 gap-4 border-b border-[var(--sm-line2)] pb-4">
+          {isIndexOrFutures && <div className="grid grid-cols-2 gap-4 border-b border-[var(--sm-line2)] pb-4">
             {stat("Khối lượng", count(quote.volume, ""))}
             {isIndexOrFutures
               ? stat("Giá trị", quote.value ? `${Math.round(quote.value / 1e9).toLocaleString("vi-VN")} tỷ` : null)
               : stat("Vốn hóa", marketCap ? marketCap.replace(" Tỷ", " tỷ") : null)}
-          </div>
+          </div>}
 
-          <div className={`mt-3 grid rounded-[3px] border border-[var(--sm-line2)] bg-[rgba(0,0,0,0.12)] ${lim ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-4"}`}>
+          <div className={`mt-3 grid rounded-[3px] border border-[var(--sm-line2)] bg-[rgba(127,120,90,0.06)] ${lim ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-4"}`}>
             <BoardCell label="T.chiếu" value={ref > 0 ? fmt(ref) : null} color={REF} />
             <BoardCell label="Mở cửa" value={quote.open > 0 ? fmt(quote.open) : null} color={vsRef(quote.open)} />
             {lim && <BoardCell label="Trần" value={fmt(lim.ceil)} color={CEIL} />}
@@ -429,9 +497,9 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
           </div>
 
           {!isIndexOrFutures && (
-            <div className="mt-3 rounded-[3px] border border-[rgba(127,179,200,0.28)] bg-[rgba(127,179,200,0.05)] px-3 pt-2 pb-1">
-              <p className="flex items-center gap-2 text-[0.8rem] font-semibold text-[#9cc9da]">
-                <span className="h-2.5 w-[3px] rounded-full bg-[#7fb3c8]" aria-hidden="true" />
+            <div className="mt-3 rounded-[3px] border border-[var(--sm-line2)] bg-[rgba(127,120,90,0.05)] px-3 pt-2 pb-1">
+              <p className="flex items-center gap-2 text-[0.8rem] font-semibold text-[var(--sm-egg)]">
+                <span className="h-2.5 w-[3px] rounded-full bg-[var(--sm-gold)]" aria-hidden="true" />
                 Khối ngoại
               </p>
               <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
@@ -450,7 +518,7 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
             </div>
           )}
 
-          <dl className="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+          {isIndexOrFutures && <dl className="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
             {kv.map(([label, v, l]) => (
               <div
                 key={label}
@@ -462,7 +530,7 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
                 </dd>
               </div>
             ))}
-          </dl>
+          </dl>}
 
           {!isIndexOrFutures && dataSources.length > 0 && (
             <p className="mt-auto pt-3 text-[0.75rem] text-[var(--sm-mut)]">Nguồn: {dataSources.join(" · ")}. P/E, P/B, EPS, BVPS theo báo cáo quý gần nhất.</p>
@@ -470,6 +538,7 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
