@@ -613,7 +613,7 @@ export default function MarketOverview() {
         <IndexHeader st={stats.data} />
 
         <div className="grid items-stretch gap-6 lg:grid-cols-12">
-          <div className="min-h-[460px] min-w-0 lg:col-span-8 lg:h-[760px]">
+          <div className="min-h-[460px] min-w-0 lg:col-span-8">
             <KLinePanel symbol="VNINDEX" height={460} fill soft />
           </div>
           <div className="min-w-0 lg:col-span-4">
