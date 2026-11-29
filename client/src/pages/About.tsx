@@ -28,11 +28,13 @@ export default function About() {
         />
         <div className="gutter-x relative z-[1] mx-auto grid max-w-[1920px] items-center gap-x-12 gap-y-10 pt-12 pb-16 lg:grid-cols-12 lg:pt-20 lg:pb-20">
           <div className="lg:col-span-6">
-            <h1 className="text-[clamp(2.3rem,4.8vw,3.8rem)] leading-[1.08] text-[var(--sm-egg)]">Đầu tư theo xu hướng, có kỷ luật và minh bạch.</h1>
+            <h1 className="text-[clamp(2.3rem,4.8vw,3.8rem)] leading-[1.08] text-[var(--sm-egg)]">
+              Bám sát xu hướng, cắt lỗ kỷ luật.
+              <span className="mt-2 block text-[0.62em] font-semibold text-[var(--sm-gold2)]">Tối giản, hiệu quả.</span>
+            </h1>
             <div className="my-6 h-px w-24 bg-[var(--sm-gold)]" />
             <p className="max-w-[34rem] text-[1.15rem] leading-relaxed text-[var(--sm-egg2)]">
-              Bull Stock lọc mã đang đi lên sau mỗi phiên, ghi lại từng lệnh mua bán kèm lãi lỗ thật, và tổng hợp dữ liệu ngành ngân hàng, chứng khoán để anh chị tự
-              đánh giá.
+              Bull Stock cung cấp dữ liệu ngành, tín hiệu thị trường và góc nhìn khách quan dựa trên số liệu thu thập được.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/tin-hieu" className="sm-btn sm-btn-p">
