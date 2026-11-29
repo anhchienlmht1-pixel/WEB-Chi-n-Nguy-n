@@ -21,12 +21,12 @@ import { formatPercent } from "../utils/format";
 
 // Bảng màu Sơn mài: vàng son cho chỉ tiêu chính (lợi nhuận, ROE, P/E), vỏ trứng
 // cho chỉ tiêu đi kèm (doanh thu, P/B). Lưới chỉ kẻ ngang, rất mờ.
-const REVENUE_COLOR = "#cbbf9f";
+const REVENUE_COLOR = "#9aa8a3";
 const PROFIT_COLOR = "#d9b155";
 const PE_COLOR = "#d9b155";
-const PB_COLOR = "#cbbf9f";
+const PB_COLOR = "#9aa8a3";
 const GRID = "rgba(239,231,212,0.07)";
-const AXIS = "#8f9a84";
+const AXIS = "#82958c";
 const WINDOW = 12;
 
 function fmtBn(v: number | null): string {
@@ -71,7 +71,7 @@ function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
+    <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
       <div className="font-semibold text-[var(--sm-egg)]">{label}</div>
       {payload.map((p) => (
         <div key={p.name} className="mt-0.5 flex items-center justify-between gap-4 tabular-nums">
@@ -224,7 +224,7 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
 
   return (
     <section className="mt-2">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(201,162,74,0.35)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(16,185,129,0.35)] pb-4">
         <div>
           <h3 className="flex items-center gap-2 font-display text-[1.6rem] leading-tight text-[var(--sm-egg)]">
             <LineChartIcon className="h-5 w-5 text-[var(--sm-gold2)]" strokeWidth={1.75} aria-hidden="true" />
@@ -262,7 +262,7 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
               <XAxis {...xAxisProps} />
               <YAxis {...yAxisProps} width={44} tickFormatter={(v) => `${v}%`} />
               <ReferenceLine y={0} stroke="rgba(239,231,212,0.25)" />
-              <Tooltip cursor={{ stroke: "rgba(201,162,74,0.35)", fill: "rgba(201,162,74,0.06)" }} content={<ChartTooltip fmt={(v) => `${v.toFixed(1)}%`} />} />
+              <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)", fill: "rgba(16,185,129,0.06)" }} content={<ChartTooltip fmt={(v) => `${v.toFixed(1)}%`} />} />
               <Line type="monotone" dataKey="yoyRevenuePct" name="%YoY Doanh thu" stroke={REVENUE_COLOR} strokeWidth={1.75} strokeDasharray="5 4" dot={false} activeDot={{ r: 4 }} connectNulls />
               <Line type="monotone" dataKey="yoyProfitPct" name="%YoY Lợi nhuận" stroke={PROFIT_COLOR} strokeWidth={2.25} dot={{ r: 2.5, fill: PROFIT_COLOR, strokeWidth: 0 }} activeDot={{ r: 5 }} connectNulls />
             </LineChart>
@@ -282,7 +282,7 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
               <CartesianGrid vertical={false} stroke={GRID} />
               <XAxis {...xAxisProps} />
               <YAxis {...yAxisProps} width={52} tickFormatter={(v) => fmtBn(v)} />
-              <Tooltip cursor={{ stroke: "rgba(201,162,74,0.35)", fill: "rgba(201,162,74,0.06)" }} content={<ChartTooltip fmt={(v) => `${fmtBn(v)} tỷ`} />} />
+              <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)", fill: "rgba(16,185,129,0.06)" }} content={<ChartTooltip fmt={(v) => `${fmtBn(v)} tỷ`} />} />
               <Bar dataKey="revenueBn" name="Doanh thu" fill={REVENUE_COLOR} fillOpacity={0.45} radius={[3, 3, 0, 0]} />
               <Bar dataKey="netProfitBn" name="LNST" fill={PROFIT_COLOR} radius={[3, 3, 0, 0]} />
             </BarChart>
@@ -309,7 +309,7 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
                   label={{ value: "TB", position: "insideTopLeft", fill: AXIS, fontSize: 10 }}
                 />
               )}
-              <Tooltip cursor={{ stroke: "rgba(201,162,74,0.35)" }} content={<ChartTooltip fmt={(v) => `${v.toFixed(1)}%`} />} />
+              <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)" }} content={<ChartTooltip fmt={(v) => `${v.toFixed(1)}%`} />} />
               <Area type="monotone" dataKey="roe" name="ROE" stroke={PROFIT_COLOR} strokeWidth={2.25} fill={`url(#roe-${symbol})`} dot={false} activeDot={{ r: 5 }} connectNulls />
             </AreaChart>
           </ResponsiveContainer>
@@ -329,7 +329,7 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
               <XAxis {...xAxisProps} />
               <YAxis yAxisId="pe" {...yAxisProps} width={36} />
               <YAxis yAxisId="pb" orientation="right" {...yAxisProps} width={36} />
-              <Tooltip cursor={{ stroke: "rgba(201,162,74,0.35)", fill: "rgba(201,162,74,0.06)" }} content={<ChartTooltip fmt={(v) => v.toFixed(2)} />} />
+              <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)", fill: "rgba(16,185,129,0.06)" }} content={<ChartTooltip fmt={(v) => v.toFixed(2)} />} />
               <Line yAxisId="pe" type="monotone" dataKey="pe" name="P/E (trục trái)" stroke={PE_COLOR} strokeWidth={2.25} dot={false} activeDot={{ r: 5 }} connectNulls />
               <Line yAxisId="pb" type="monotone" dataKey="pb" name="P/B (trục phải)" stroke={PB_COLOR} strokeWidth={1.75} strokeDasharray="5 4" dot={false} activeDot={{ r: 4 }} connectNulls />
             </LineChart>
@@ -340,7 +340,7 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
       <div className="mt-5 overflow-x-auto rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-2">
         <table className="w-full min-w-[720px] border-collapse text-[0.85rem]">
           <thead>
-            <tr className="border-b border-[rgba(201,162,74,0.35)] text-left text-[var(--sm-gold2)]">
+            <tr className="border-b border-[rgba(16,185,129,0.35)] text-left text-[var(--sm-gold2)]">
               <th className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">Quý</th>
               {rows.map((r) => (
                 <th key={r.label} className="whitespace-nowrap px-2 py-2 text-right font-semibold">

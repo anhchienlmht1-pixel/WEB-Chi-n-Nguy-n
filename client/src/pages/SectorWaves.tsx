@@ -658,7 +658,7 @@ export default function SectorWavesPage() {
                               const p = payload[0].payload as (typeof view.chart)[number];
                               if (p.mIdx == null) return null;
                               return (
-                                <div className="rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
+                                <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
                                   <b>{range === "all" ? `Tháng ${my(p.t)}` : `Tuần ${dmy(p.t)}`}</b>
                                   <div className="tabular-nums">Chỉ số cân bằng {vn(p.mIdx, 1)} · MA50 {p.mMa50 == null ? "—" : vn(p.mMa50, 1)}</div>
                                   {p.mState && <div style={{ color: MSTATE[p.mState].text }}>{MSTATE[p.mState].label}</div>}
@@ -696,7 +696,7 @@ export default function SectorWavesPage() {
                             <CartesianGrid vertical={false} stroke="var(--sm-line2)" />
                             <XAxis dataKey="t" hide />
                             <YAxis orientation="right" width={52} domain={[0, (max: number) => Math.max(200, Math.ceil(max / 50) * 50)]} tick={{ fontSize: 10, fill: "var(--sm-mut)" }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
-                            <Tooltip content={() => null} cursor={{ stroke: "rgba(201,162,74,0.5)" }} />
+                            <Tooltip content={() => null} cursor={{ stroke: "rgba(16,185,129,0.5)" }} />
                             <ReferenceLine y={100} stroke="var(--sm-line)" />
                             <ReferenceLine y={120} stroke="var(--sm-up)" strokeDasharray="3 3" />
                             <ReferenceLine y={80} stroke="var(--sm-dn)" strokeDasharray="3 3" />
@@ -776,7 +776,7 @@ export default function SectorWavesPage() {
                           if (!active || !payload?.length) return null;
                           const p = payload[0].payload as (typeof view.chart)[number];
                           return (
-                            <div className="rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
+                            <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
                               <b>{range === "all" ? `Tháng ${my(p.t)}` : `Tuần ${dmy(p.t)}`}</b>
                               <div className="tabular-nums">VN-Index {vn(p.close, 2)}</div>
                               {p.stage && <div style={{ color: STAGE[p.stage].text }}>{STAGE[p.stage].label}</div>}
@@ -815,8 +815,8 @@ export default function SectorWavesPage() {
                         <XAxis dataKey="t" hide />
                         <YAxis yAxisId="w" allowDecimals={false} width={28} tick={{ fontSize: 10, fill: "var(--sm-mut)" }} tickLine={false} axisLine={false} />
                         <YAxis yAxisId="b" orientation="right" width={52} domain={[0, 100]} tick={{ fontSize: 10, fill: "var(--sm-mut)" }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
-                        <Tooltip content={() => null} cursor={{ fill: "rgba(201,162,74,0.08)" }} />
-                        <ReferenceLine yAxisId="b" y={d.threshold} stroke="rgba(201,162,74,0.5)" strokeDasharray="3 3" />
+                        <Tooltip content={() => null} cursor={{ fill: "rgba(16,185,129,0.08)" }} />
+                        <ReferenceLine yAxisId="b" y={d.threshold} stroke="rgba(16,185,129,0.5)" strokeDasharray="3 3" />
                         <Bar yAxisId="w" dataKey="waves" fill="#1f9d63" isAnimationActive={false} />
                         <Line yAxisId="b" dataKey="breadth" stroke="var(--sm-gold)" strokeWidth={1.8} dot={false} isAnimationActive={false} />
                       </ComposedChart>
@@ -841,7 +841,7 @@ export default function SectorWavesPage() {
                   return (
                     <div
                       role="tooltip"
-                      className="pointer-events-none fixed z-50 w-[17rem] rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-pop)] px-3.5 py-3 text-[0.82rem] shadow-lg"
+                      className="pointer-events-none fixed z-50 w-[17rem] rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3.5 py-3 text-[0.82rem] shadow-lg"
                       style={{ left: right ? tip.x - 8 : tip.x + 8, top: tip.y - 8, transform: `translate(${right ? "-100%" : "0"}, -100%)` }}
                     >
                       <div className="flex items-baseline justify-between gap-2">
@@ -953,7 +953,7 @@ export default function SectorWavesPage() {
                               className={`h-full flex-1 cursor-crosshair ${range === "all" ? "" : "rounded-[1px]"}`}
                               style={{
                                 background: cellColor(p),
-                                outline: p != null && p >= d.threshold ? "1px solid rgba(201,162,74,0.85)" : undefined,
+                                outline: p != null && p >= d.threshold ? "1px solid rgba(16,185,129,0.85)" : undefined,
                                 outlineOffset: -1,
                                 opacity: hover != null && hover !== w ? 0.75 : 1,
                               }}

@@ -8,7 +8,7 @@ const MONTH_LABELS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10
 function cellStyle(value: number | null, maxAbs: number): CSSProperties {
   if (value == null || maxAbs === 0) return {};
   const alpha = Math.min(1, Math.max(0.12, Math.abs(value) / maxAbs));
-  return { backgroundColor: value >= 0 ? `rgba(16, 185, 129, ${alpha})` : `rgba(239, 68, 68, ${alpha})` };
+  return { backgroundColor: value >= 0 ? `rgba(16,185,129, ${alpha})` : `rgba(239, 68, 68, ${alpha})` };
 }
 
 export default function SeasonalityHeatmap({ symbol }: { symbol: string }) {

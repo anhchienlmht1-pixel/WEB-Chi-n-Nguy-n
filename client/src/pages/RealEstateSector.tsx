@@ -128,7 +128,7 @@ function ScorePill({ s }: { s: number | null }) {
 
 /* ----------------------------------------- Người mua trả trước & tồn kho */
 
-const LINE_COLORS = ["#c9a24a", "#4f8a5b", "#2f7fd6", "#d6456b", "#8a5cc4", "#14a3a3", "#d08a1e", "#6b7b5e", "#a14f3a", "#5a6fb0", "#9b8f6a", "#3f9f86", "#b0577f"];
+const LINE_COLORS = ["#10b981", "#4f8a5b", "#2f7fd6", "#d6456b", "#8a5cc4", "#14a3a3", "#d08a1e", "#6b7b5e", "#a14f3a", "#5a6fb0", "#9b8f6a", "#3f9f86", "#b0577f"];
 const TREND_KEYS: { k: ReLongKey; label: string; ratio: boolean }[] = [
   { k: "prepaid", label: "Người mua trả tiền trước", ratio: false },
   { k: "inventory", label: "Hàng tồn kho", ratio: false },
@@ -248,7 +248,7 @@ function PrepaidTab({ d }: { d: ReSector }) {
                 aria-pressed={on}
                 onClick={() => setPicked((xs) => (on ? xs.filter((x) => x !== r.sym) : [...xs, r.sym]))}
                 className={`rounded-md border px-2 py-0.5 text-[0.78rem] font-semibold transition-colors ${
-                  on ? "border-[var(--sm-gold)] bg-[rgba(201,162,74,0.12)] text-[var(--ab-strong)]" : "border-[var(--ab-line)] text-[var(--ab-muted)]"
+                  on ? "border-[var(--sm-gold)] bg-[rgba(16,185,129,0.12)] text-[var(--ab-strong)]" : "border-[var(--ab-line)] text-[var(--ab-muted)]"
                 }`}
               >
                 {r.sym}
@@ -270,7 +270,7 @@ function PrepaidTab({ d }: { d: ReSector }) {
               />
               <Tooltip
                 formatter={(v, n) => [mk.ratio ? pct(Number(v)) : money(Number(v)), String(n)]}
-                contentStyle={{ background: "var(--sm-pop)", border: "1px solid rgba(201,162,74,0.45)", borderRadius: 6, fontSize: 12 }}
+                contentStyle={{ background: "var(--sm-pop)", border: "1px solid rgba(16,185,129,0.45)", borderRadius: 6, fontSize: 12 }}
                 itemSorter={(it) => -(it.value as number)}
               />
               <Legend wrapperStyle={{ fontSize: 12 }} />

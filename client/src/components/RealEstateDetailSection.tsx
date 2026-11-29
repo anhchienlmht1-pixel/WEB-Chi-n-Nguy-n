@@ -11,16 +11,16 @@ const C = {
   stock2: "var(--sm-stock2)",
   ind: "var(--sm-ind)",
   gold: "#d9b155",
-  egg: "#cbbf9f",
+  egg: "#9aa8a3",
   moss: "#6f8f63",
-  mossDark: "#3f5739",
+  mossDark: "#0f1a17",
   sky: "#7fb3c8",
   rose: "#e08a7a",
   plum: "#a68bc4",
   grid: "rgba(127,120,90,0.14)",
-  axis: "#8f9a84",
+  axis: "#82958c",
 };
-const STACK = ["#c9a24a", "#4f8a5b", "#7fb3c8", "#a68bc4", "#e08a7a", "#3f9f86", "#9b8f6a"];
+const STACK = ["#10b981", "#4f8a5b", "#7fb3c8", "#a68bc4", "#e08a7a", "#3f9f86", "#9b8f6a"];
 
 const vn = (n: number, d = 1) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const qShort = (q: string) => q.replace(/^Q(\d) 20(\d\d)$/, "Q$1/$2");
@@ -42,7 +42,7 @@ type Fmt = (v: number) => string;
 function Tip({ active, payload, label, fmts, dflt }: { active?: boolean; payload?: { name: string; value: number; color: string; dataKey: string }[]; label?: string; fmts?: Record<string, Fmt>; dflt?: Fmt }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="max-w-[320px] rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
+    <div className="max-w-[320px] rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
       <div className="font-semibold text-[var(--sm-egg)]">{label}</div>
       {payload
         .filter((p) => p.value != null)
@@ -86,8 +86,8 @@ export default function RealEstateDetailSection({ symbol }: { symbol: string }) 
   const thousands = (v: number) => vn(v / 1000, Math.abs(v) < 10000 && v !== 0 ? 1 : 0);
   const pctAxis = (v: number) => `${vn(v * 100, 0)}%`;
   const grid = <CartesianGrid vertical={false} stroke={C.grid} />;
-  const cursor = { fill: "rgba(201,162,74,0.06)" };
-  const lineCursor = { stroke: "rgba(201,162,74,0.35)" };
+  const cursor = { fill: "rgba(16,185,129,0.06)" };
+  const lineCursor = { stroke: "rgba(16,185,129,0.35)" };
   const legend = <Legend wrapperStyle={legendStyle} iconSize={9} />;
 
   // chuỗi dài (Q1/2022 →), kèm trung vị ngành
@@ -169,7 +169,7 @@ export default function RealEstateDetailSection({ symbol }: { symbol: string }) 
 
   return (
     <section aria-label="Chi tiết chủ đầu tư bất động sản" className="mt-2">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(201,162,74,0.35)] pb-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(16,185,129,0.35)] pb-3">
         <div>
           <h3 className="font-display text-[1.35rem] leading-tight text-[var(--sm-egg)]">Chi tiết chủ đầu tư {symbol}</h3>
           <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">

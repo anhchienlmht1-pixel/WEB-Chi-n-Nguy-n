@@ -154,7 +154,7 @@ export function SonMaiHoldings({ scan, onPick }: { scan?: TrendBuyResult | null;
       <div className="overflow-x-auto rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-2">
         <table className="w-full min-w-[720px] border-collapse text-[0.98rem]">
           <thead>
-            <tr className="border-b border-[rgba(201,162,74,0.35)]">
+            <tr className="border-b border-[rgba(16,185,129,0.35)]">
               <th className={TH}>Mã</th>
               <th className={TH}>Ngành</th>
               <th className={TH}>Trạng thái</th>
@@ -182,7 +182,7 @@ export function SonMaiHoldings({ scan, onPick }: { scan?: TrendBuyResult | null;
               shown.map((h) => (
                 <tr
                   key={h.symbol}
-                  className="cursor-pointer transition-colors hover:bg-[rgba(201,162,74,0.06)]"
+                  className="cursor-pointer transition-colors hover:bg-[rgba(16,185,129,0.06)]"
                   onClick={() => onPick?.(h.symbol)}
                   title={`Xem biểu đồ ${h.symbol}`}
                 >
@@ -198,7 +198,7 @@ export function SonMaiHoldings({ scan, onPick }: { scan?: TrendBuyResult | null;
                   <td className={TD}>
                     <span
                       className={`inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-[0.8rem] font-semibold ${
-                        isNew(h) ? "bg-[rgba(79,209,139,0.14)] text-[var(--sm-up)]" : "bg-[rgba(201,162,74,0.16)] text-[var(--sm-gold2)]"
+                        isNew(h) ? "bg-[rgba(79,209,139,0.14)] text-[var(--sm-up)]" : "bg-[rgba(16,185,129,0.16)] text-[var(--sm-gold2)]"
                       }`}
                     >
                       {isNew(h) ? "Mua mới" : "Đang giữ"}
@@ -239,7 +239,7 @@ export function SonMaiJournal({ journal }: { journal?: TradeJournal | null }) {
       <div className="rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-2">
         <table className="w-full border-collapse text-[0.98rem]">
           <thead>
-            <tr className="border-b border-[rgba(201,162,74,0.35)]">
+            <tr className="border-b border-[rgba(16,185,129,0.35)]">
               <th className={TH}>Mã</th>
               <th className={`${TH} text-right`}>Mua</th>
               <th className={`${TH} text-right`}>Đóng</th>
@@ -289,7 +289,7 @@ export function InsightCard({ to, label, value, cls, sub, foot }: { to: string; 
   return (
     <Link
       to={to}
-      className="group flex min-w-0 flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-3.5 transition-colors sm:p-5 hover:border-[rgba(201,162,74,0.55)]"
+      className="group flex min-w-0 flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-3.5 transition-colors sm:p-5 hover:border-[rgba(16,185,129,0.55)]"
     >
       <span className="text-[0.78rem] text-[var(--sm-mut)] sm:text-[0.85rem]">{label}</span>
       <b className={`mt-1.5 font-display text-[1.2rem] leading-[1.15] sm:mt-2 sm:text-[1.75rem] ${cls || "text-[var(--sm-egg)]"}`}>{value}</b>

@@ -25,7 +25,7 @@ function RefCode() {
   };
   return (
     <div className="sm-egg flex flex-col p-8">
-      <span className="text-[0.95rem] font-semibold text-[#6b5a2a]">Mã giới thiệu</span>
+      <span className="text-[0.95rem] font-semibold text-[#047857]">Mã giới thiệu</span>
       <b className="mt-2 font-display text-[3rem] leading-[1.1] tracking-[0.04em] text-[var(--sm-ink)]">{REF_CODE}</b>
       <p className="mt-1 text-[0.95rem] leading-relaxed text-[#55604f]">
         Nhập mã này khi ứng dụng hỏi mã giới thiệu, để anh Chiến hỗ trợ trực tiếp.

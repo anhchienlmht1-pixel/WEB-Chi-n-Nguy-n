@@ -89,7 +89,7 @@ export default function TrendSignals() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 className="text-[1.5rem] leading-tight text-[var(--sm-egg)]">Biểu đồ {chartSymbol}</h2>
               {lastBuy && (
-                <span className="inline-flex flex-wrap items-center gap-x-2 rounded-full border border-[rgba(201,162,74,0.5)] bg-[var(--sm-chart)] px-3 py-1 text-[0.85rem] tabular-nums">
+                <span className="inline-flex flex-wrap items-center gap-x-2 rounded-full border border-[rgba(16,185,129,0.5)] bg-[var(--sm-chart)] px-3 py-1 text-[0.85rem] tabular-nums">
                   <i className="inline-block h-0 w-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-[#12a150]" aria-hidden="true" />
                   <span className="text-[var(--sm-mut)]">Mua gần nhất</span>
                   <b className="text-[var(--sm-egg)]">{dmy(lastBuy.date)}</b>
@@ -127,7 +127,7 @@ export default function TrendSignals() {
           <MethodSteps />
         </section>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-panel)] px-6 py-6 sm:px-8">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-panel)] px-6 py-6 sm:px-8">
           <div className="min-w-0 flex-[1_1_26rem]">
             <h2 className="text-[1.5rem] leading-tight text-[var(--sm-egg)]">Cần hỏi về một mã trong danh sách?</h2>
             <p className="mt-1 max-w-xl text-[1rem] text-[var(--sm-egg2)]">

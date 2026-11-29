@@ -87,7 +87,7 @@ registerOverlay({
     const align = x > bounding.width - 70 ? "right" : x < 70 ? "left" : "center";
     const tx = align === "right" ? x + 12 : align === "left" ? x - 12 : x;
     return [
-      { type: "circle", attrs: { x, y: tip + 4, r: 11 }, styles: { style: "fill", color: "rgba(201,162,74,0.22)" }, ignoreEvent: true },
+      { type: "circle", attrs: { x, y: tip + 4, r: 11 }, styles: { style: "fill", color: "rgba(16,185,129,0.22)" }, ignoreEvent: true },
       {
         type: "polygon",
         attrs: { coordinates: [{ x, y: tip }, { x: x - 6, y: tip + 9 }, { x: x + 6, y: tip + 9 }] },
@@ -103,7 +103,7 @@ registerOverlay({
           weight: 700,
           family: FONT,
           backgroundColor: UP,
-          borderColor: "#c9a24a",
+          borderColor: "#10b981",
           borderSize: 1.5,
           borderRadius: 6,
           paddingLeft: 7,
@@ -146,11 +146,11 @@ function themeStyles(dark: boolean): DeepPartial<Styles> {
     candle: {
       bar: { upColor: UP, downColor: DOWN, noChangeColor: "#a39a7a", upBorderColor: UP, downBorderColor: DOWN, upWickColor: UP, downWickColor: DOWN },
       area: {
-        lineColor: "#c9a24a",
+        lineColor: "#10b981",
         lineSize: 2,
         backgroundColor: [
-          { offset: 0, color: "rgba(201,162,74,0.01)" },
-          { offset: 1, color: "rgba(201,162,74,0.22)" },
+          { offset: 0, color: "rgba(16,185,129,0.01)" },
+          { offset: 1, color: "rgba(16,185,129,0.22)" },
         ],
       },
       priceMark: {
@@ -217,7 +217,7 @@ function Seg<T extends string>({ items, value, onChange, label }: { items: { v: 
 
 const iconBtn = (on = false) =>
   `inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-    on ? "bg-[rgba(201,162,74,0.18)] text-[var(--sm-gold2)]" : "text-[var(--sm-mut)] hover:bg-[rgba(127,120,90,0.12)] hover:text-[var(--sm-egg)]"
+    on ? "bg-[rgba(16,185,129,0.18)] text-[var(--sm-gold2)]" : "text-[var(--sm-mut)] hover:bg-[rgba(127,120,90,0.12)] hover:text-[var(--sm-egg)]"
   }`;
 
 export default function KLinePanel({
@@ -363,7 +363,7 @@ export default function KLinePanel({
   }
 
   function shot() {
-    const url = chartRef.current?.getConvertPictureUrl(true, "png", theme === "dark" ? "#121a11" : "#ffffff");
+    const url = chartRef.current?.getConvertPictureUrl(true, "png", theme === "dark" ? "#0b1311" : "#ffffff");
     if (!url) return;
     const a = document.createElement("a");
     a.href = url;
@@ -428,7 +428,7 @@ export default function KLinePanel({
                 onClick={() => setInds((xs) => (on ? xs.filter((x) => x !== n) : [...xs, n]))}
                 className={`inline-flex h-7 items-center rounded-md border px-2 text-[0.78rem] font-semibold transition-colors ${
                   on
-                    ? "border-[var(--sm-gold)] bg-[rgba(201,162,74,0.12)] text-[var(--sm-gold2)]"
+                    ? "border-[var(--sm-gold)] bg-[rgba(16,185,129,0.12)] text-[var(--sm-gold2)]"
                     : "border-[var(--sm-line)] text-[var(--sm-mut)] hover:text-[var(--sm-egg)]"
                 }`}
               >

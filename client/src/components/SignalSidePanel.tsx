@@ -107,7 +107,7 @@ export default function SignalSidePanel({
                       <tr
                         key={h.symbol}
                         onClick={() => onPick(h.symbol)}
-                        className={`cursor-pointer border-t border-[var(--sm-line2)] ${on ? "bg-[rgba(201,162,74,0.12)]" : ""}`}
+                        className={`cursor-pointer border-t border-[var(--sm-line2)] ${on ? "bg-[rgba(16,185,129,0.12)]" : ""}`}
                         aria-current={on ? "true" : undefined}
                         title={`Xem biểu đồ ${h.symbol}`}
                       >
@@ -164,7 +164,7 @@ export default function SignalSidePanel({
                     <tr
                       key={t.symbol + t.sellDate}
                       onClick={() => onPick(t.symbol)}
-                      className={`cursor-pointer border-t border-[var(--sm-line2)] ${t.symbol === symbol ? "bg-[rgba(201,162,74,0.12)]" : ""}`}
+                      className={`cursor-pointer border-t border-[var(--sm-line2)] ${t.symbol === symbol ? "bg-[rgba(16,185,129,0.12)]" : ""}`}
                       title={`${t.symbol}: mua ${dmy(t.buyDate)}, đóng ${dmy(t.sellDate)}`}
                     >
                       <td className="py-1.5 font-semibold text-[var(--sm-egg)]">{t.symbol}</td>

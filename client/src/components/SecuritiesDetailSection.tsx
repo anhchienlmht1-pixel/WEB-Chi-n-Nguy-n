@@ -22,14 +22,14 @@ const C = {
   stock2: "var(--sm-stock2)",
   ind: "var(--sm-ind)",
   gold: "#d9b155",
-  egg: "#cbbf9f",
+  egg: "#9aa8a3",
   moss: "#6f8f63",
-  mossDark: "#3f5739",
+  mossDark: "#0f1a17",
   sky: "#7fb3c8",
   rose: "#e08a7a",
   plum: "#a68bc4",
   grid: "rgba(127,120,90,0.14)",
-  axis: "#8f9a84",
+  axis: "#82958c",
 };
 
 const vn = (n: number, d = 1) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -51,7 +51,7 @@ type Fmt = (v: number) => string;
 function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { name: string; value: number; color: string; dataKey: string }[]; label?: string; fmts: Record<string, Fmt> }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
+    <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
       <div className="font-semibold text-[var(--sm-egg)]">{label}</div>
       {payload
         .filter((p) => p.value != null)
@@ -118,8 +118,8 @@ export default function SecuritiesDetailSection({ symbol }: { symbol: string }) 
   const common = { data: rows, margin: { top: 4, right: 2, bottom: 0, left: -6 } };
   const xAxis = <XAxis dataKey="q" tick={axisTick} tickLine={false} axisLine={{ stroke: C.grid }} interval="preserveStartEnd" minTickGap={14} />;
   const grid = <CartesianGrid vertical={false} stroke={C.grid} />;
-  const cursor = { fill: "rgba(201,162,74,0.06)" };
-  const lineCursor = { stroke: "rgba(201,162,74,0.35)" };
+  const cursor = { fill: "rgba(16,185,129,0.06)" };
+  const lineCursor = { stroke: "rgba(16,185,129,0.35)" };
   const legend = <Legend wrapperStyle={legendStyle} iconSize={9} />;
   const yAmt = (id?: string) => <YAxis yAxisId={id} tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={thousands} />;
   const yPctR = <YAxis yAxisId="p" orientation="right" tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={pctAxis} />;
@@ -176,7 +176,7 @@ export default function SecuritiesDetailSection({ symbol }: { symbol: string }) 
 
   return (
     <section aria-label="Chi tiết công ty chứng khoán" className="mt-2">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(201,162,74,0.35)] pb-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(16,185,129,0.35)] pb-3">
         <div>
           <h3 className="font-display text-[1.35rem] leading-tight text-[var(--sm-egg)]">Chi tiết công ty chứng khoán {symbol}</h3>
           <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">
@@ -402,7 +402,7 @@ export default function SecuritiesDetailSection({ symbol }: { symbol: string }) 
                   <XAxis dataKey="t" tick={axisTick} tickLine={false} axisLine={{ stroke: C.grid }} minTickGap={40} tickFormatter={(t: string) => `${t.slice(5, 7)}/${t.slice(2, 4)}`} />
                   <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} domain={[0, "auto"]} tickFormatter={(v) => vn(v, 1)} />
                   <Tooltip cursor={lineCursor} content={<Tip fmts={{ pb: (v) => vn(v, 2) }} />} labelFormatter={(t) => dLabel(String(t))} />
-                  <Area dataKey="band" stroke="none" fill="rgba(201,162,74,0.16)" isAnimationActive={false} activeDot={false} />
+                  <Area dataKey="band" stroke="none" fill="rgba(16,185,129,0.16)" isAnimationActive={false} activeDot={false} />
                   <ReferenceLine y={pbStat.avg} stroke={C.gold} strokeDasharray="5 4" />
                   <Line type="monotone" dataKey="pb" name="P/B" stroke="var(--sm-egg)" strokeWidth={2} dot={false} isAnimationActive={false} />
                 </ComposedChart>

@@ -154,7 +154,7 @@ const ART: Record<string, ReactNode> = {
         const c = i % 7, r = Math.floor(i / 7);
         const o = [0.15, 0.35, 0.6, 0.9, 0.5, 0.25, 0.75][(c * 3 + r * 5) % 7];
         const wave = (c === 4 || c === 5) && r < 3;
-        return <rect key={i} x={6 + c * 27} y={6 + r * 26} width="23" height="22" rx="3" fill={UP} opacity={wave ? 0.95 : o} stroke={wave ? "#c9a24a" : "none"} strokeWidth="2" />;
+        return <rect key={i} x={6 + c * 27} y={6 + r * 26} width="23" height="22" rx="3" fill={UP} opacity={wave ? 0.95 : o} stroke={wave ? "#10b981" : "none"} strokeWidth="2" />;
       })}
     </>
   ),
@@ -380,7 +380,7 @@ export function HomePillarsCompact() {
         <Link
           key={x.title}
           to={x.to}
-          className={`group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-[rgba(201,162,74,0.07)] focus-visible:bg-[rgba(201,162,74,0.07)] sm:px-5 ${i > 0 ? "border-t border-[var(--sm-line2)]" : ""}`}
+          className={`group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-[rgba(16,185,129,0.07)] focus-visible:bg-[rgba(16,185,129,0.07)] sm:px-5 ${i > 0 ? "border-t border-[var(--sm-line2)]" : ""}`}
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--sm-line)] text-[var(--sm-egg)] transition-colors group-hover:border-[var(--sm-gold)] group-hover:text-[var(--sm-gold2)]">
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -480,7 +480,7 @@ export function AdvisorAndAccount() {
         </div>
       </div>
 
-      <div className="flex flex-col rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-panel)] p-6 sm:p-7">
+      <div className="flex flex-col rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-panel)] p-6 sm:p-7">
         <div className="flex items-center gap-3">
           <img src="/kafi-logo.png" alt="Logo KAFI" className="block h-11! w-11 rounded-[10px]" />
           <h3 className="text-[1.4rem] leading-tight text-[var(--sm-egg)]">Mở tài khoản tại KAFI</h3>

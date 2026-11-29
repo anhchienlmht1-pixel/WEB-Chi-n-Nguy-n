@@ -117,9 +117,9 @@ export default function BankBarChart({
   const gid = `moss-${title.replace(/[^a-z0-9]/gi, "").slice(0, 24)}`;
   const MOSS = "#4f6b47";
   const barColor = (v: number, on: boolean) =>
-    signColor ? (v >= 0 ? "var(--heat-up)" : "var(--heat-down)") : on ? "#c9a24a" : MOSS;
+    signColor ? (v >= 0 ? "var(--heat-up)" : "var(--heat-down)") : on ? "#10b981" : MOSS;
   const barFill = (v: number, on: boolean) => (signColor || on ? barColor(v, on) : `url(#${gid})`);
-  const triColor = "#efe7d4";
+  const triColor = "#ecf2ef";
   const dotColor = (v: number) => (v >= 0 ? "var(--heat-up)" : "var(--heat-down)");
 
   return (
@@ -134,7 +134,7 @@ export default function BankBarChart({
           <defs>
             <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#6a8a5e" />
-              <stop offset="100%" stopColor="#34492f" />
+              <stop offset="100%" stopColor="#0f1a17" />
             </linearGradient>
           </defs>
           {grid.map((k) => (

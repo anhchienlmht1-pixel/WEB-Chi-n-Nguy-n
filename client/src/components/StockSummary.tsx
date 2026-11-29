@@ -116,7 +116,7 @@ function SignalCard({
     state === "Mua mới"
       ? { background: "rgba(79,209,139,0.16)", color: "var(--sm-up)" }
       : state === "Đang giữ"
-        ? { background: "rgba(201,162,74,0.18)", color: "var(--sm-gold2)" }
+        ? { background: "rgba(16,185,129,0.18)", color: "var(--sm-gold2)" }
         : { background: "rgba(239,231,212,0.08)", color: "var(--sm-mut)" };
   // Giá vào lệnh = giá đóng cửa của phiên có tín hiệu mua (hệ thống mua theo giá đóng cửa).
   const entryClose = entry ? closeAt(entry.time) : null;
@@ -329,7 +329,7 @@ export default function StockSummary({ quote, isIndexOrFutures }: { quote: Quote
         <div className="min-w-0 flex-1">
           {quote.name && quote.name !== symbol && <p className="truncate text-[1.1rem] text-[var(--sm-egg2)]">{quote.name}</p>}
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="rounded-[3px] border border-[rgba(201,162,74,0.55)] px-3 py-0.5 font-display text-[1.7rem] leading-tight text-[var(--sm-egg)]">
+            <h1 className="rounded-[3px] border border-[rgba(16,185,129,0.55)] px-3 py-0.5 font-display text-[1.7rem] leading-tight text-[var(--sm-egg)]">
               {symbol}
             </h1>
             {quote.exchange && <span className="text-[1.05rem] font-semibold text-[var(--sm-egg2)]">{quote.exchange}</span>}

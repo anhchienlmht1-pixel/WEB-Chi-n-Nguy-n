@@ -66,7 +66,7 @@ function NavMenu({ label, items }: { label: string; items: Item[] }) {
       </button>
       {open && (
         <div className="absolute top-full left-0 z-40 pt-1.5">
-          <ul className="min-w-[17rem] overflow-hidden rounded-[12px] border border-[rgba(201,162,74,0.35)] bg-[#1a2418] p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.5)]">
+          <ul className="min-w-[17rem] overflow-hidden rounded-[12px] border border-[rgba(16,185,129,0.35)] bg-[#1a2418] p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.5)]">
             {items.map((it) => {
               const on = pathname.startsWith(it.to);
               return (
@@ -74,7 +74,7 @@ function NavMenu({ label, items }: { label: string; items: Item[] }) {
                   <Link
                     to={it.to}
                     aria-current={on ? "page" : undefined}
-                    className={`block rounded-[8px] px-3 py-2 transition-colors ${on ? "bg-[rgba(201,162,74,0.16)]" : "hover:bg-[rgba(239,231,212,0.07)]"}`}
+                    className={`block rounded-[8px] px-3 py-2 transition-colors ${on ? "bg-[rgba(16,185,129,0.16)]" : "hover:bg-[rgba(239,231,212,0.07)]"}`}
                   >
                     <span className={`block text-[0.95rem] font-semibold ${on ? "text-[var(--sm-gold2)]" : "text-[var(--sm-egg)]"}`}>{it.label}</span>
                     <span className="block text-[0.8rem] text-[var(--sm-mut)]">{it.sub}</span>
@@ -97,7 +97,7 @@ export default function Header() {
   const onAbout = pathname === "/" || pathname.startsWith("/gioi-thieu");
 
   return (
-    <header className="theme-dark sticky top-0 z-30 border-b border-[rgba(201,162,74,0.35)] bg-[rgba(18,26,17,0.92)]! backdrop-blur-md">
+    <header className="theme-dark sticky top-0 z-30 border-b border-[rgba(16,185,129,0.35)] bg-[rgba(18,26,17,0.92)]! backdrop-blur-md">
       <div className="gutter-x mx-auto flex max-w-[1920px] flex-wrap items-center gap-x-6 gap-y-1 py-2.5">
         <NavLink to="/" aria-label="Bull Stock — Trang chủ" className="flex shrink-0 items-center">
           <picture>

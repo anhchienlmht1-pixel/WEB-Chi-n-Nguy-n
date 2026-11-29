@@ -115,7 +115,7 @@ export default function CompanyProfileCard({ symbol, fallbackName }: { symbol: s
   // vàng bên trái (rút gọn 3 dòng, bấm "Xem thêm" để mở hết).
   return (
     <div className="flex flex-col gap-5 rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-5 sm:flex-row sm:items-start">
-      <div className="grid h-24 w-full shrink-0 place-items-center rounded-md bg-[#efe7d4] sm:w-40">
+      <div className="grid h-24 w-full shrink-0 place-items-center rounded-md bg-[#ecf2ef] sm:w-40">
         <CompanyLogo symbol={upper} size={64} fallback="none" />
       </div>
       <div className="min-w-0 flex-1">

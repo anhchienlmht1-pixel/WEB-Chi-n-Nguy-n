@@ -27,7 +27,7 @@ const median = (xs: number[]) => {
   const m = Math.floor(s.length / 2);
   return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0;
 };
-const GROUP_COLOR: Record<string, string> = { "Cho vay margin": "#c9a24a", "Tự doanh": "#4f8a5b", Khác: "#5b8def" };
+const GROUP_COLOR: Record<string, string> = { "Cho vay margin": "#10b981", "Tự doanh": "#4f8a5b", Khác: "#5b8def" };
 
 function RangeBar({ sym, s }: { sym: string; s: SecPbStat }) {
   const lo = s.min;
@@ -44,7 +44,7 @@ function RangeBar({ sym, s }: { sym: string; s: SecPbStat }) {
     >
       <span className="absolute top-1/2 right-0 left-0 h-1.5 -translate-y-1/2 rounded-full bg-[var(--ab-line-strong)]" />
       <span
-        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[rgba(201,162,74,0.35)]"
+        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[rgba(16,185,129,0.35)]"
         style={{ left: x(Math.max(lo, s.avg - s.sd)), right: `calc(100% - ${x(Math.min(hi, s.avg + s.sd))})` }}
       />
       <span className="absolute top-1 h-4 w-px bg-[#e07b39]" style={{ left: x(s.avg) }} />
@@ -217,9 +217,9 @@ export default function SecValuationTab({ d, group }: { d: SecSector; group: Sec
                 <Tooltip
                   formatter={(val, name) => (name === "band" ? [null, null] : [vn(Number(val)), "P/B"])}
                   labelFormatter={(t) => dLabel(String(t))}
-                  contentStyle={{ background: "var(--sm-pop)", border: "1px solid rgba(201,162,74,0.45)", borderRadius: 6, fontSize: 12 }}
+                  contentStyle={{ background: "var(--sm-pop)", border: "1px solid rgba(16,185,129,0.45)", borderRadius: 6, fontSize: 12 }}
                 />
-                <Area dataKey="band" stroke="none" fill="rgba(201,162,74,0.16)" isAnimationActive={false} activeDot={false} />
+                <Area dataKey="band" stroke="none" fill="rgba(16,185,129,0.16)" isAnimationActive={false} activeDot={false} />
                 {st && <ReferenceLine y={st.avg} stroke="#e07b39" strokeDasharray="5 4" label={{ value: `TB ${vn(st.avg)}`, position: "insideTopRight", fontSize: 11, fill: "#e07b39" }} />}
                 <Line dataKey="pb" stroke="var(--ab-strong)" strokeWidth={2} dot={false} isAnimationActive={false} />
               </ComposedChart>
@@ -254,7 +254,7 @@ export default function SecValuationTab({ d, group }: { d: SecSector; group: Sec
                     if (!active || !payload?.length) return null;
                     const p = payload[0].payload as { sym: string; pb: number; roe: number; g: string };
                     return (
-                      <div className="rounded-md border border-[rgba(201,162,74,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem]">
+                      <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem]">
                         <b>{p.sym}</b> · {p.g}
                         <div className="tabular-nums">P/B {vn(p.pb)} · ROE {vn(p.roe, 1)}%</div>
                       </div>

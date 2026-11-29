@@ -11,7 +11,7 @@ type Key = "1D" | "5D" | "1M" | "6M" | "YTD" | "1Y" | "5Y" | "ALL";
 const KEYS: Key[] = ["1D", "5D", "1M", "6M", "YTD", "1Y", "5Y", "ALL"];
 
 const GOLD = "#d9b155";
-const AXIS = "#8f9a84";
+const AXIS = "#82958c";
 const VOL = "rgba(203,191,159,0.28)";
 
 const dayMs = 86_400_000;
@@ -139,13 +139,13 @@ export default function PriceOverviewChart({
               />
               <YAxis yAxisId="v" hide domain={[0, (max: number) => max * 4]} />
               <Tooltip
-                cursor={{ stroke: "rgba(201,162,74,0.45)", strokeDasharray: "3 3" }}
+                cursor={{ stroke: "rgba(16,185,129,0.45)", strokeDasharray: "3 3" }}
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const d = payload[0].payload as { t: string; c: number; v: number };
                   const [y, m, dd] = d.t.split("-");
                   return (
-                    <div className="rounded-md border border-[rgba(201,162,74,0.45)] bg-[#1a2418] px-3 py-2 text-[0.8rem] shadow-lg">
+                    <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[#1a2418] px-3 py-2 text-[0.8rem] shadow-lg">
                       <div className="font-semibold text-[var(--sm-egg)]">{symbol} · {dd}/{m}/{y}</div>
                       <div className="mt-1 flex justify-between gap-4 tabular-nums">
                         <span className="text-[var(--sm-mut)]">Giá đóng cửa</span>
@@ -168,7 +168,7 @@ export default function PriceOverviewChart({
                 strokeWidth={1.75}
                 fill={`url(#pov-${symbol})`}
                 dot={false}
-                activeDot={{ r: 4, fill: line, stroke: "#121a11", strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: line, stroke: "#0b1311", strokeWidth: 2 }}
                 isAnimationActive={false}
               />
               {marks.map((m) => (
@@ -183,11 +183,11 @@ export default function PriceOverviewChart({
                     const cx = props.cx ?? 0;
                     const cy = props.cy ?? 0;
                     return m.buy ? (
-                      <path d={`M${cx},${cy + 7} l6,10 h-12 z`} fill="#4fd18b" stroke="#121a11" strokeWidth={1.5}>
+                      <path d={`M${cx},${cy + 7} l6,10 h-12 z`} fill="#22c55e" stroke="#0b1311" strokeWidth={1.5}>
                         <title>{`${m.note} · ${m.t.split("-").reverse().join("/")}`}</title>
                       </path>
                     ) : (
-                      <path d={`M${cx},${cy - 7} l6,-10 h-12 z`} fill="#ff6b5e" stroke="#121a11" strokeWidth={1.5}>
+                      <path d={`M${cx},${cy - 7} l6,-10 h-12 z`} fill="#f97066" stroke="#0b1311" strokeWidth={1.5}>
                         <title>{`${m.note} · ${m.t.split("-").reverse().join("/")}`}</title>
                       </path>
                     );
@@ -210,7 +210,7 @@ export default function PriceOverviewChart({
               aria-pressed={on}
               onClick={() => setK(key)}
               className={`flex min-h-12 flex-col items-center justify-center rounded-[3px] px-1 py-1.5 transition-colors ${
-                on ? "bg-[rgba(201,162,74,0.14)] ring-1 ring-[rgba(201,162,74,0.55)]" : "hover:bg-[rgba(239,231,212,0.05)]"
+                on ? "bg-[rgba(16,185,129,0.14)] ring-1 ring-[rgba(16,185,129,0.55)]" : "hover:bg-[rgba(239,231,212,0.05)]"
               }`}
             >
               <span className={`text-[0.85rem] font-semibold ${on ? "text-[var(--sm-gold2)]" : "text-[var(--sm-egg2)]"}`}>{key}</span>

@@ -385,7 +385,7 @@ function TopStocks({ quotes, loading }: { quotes: Quote[]; loading: boolean }) {
             aria-selected={tab === x.v}
             onClick={() => setTab(x.v)}
             className={`rounded-full border px-3 py-1 text-[0.84rem] font-semibold transition-colors ${
-              tab === x.v ? "border-[var(--sm-gold)] bg-[rgba(201,162,74,0.14)] text-[var(--sm-egg)]" : "border-[var(--sm-line)] text-[var(--sm-mut)] hover:text-[var(--sm-egg)]"
+              tab === x.v ? "border-[var(--sm-gold)] bg-[rgba(16,185,129,0.14)] text-[var(--sm-egg)]" : "border-[var(--sm-line)] text-[var(--sm-mut)] hover:text-[var(--sm-egg)]"
             }`}
           >
             {x.t}

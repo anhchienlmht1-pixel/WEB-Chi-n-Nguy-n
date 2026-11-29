@@ -115,10 +115,10 @@ const PriceChart = forwardRef<PriceChartHandle, Props>(function PriceChart(
         vertLines: { color: dark ? "#1b261b" : "#e2e8f0" },
         horzLines: { color: dark ? "#1b261b" : "#e2e8f0" },
       },
-      rightPriceScale: { borderColor: dark ? "#2a3828" : "#e2e8f0" },
+      rightPriceScale: { borderColor: dark ? "#24332d" : "#e2e8f0" },
       // Keep the same bars in view when the box widens/narrows, so the
       // candles always reach the right edge instead of leaving a gap.
-      timeScale: { borderColor: dark ? "#2a3828" : "#e2e8f0", lockVisibleTimeRangeOnResize: true },
+      timeScale: { borderColor: dark ? "#24332d" : "#e2e8f0", lockVisibleTimeRangeOnResize: true },
       height: fill ? containerRef.current.clientHeight || height : height,
       width: containerRef.current.clientWidth,
     });

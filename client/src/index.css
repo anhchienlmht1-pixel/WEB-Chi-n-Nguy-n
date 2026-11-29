@@ -499,7 +499,7 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
   --ab-muted: #9aa58d;
   --ab-line: #33432f;
   --ab-line-strong: #4a5a42;
-  --ab-hover: rgba(201, 162, 74, 0.07);
+  --ab-hover: rgba(16, 185, 129, 0.07);
   --ab-ghost: rgba(239, 231, 212, 0.04);
   --ab-ghost-hover: rgba(239, 231, 212, 0.08);
   --ab-skel: rgba(239, 231, 212, 0.07);
@@ -516,7 +516,7 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 html.theme-dark {
   background:
     radial-gradient(900px 520px at 15% 0%, rgba(90, 120, 80, 0.22), transparent 70%),
-    radial-gradient(800px 600px at 100% 100%, rgba(201, 162, 74, 0.06), transparent 70%),
+    radial-gradient(800px 600px at 100% 100%, rgba(16, 185, 129, 0.06), transparent 70%),
     linear-gradient(170deg, #1d2a1b, #121a11 60%) fixed;
 }
 html.theme-dark body { background: transparent; }
@@ -529,10 +529,10 @@ html.theme-dark body { background: transparent; }
 .theme-dark ::-webkit-scrollbar-thumb { background: #45563f; }
 .theme-dark .fx-row::before { background: var(--sm-gold); }
 .theme-dark .fx-card:hover {
-  border-color: rgba(201, 162, 74, 0.55);
-  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(201, 162, 74, 0.18);
+  border-color: rgba(16, 185, 129, 0.55);
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(16, 185, 129, 0.18);
 }
-.theme-dark .fx-btn:hover { box-shadow: 0 10px 22px -10px rgba(201, 162, 74, 0.6); }
+.theme-dark .fx-btn:hover { box-shadow: 0 10px 22px -10px rgba(16, 185, 129, 0.6); }
 
 /* Thẻ vỏ trứng: một thẻ mỗi trang cho thông tin quan trọng nhất. */
 .sm-egg {
@@ -554,13 +554,13 @@ html.theme-dark body { background: transparent; }
   border: 1px solid var(--sm-gold); color: var(--sm-gold2); background: transparent;
   transition: background-color var(--motion-200) ease, color var(--motion-200) ease, box-shadow var(--motion-200) ease, transform var(--motion-150) var(--ease-out);
 }
-.sm-btn:hover { background: rgba(201, 162, 74, 0.12); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(31, 43, 29, 0.10); }
+.sm-btn:hover { background: rgba(16, 185, 129, 0.12); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(31, 43, 29, 0.10); }
 .sm-btn:active { transform: translateY(0) scale(0.98); box-shadow: none; }
 .sm-btn-p {
   background: var(--sm-gold); color: #1b1608;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(31, 43, 29, 0.12);
 }
-.sm-btn-p:hover { background: var(--sm-gold2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 18px rgba(201, 162, 74, 0.32); }
+.sm-btn-p:hover { background: var(--sm-gold2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 18px rgba(16, 185, 129, 0.32); }
 
 /* Khung, thẻ: bóng rất nhẹ để tách khỏi nền */
 .rounded-md.border, .rounded-lg.border, .rounded-xl.border {
@@ -575,7 +575,7 @@ a.rounded-md.border, a.rounded-lg.border {
 }
 a.rounded-md.border:hover, a.rounded-lg.border:hover {
   transform: translateY(-2px);
-  border-color: rgba(201, 162, 74, 0.75);
+  border-color: rgba(16, 185, 129, 0.75);
   box-shadow: 0 2px 4px rgba(31, 43, 29, 0.05), 0 16px 32px -14px rgba(31, 43, 29, 0.22);
 }
 a.rounded-md.border:active, a.rounded-lg.border:active { transform: translateY(0); }
@@ -585,7 +585,7 @@ button:not(:disabled) {
   transition: background-color var(--motion-150) ease, color var(--motion-150) ease, box-shadow var(--motion-150) ease, transform var(--motion-100) var(--ease-out), opacity var(--motion-150) ease;
 }
 button:not(:disabled):active { transform: scale(0.97); }
-button[aria-pressed="true"] { box-shadow: 0 1px 2px rgba(31, 43, 29, 0.12), 0 0 0 1px rgba(201, 162, 74, 0.35); }
+button[aria-pressed="true"] { box-shadow: 0 1px 2px rgba(31, 43, 29, 0.12), 0 0 0 1px rgba(16, 185, 129, 0.35); }
 
 /* Ô nhập: viền vàng mềm khi đang gõ */
 input[type="text"], input[type="search"], input:not([type]) {
@@ -593,13 +593,13 @@ input[type="text"], input[type="search"], input:not([type]) {
 }
 input[type="text"]:focus, input[type="search"]:focus, input:not([type]):focus {
   border-color: var(--sm-gold);
-  box-shadow: 0 0 0 3px rgba(201, 162, 74, 0.22);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
   outline: none;
 }
 
 /* Bảng số liệu: tô nhẹ dòng đang rê chuột (không đè màu sẵn có của ô) */
 tbody tr > td { transition: background-image var(--motion-100) ease; }
-tbody tr:hover > td { background-image: linear-gradient(rgba(201, 162, 74, 0.07), rgba(201, 162, 74, 0.07)); }
+tbody tr:hover > td { background-image: linear-gradient(rgba(16, 185, 129, 0.07), rgba(16, 185, 129, 0.07)); }
 
 /* Chú thích biểu đồ (recharts): bo góc, mờ nền phía sau */
 .recharts-tooltip-wrapper > div { border-radius: 10px; backdrop-filter: blur(6px); }
@@ -613,7 +613,7 @@ details[open] > summary + * { animation: sm-reveal var(--motion-200) var(--ease-
 /* Đầu bảng và nút đang chọn: rêu ở chế độ sáng, vàng son trên nền sơn mài. */
 .sm-thead { background: #3e503c; color: #f6f8f3; }
 .sm-on { background: #3e503c; color: #f6f8f3; }
-.theme-dark .sm-thead { background: #22301f; color: var(--sm-gold2); box-shadow: inset 0 -1px 0 rgba(201, 162, 74, 0.45); }
+.theme-dark .sm-thead { background: #22301f; color: var(--sm-gold2); box-shadow: inset 0 -1px 0 rgba(16, 185, 129, 0.45); }
 .theme-dark .sm-thead th { font-weight: 600; }
 .theme-dark .sm-on { background: var(--sm-gold); color: #1b1608; }
 .theme-dark { --band: #0d130c; }
@@ -666,3 +666,181 @@ details[open] > summary + * { animation: sm-reveal var(--motion-200) var(--ease-
 @media (prefers-reduced-motion: reduce) {
   .page-enter, .pt-logo, .pt-bar { animation: none; }
 }
+
+/* ===========================================================================
+   BULL STOCK DESIGN SYSTEM — "Than chì & Xanh lục bảo" (phương án B, 11/2026)
+   Một bộ quy chuẩn chung cho mọi trang: màu, chữ, nút, thẻ, đầu bảng.
+   Đặt cuối file để đè các bộ màu cũ (sơn mài rêu/vàng son). Đổi màu toàn web:
+   chỉ sửa các biến dưới đây.
+     Nền     #F4F6F5 (sáng) / #0B1311 (tối)   Thẻ   #FFFFFF / #111C18
+     Chữ     #0F1A17 / #ECF2EF                 Phụ   #46564F / #A7B6AF
+     Chính   #10B981 (lục bảo)                 Đậm   #047857 / #34D399
+     Tăng    #079455 / #22C55E                 Giảm  #D92D20 / #F97066
+     Tham chiếu (đứng giá) giữ vàng #E0B24A — quy ước bảng giá.
+   Chữ: Be Vietnam Pro cho cả tiêu đề (đậm, khít) — không dùng chữ có chân.
+=========================================================================== */
+:root {
+  --font-display: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-editorial: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --ds-primary: #10b981;
+  --ds-primary-ink: #04261b;
+}
+h1, h2, h3, .font-display { letter-spacing: -0.02em; font-weight: 700; }
+
+/* ---- Sáng ---- */
+:root:not(.theme-dark) {
+  --paper: #f4f6f5;
+  --ink: #0f1a17;
+  --band: #0f1a17;
+  --mid: #eef2f0;
+  --quiet: #5f6f68;
+  --quiet-on-band: #a7b6af;
+  --rule: #e1e7e4;
+
+  --sm-lac0: #0f1a17;
+  --sm-lac1: #15211d;
+  --sm-lac2: #1b2a25;
+  --sm-egg: #0f1a17;
+  --sm-egg2: #46564f;
+  --sm-egg3: #7b8a84;
+  --sm-ink: #0f1a17;
+  --sm-mut: #6b7b74;
+  --sm-line: #e1e7e4;
+  --sm-line2: #edf1ef;
+  --sm-gold: #10b981;
+  --sm-gold2: #047857;
+  --sm-up: #079455;
+  --sm-dn: #d92d20;
+  --sm-panel: #ffffff;
+  --sm-pop: #ffffff;
+  --sm-chart: #ffffff;
+  --sm-chart-grid: #eef2f0;
+  --sm-stock: #047857;
+  --sm-stock2: #6ee7b7;
+
+  --ab-strong: #0f1a17;
+  --ab-text: #26332f;
+  --ab-text2: #46564f;
+  --ab-muted: #6b7b74;
+  --ab-accent: #047857;
+  --ab-line: #e1e7e4;
+  --ab-line-strong: #c9d3ce;
+  --ab-hover: rgba(16, 185, 129, 0.06);
+  --ab-bg: #f4f6f5;
+  --ab-bg2: #ffffff;
+  --ab-bg-rgb: 244, 246, 245;
+  --ab-card: #ffffff;
+  --ab-cell: #ffffff;
+  --ab-up: #079455;
+  --ab-down: #d92d20;
+
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #0f1a17;
+  --color-brand-800: #0b1311;
+  --color-brand-900: #0b1311;
+  --color-gain: #079455;
+}
+
+/* ---- Tối (và vùng header luôn tối) ---- */
+.theme-dark {
+  --paper: #0b1311;
+  --ink: #c9d6d0;
+  --band: #080e0c;
+  --mid: #111c18;
+  --quiet: #8a9c94;
+  --rule: #24332d;
+
+  --sm-lac0: #0b1311;
+  --sm-lac1: #111c18;
+  --sm-lac2: #17241f;
+  --sm-egg: #ecf2ef;
+  --sm-egg2: #a7b6af;
+  --sm-egg3: #7f938a;
+  --sm-mut: #82958c;
+  --sm-line: #24332d;
+  --sm-line2: #1c2924;
+  --sm-gold: #10b981;
+  --sm-gold2: #34d399;
+  --sm-up: #22c55e;
+  --sm-dn: #f97066;
+  --sm-panel: #111c18;
+  --sm-pop: #111c18;
+  --sm-chart: #111c18;
+  --sm-chart-grid: rgba(236, 242, 239, 0.06);
+  --sm-stock: #34d399;
+  --sm-stock2: #059669;
+
+  --ab-strong: #ffffff;
+  --ab-text: #c9d6d0;
+  --ab-text2: #a7b6af;
+  --ab-muted: #82958c;
+  --ab-accent: #34d399;
+  --ab-line: #24332d;
+  --ab-line-strong: #34463f;
+  --ab-hover: rgba(52, 211, 153, 0.06);
+  --ab-bg: #0b1311;
+  --ab-bg2: #111c18;
+  --ab-bg-rgb: 11, 19, 17;
+  --ab-card: #111c18;
+  --ab-cell: #111c18;
+  --ab-up: #22c55e;
+  --ab-down: #f97066;
+
+  --color-white: #111c18;
+  --color-slate-50: #131f1b;
+  --color-slate-100: #17241f;
+  --color-slate-200: #24332d;
+  --color-slate-300: #34463f;
+  --color-slate-400: #6d8078;
+  --color-slate-500: #82958c;
+  --color-slate-600: #a7b6af;
+  --color-slate-700: #c3cfca;
+  --color-slate-800: #dbe4e0;
+  --color-slate-900: #ecf2ef;
+  --color-slate-950: #f6f9f8;
+  --color-brand-50: #0f2a21;
+  --color-brand-100: #12352a;
+  --color-brand-300: #065f46;
+  --color-brand-400: #047857;
+  --color-brand-500: #059669;
+  --color-brand-600: #10b981;
+  --color-brand-700: #34d399;
+  --color-brand-800: #ecf2ef;
+  --color-orange-500: #34d399;
+  --color-orange-600: #10b981;
+  --color-orange-700: #059669;
+}
+
+/* ---- Nút ---- */
+.sm-btn { border-color: var(--sm-line); color: var(--sm-egg); background: var(--sm-panel); }
+.sm-btn:hover { background: var(--sm-panel); border-color: var(--sm-gold); color: var(--sm-gold2); box-shadow: 0 4px 14px rgba(15, 26, 23, 0.08); }
+.sm-btn-p { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-primary-ink); box-shadow: 0 1px 2px rgba(15, 26, 23, 0.12); }
+.sm-btn-p:hover { background: #34d399; border-color: #34d399; color: var(--ds-primary-ink); box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3); }
+.theme-dark .bg-orange-600 { color: var(--ds-primary-ink); }
+
+/* ---- Đầu bảng, nút đang chọn ---- */
+.sm-thead, .sm-on { background: #0f1a17; color: #ecf2ef; }
+.theme-dark .sm-thead { background: #17241f; color: #a7b6af; box-shadow: inset 0 -1px 0 #24332d; }
+.theme-dark .sm-on { background: var(--ds-primary); color: var(--ds-primary-ink); }
+tbody tr:hover > td { background-image: linear-gradient(rgba(16, 185, 129, 0.05), rgba(16, 185, 129, 0.05)); }
+
+/* ---- Thẻ: viền mảnh + bóng rất nhẹ, bo 12px ---- */
+.rounded-md.border, .rounded-lg.border, .rounded-xl.border { box-shadow: 0 1px 2px rgba(15, 26, 23, 0.04); }
+a.rounded-md.border:hover, a.rounded-lg.border:hover { border-color: var(--sm-gold); }
+
+/* Logo/hình con bò từng nhuộm vàng son trên nền tối: để nguyên màu */
+.theme-dark .hero-beast { filter: none; }
+.theme-dark .pl-accent { filter: none; }
+
+/* Thẻ nổi bật (từng là giấy vỏ trứng có vân): nền lục bảo rất nhạt, viền lục bảo */
+.sm-egg { background-color: #ecfdf5; background-image: none; border-color: #a7f3d0; color: #0f1a17; border-radius: 12px; }
+.sm-egg h1, .sm-egg h2, .sm-egg h3 { color: #0f1a17; }
+.sm-egg .up { color: #079455; }
+.sm-egg .down { color: #d92d20; }
+.theme-dark .sm-egg { background-color: #0f2a21; border-color: #1f5a45; color: #ecf2ef; }
+.theme-dark .sm-egg h1, .theme-dark .sm-egg h2, .theme-dark .sm-egg h3 { color: #ecf2ef; }

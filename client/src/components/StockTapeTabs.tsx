@@ -158,7 +158,7 @@ export function OrderBookTab({ symbol }: { symbol: string }) {
             aria-pressed={bigOnly}
             onClick={() => setBigOnly((v) => !v)}
             title={`Chỉ hiện lệnh từ ${vol(bigMin)} cp (5 lần khối lượng trung bình)`}
-            className={`rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ${bigOnly ? "border-[var(--sm-gold)] bg-[rgba(201,162,74,0.16)] text-[var(--sm-egg)]" : "border-[var(--sm-line)] text-[var(--sm-egg2)] hover:text-[var(--sm-egg)]"}`}
+            className={`rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ${bigOnly ? "border-[var(--sm-gold)] bg-[rgba(16,185,129,0.16)] text-[var(--sm-egg)]" : "border-[var(--sm-line)] text-[var(--sm-egg2)] hover:text-[var(--sm-egg)]"}`}
           >
             Lệnh lớn
           </button>
