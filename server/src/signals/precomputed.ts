@@ -1,5 +1,6 @@
 import { head, put } from "@vercel/blob";
 import { SHARE_INFLIGHT } from "../utils/runtime.js";
+import { lastClosedSessionDate } from "./sessionClose.js";
 
 // Kết quả tính sẵn (GitHub Actions chạy server/src/jobs/precompute.ts mỗi ngày
 // sau 15:00) lưu ở nhánh `precomputed-data` của chính repo GitHub (đọc qua
@@ -82,16 +83,18 @@ export async function writePrecomputed(name: PrecomputedName, data: unknown): Pr
   });
 }
 
-/** Bản tính sẵn còn dùng được: job đã chạy trong 30 giờ qua và không lỗi phần này. */
+/** Bản tính sẵn còn dùng được: không lỗi phần này, và đã tính cho phiên đóng cửa gần nhất
+ *  (cuối tuần/ngày nghỉ vẫn dùng bản của phiên trước) hoặc mới chạy trong 30 giờ qua. */
 export async function precomputedFresh(name: PrecomputedName): Promise<boolean> {
   const meta = await readPrecomputed<PrecomputeMeta>("meta");
-  if (!meta) return false;
-  if (Date.now() - Date.parse(meta.generatedAt) > FRESH_MS) return false;
-  return !meta.errors?.[name];
+  if (!meta || meta.errors?.[name]) return false;
+  if (meta.sessionDate >= lastClosedSessionDate()) return true;
+  return Date.now() - Date.parse(meta.generatedAt) <= FRESH_MS;
 }
 
-/** Đọc bản tính sẵn nếu còn mới, null nếu không có (khi đó máy chủ tự tính như cũ). */
+/** Đọc bản tính sẵn nếu còn mới, null nếu không có (khi đó máy chủ tự tính như cũ).
+ *  Trên Cloudflare Workers không đủ CPU để tự tính: có bản nào (dù cũ) thì dùng bản đó. */
 export async function loadPrecomputed<T>(name: PrecomputedName): Promise<T | null> {
-  if (!(await precomputedFresh(name))) return null;
-  return readPrecomputed<T>(name);
+  if (await precomputedFresh(name)) return readPrecomputed<T>(name);
+  return SHARE_INFLIGHT ? null : readPrecomputed<T>(name);
 }
