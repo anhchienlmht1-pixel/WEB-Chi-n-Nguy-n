@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
 import PriceBoard from "../components/PriceBoardBg";
+import MarketIndexCards from "../components/MarketIndexCards";
 import { AdvisorAndAccount, HomePillarsCompact, SectionHead } from "../components/HomeSections";
 
 // Trang Giới thiệu (trang chủ) — bố cục trang giới thiệu sản phẩm:
-//  1. Mở đầu: thông điệp + 2 nút hành động, bên phải là 3 bước Dữ liệu → Sóng ngành → Tín hiệu (rút gọn)
+//  1. Mở đầu: thông điệp + 2 nút hành động, bên phải là chỉ số hôm nay + 3 bước Dữ liệu → Sóng ngành → Tín hiệu (rút gọn)
 //  2. Người phụ trách + mở tài khoản
 export default function About() {
 
@@ -46,7 +47,11 @@ export default function About() {
             </p>
           </div>
           <div className="min-w-0 lg:col-span-6">
-            <HomePillarsCompact />
+            <p className="mb-3 text-[0.95rem] font-bold uppercase tracking-[0.06em] text-[var(--ab-accent)]">Thị trường hôm nay</p>
+            <MarketIndexCards />
+            <div className="mt-5">
+              <HomePillarsCompact />
+            </div>
           </div>
         </div>
       </section>
