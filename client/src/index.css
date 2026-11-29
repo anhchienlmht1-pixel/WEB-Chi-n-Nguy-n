@@ -844,3 +844,12 @@ a.rounded-md.border:hover, a.rounded-lg.border:hover { border-color: var(--sm-go
 .sm-egg .down { color: #d92d20; }
 .theme-dark .sm-egg { background-color: #0f2a21; border-color: #1f5a45; color: #ecf2ef; }
 .theme-dark .sm-egg h1, .theme-dark .sm-egg h2, .theme-dark .sm-egg h3 { color: #ecf2ef; }
+
+/* Từ khóa trong tiêu đề trang chủ: chữ lục bảo + vạch nhấn mờ phía dưới */
+.hl-key {
+  color: var(--sm-gold2);
+  background-image: linear-gradient(transparent 68%, rgba(16, 185, 129, 0.18) 68%, rgba(16, 185, 129, 0.18) 92%, transparent 92%);
+  padding: 0 0.04em;
+  white-space: nowrap;
+}
+.theme-dark .hl-key { background-image: linear-gradient(transparent 68%, rgba(52, 211, 153, 0.16) 68%, rgba(52, 211, 153, 0.16) 92%, transparent 92%); }

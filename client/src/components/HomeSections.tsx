@@ -368,9 +368,9 @@ const LUCIDE: Record<string, ReactNode> = {
 };
 
 const SHORT: { title: string; line: string; to: string; icon: string; tag: string }[] = [
-  { title: "Dữ liệu ngành", line: "Lợi nhuận, sức khỏe tài chính và định giá ngân hàng, chứng khoán, bất động sản.", to: "/nganh-ngan-hang", icon: "data", tag: "Theo quý" },
-  { title: "Sóng ngành", line: "Dòng tiền đang vào ngành nào, thị trường có thuận lợi để mua mới hay không.", to: "/song-nganh", icon: "waves", tag: "Hằng tuần" },
-  { title: "Tín hiệu xu hướng", line: "Mã đang đi lên, mua từng phần, thoát khi gãy xu hướng, công khai mọi lệnh.", to: "/tin-hieu", icon: "radar", tag: "Sau mỗi phiên" },
+  { title: "Dữ liệu ngành", line: "Lợi nhuận, định giá ngân hàng, chứng khoán, bất động sản.", to: "/nganh-ngan-hang", icon: "data", tag: "Theo quý" },
+  { title: "Sóng ngành", line: "Dòng tiền đang vào ngành nào, có thuận lợi để mua mới.", to: "/song-nganh", icon: "waves", tag: "Hằng tuần" },
+  { title: "Tín hiệu xu hướng", line: "Mã đang đi lên, mua từng phần, công khai mọi lệnh.", to: "/tin-hieu", icon: "radar", tag: "Sau mỗi phiên" },
 ];
 
 export function HomePillarsCompact() {

@@ -27,13 +27,16 @@ export default function About() {
           style={{ background: "linear-gradient(180deg, rgba(var(--ab-bg-rgb),0) 0%, var(--ab-bg) 100%)" }}
         />
         <div className="gutter-x relative z-[1] mx-auto grid max-w-[1920px] items-center gap-x-12 gap-y-10 pt-12 pb-16 lg:grid-cols-12 lg:pt-20 lg:pb-20">
-          <div className="lg:col-span-6">
-            <h1 className="text-[clamp(2.3rem,4.8vw,3.8rem)] leading-[1.08] text-[var(--sm-egg)]">
-              Bám sát xu hướng, cắt lỗ kỷ luật.
-              <span className="mt-2 block text-[0.62em] font-semibold text-[var(--sm-gold2)]">Tối giản, hiệu quả.</span>
+          <div className="lg:col-span-7">
+            <h1 className="text-[clamp(2.05rem,3.3vw,3.05rem)] leading-[1.14] tracking-[-0.03em] text-[var(--sm-egg)]">
+              <span className="block">
+                Bám sát <em className="hl-key not-italic">xu hướng</em> <span className="whitespace-nowrap">thị trường</span>
+              </span>
+              <span className="block">
+                <em className="hl-key not-italic">Dữ liệu</em> <span className="whitespace-nowrap">tối giản, hiệu quả</span>
+              </span>
             </h1>
-            <div className="my-6 h-px w-24 bg-[var(--sm-gold)]" />
-            <p className="max-w-[34rem] text-[1.15rem] leading-relaxed text-[var(--sm-egg2)]">
+            <p className="mt-6 max-w-[32rem] text-[1.12rem] leading-relaxed text-[var(--sm-egg2)]">
               Bull Stock cung cấp dữ liệu ngành, tín hiệu thị trường và góc nhìn khách quan dựa trên số liệu thu thập được.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -48,7 +51,7 @@ export default function About() {
               <b className="text-[var(--sm-egg)]">Nguyễn Anh Chiến</b> · Chuyên viên tư vấn đầu tư, Chứng khoán KAFI
             </p>
           </div>
-          <div className="min-w-0 lg:col-span-6">
+          <div className="min-w-0 lg:col-span-5">
             <p className="mb-3 text-[0.95rem] font-bold uppercase tracking-[0.06em] text-[var(--ab-accent)]">Thị trường hôm nay</p>
             <MarketIndexCards />
             <div className="mt-5">
