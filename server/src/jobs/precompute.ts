@@ -6,7 +6,7 @@
 // Chạy tay: cd server && VERCEL_ENV=production PRECOMPUTE_OUT_DIR=/tmp/pre npx tsx src/jobs/precompute.ts
 import { scanBuySignalsWithSession } from "../signals/trendScanner.js";
 import { getTradeJournal } from "../signals/tradeJournal.js";
-import { getSectorWaves, isComplete } from "../signals/sectorWaves.js";
+import { getSectorWaves, getWaveTails, isComplete } from "../signals/sectorWaves.js";
 import { scanMovingAverages } from "../signals/maScanner.js";
 import { buildFundInsight } from "../signals/fundInsight.js";
 import { buildHoseBreadth } from "../signals/hoseBreadth.js";
@@ -56,6 +56,12 @@ await run("sector-waves", async () => {
   for (let i = 0; i < 40 && !(isComplete(r) && r.sessionDate >= closed); i++) r = await getSectorWaves(closed);
   if (!isComplete(r)) throw new Error(`chưa dựng xong ${r.progress.done}/${r.progress.total}`);
   return r;
+});
+// giá 250 phiên từng mã cho sóng ngành trong phiên (máy chủ đọc thay cho Vercel Blob)
+await run("wave-tails", async () => {
+  const t = getWaveTails();
+  if (!t) throw new Error("chưa có trạng thái sóng ngành");
+  return t;
 });
 await run("ma-scan", () => scanMovingAverages());
 await run("fund-insight", () => buildFundInsight());

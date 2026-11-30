@@ -405,7 +405,9 @@ export default function SectorWavesPage() {
       clearInterval(id);
     };
   }, []);
-  const liveOf = useMemo(() => new Map((live?.sectors ?? []).map((x) => [x.sector, x])), [live]);
+  // chỉ coi là "trong phiên" khi máy chủ thật sự tính được (có ít nhất một ngành có số)
+  const liveOn = !!live?.intraday && (live?.sectors ?? []).some((x) => x.pct != null);
+  const liveOf = useMemo(() => new Map((liveOn ? live?.sectors ?? [] : []).map((x) => [x.sector, x])), [live, liveOn]);
   const liveTime = live ? new Date(live.asOf).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }) : null;
 
   // Thay đổi 4 tuần (luôn tính trên dữ liệu tuần, không phụ thuộc khung xem)
@@ -549,7 +551,7 @@ export default function SectorWavesPage() {
                 const RL = R.weeks.length - 1;
                 const wv4 = R.sectors.filter((x) => (x.pct[Math.max(0, RL - 4)] ?? 0) >= R.threshold).length;
                 const b = live?.breadth ?? d.breadth[view.last];
-                const when = live?.intraday ? `Trong phiên, ${liveTime}` : `Phiên ${dmy(d.sessionDate)}`;
+                const when = liveOn ? `Trong phiên, ${liveTime}` : `Phiên ${dmy(d.sessionDate)}`;
                 const b4 = R.breadth[Math.max(0, RL - 4)];
                 const cells = [
                   { k: "VN-Index", v: s ? STAGE[s].label : "—", cls: s ? STAGE[s].text : "", sub: `Chốt phiên ${dmy(d.sessionDate)}` },
@@ -896,7 +898,7 @@ export default function SectorWavesPage() {
                   <div className="relative flex min-h-[2.4rem] items-end pl-[11.5rem] pr-[13rem]">
                     <span className="absolute right-0 bottom-0 w-[13rem] pl-2 text-[0.68rem] leading-tight text-[var(--sm-mut)]">
                       <span className="flex items-center gap-1.5 font-semibold text-[var(--sm-egg2)]">
-                        {live?.intraday ? (
+                        {liveOn ? (
                           <>
                             <i className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--sm-up)]" aria-hidden="true" />
                             Trong phiên · {liveTime}
@@ -907,7 +909,7 @@ export default function SectorWavesPage() {
                       </span>
                       <span className="mt-0.5 flex">
                         <span className="w-[3rem]" title="% số mã trong ngành đang đạt Trend Template">% đạt</span>
-                        <span className="w-[3.6rem]" title={live?.intraday ? "Thay đổi so với phiên trước, điểm %" : "Thay đổi so với 4 tuần trước, điểm %"}>
+                        <span className="w-[3.6rem]" title={liveOn ? "Thay đổi so với phiên trước, điểm %" : "Thay đổi so với 4 tuần trước, điểm %"}>
                           Thay đổi
                         </span>
                         <span>Mã đạt</span>
@@ -931,7 +933,7 @@ export default function SectorWavesPage() {
                     // số trong phiên; thiếu thì dùng phiên đã chốt
                     const cur = lv?.pct ?? s.pct[view.last];
                     // trong phiên: so với phiên đã đóng; ngoài phiên: so với 4 tuần trước
-                    const ch = live?.intraday ? (cur != null && closedNow != null ? cur - closedNow : null) : (ch4[s.sector] ?? null);
+                    const ch = liveOn ? (cur != null && closedNow != null ? cur - closedNow : null) : (ch4[s.sector] ?? null);
                     const leadersNow = lv?.pct != null ? lv.leaders : s.leaders;
                     return (
                       <div key={s.sector} className="flex items-center gap-2 py-[3px]">

@@ -3,6 +3,7 @@ import { STOCK_UNIVERSE } from "../providers/universe.js";
 import { getHistoryWithFallback } from "../providers/fallback.js";
 import type { HistoryPoint, HistoryRange } from "../providers/types.js";
 import { barDateICT, dropUnclosedBars } from "./sessionClose.js";
+import { readPrecomputed } from "./precomputed.js";
 
 // "Sóng ngành" theo cách nhìn của Mark Minervini: một ngành đang có sóng khi
 // nhiều cổ phiếu trong ngành cùng lúc đạt Trend Template (xu hướng tăng giai
@@ -846,8 +847,32 @@ function templateNow(closes: number[]): boolean | null {
 
 let liveState: { at: number; st: State | null } = { at: 0, st: null };
 
+/** Phần "đuôi" giá (250 phiên) từng mã — job tính sẵn lưu riêng để máy chủ không cần Vercel Blob. */
+export interface WaveTails {
+  sessionDate: string;
+  tails: Record<string, { d?: string; c: number[] }>;
+}
+export function getWaveTails(): WaveTails | null {
+  const st = memState;
+  if (!st) return null;
+  const tails: WaveTails["tails"] = {};
+  for (const [sym, rec] of Object.entries(st.symbols)) if (rec.tail?.length) tails[sym] = { d: rec.tailDate, c: rec.tail.map((x) => Math.round(x * 100) / 100) };
+  return { sessionDate: st.sessionDate, tails };
+}
+
+async function readLiveState(): Promise<State | null> {
+  const st = await readState();
+  if (st) return st;
+  // không có Blob (Cloudflare): dựng lại phần cần dùng từ bản tính sẵn
+  const wt = await readPrecomputed<WaveTails>("wave-tails").catch(() => null);
+  if (!wt) return null;
+  const symbols: State["symbols"] = {};
+  for (const [sym, t] of Object.entries(wt.tails)) symbols[sym] = { codes: "", len: 0, tail: t.c, tailDate: t.d };
+  return { symbols, sessionDate: wt.sessionDate } as unknown as State;
+}
+
 export async function getSectorWavesLive(quotes: { symbol: string; price: number; time?: string }[], closed: string): Promise<SectorWavesLive> {
-  if (!liveState.st || Date.now() - liveState.at > 10 * 60_000) liveState = { at: Date.now(), st: await readState() };
+  if (!liveState.st || Date.now() - liveState.at > 10 * 60_000) liveState = { at: Date.now(), st: await readLiveState() };
   const st = liveState.st;
   const price = new Map(quotes.filter((q) => Number.isFinite(q.price) && q.price > 0).map((q) => [q.symbol, q.price]));
   // Đang trong phiên khi phiên đã đóng gần nhất là ngày trước hôm nay (giờ VN) và có giá khớp.
