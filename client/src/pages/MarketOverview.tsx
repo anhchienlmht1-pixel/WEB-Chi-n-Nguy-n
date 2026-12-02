@@ -8,6 +8,7 @@ import { useLivePoll } from "../hooks/useMarketClock";
 import KLinePanel from "../components/KLinePanel";
 import type { Quote } from "../types";
 import PageHeader from "../components/PageHeader";
+import IntradayFlow from "../components/IntradayFlow";
 
 // Toàn cảnh thị trường: chỉ số, độ rộng và thanh khoản từng sàn, ngành hôm nay,
 // cổ phiếu nổi bật và khối ngoại. Chỉ là số liệu phiên, không kèm nhận định mua bán.
@@ -624,6 +625,8 @@ export default function MarketOverview() {
           </div>
         </div>
 
+        <IntradayFlow />
+
         <section className={`${CARD} p-4 sm:p-5`} aria-label="Bản đồ thị trường">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -650,7 +653,7 @@ export default function MarketOverview() {
         <SectorsToday quotes={quotes} loading={loading} />
         <TopStocks quotes={quotes} loading={loading} />
 
-        <p className="text-[0.78rem] text-[var(--sm-mut)]">Nguồn: bảng giá VPS, tổng hợp của Bull Stock. Số liệu chỉ để tham khảo, không phải khuyến nghị mua bán.</p>
+        <p className="text-[0.78rem] text-[var(--sm-mut)]">Nguồn: bảng giá VPS, nến phút KBS, lệnh khớp VPS; tổng hợp của Bull Stock. Số liệu chỉ để tham khảo, không phải khuyến nghị mua bán.</p>
       </div>
     </div>
   );
