@@ -31,6 +31,9 @@ export default function Footer() {
               <Link to={{ pathname: "/tin-hieu" }} className={LINK}>
                 Tín hiệu lệnh
               </Link>
+              <Link to="/khoi-ngoai" className={LINK}>
+                Khối ngoại
+              </Link>
               <Link to="/nganh-ngan-hang" className={LINK}>
                 Ngành ngân hàng
               </Link>

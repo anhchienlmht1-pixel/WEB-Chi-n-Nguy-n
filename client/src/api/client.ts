@@ -353,6 +353,8 @@ export interface SessionStats {
   vsAvg20: { today: number; avg20: number; pct: number; basis?: "value" | "volume" } | null;
   foreign: { buy: number; sell: number; net: number };
   heat?: { s: string; g: string; p: number; c: number; cap: number }[];
+  foreignLive?: { topBuy: ForeignStockAgg[]; topSell: ForeignStockAgg[]; sectors: ForeignSectorAgg[] };
+  room?: { s: string; own: number; cap: number }[];
 }
 export async function fetchSessionStats(): Promise<SessionStats> {
   const { data } = await api.get("/market/session-stats", { timeout: 30_000 });
@@ -393,5 +395,43 @@ export interface FlowDay {
 /** Lịch sử khối ngoại và tự doanh ~1 năm của một mã (đồng, cũ → mới). */
 export async function fetchFlows(symbol: string): Promise<{ symbol: string; foreign: FlowDay[]; prop: FlowDay[] }> {
   const { data } = await api.get(`/flows/${encodeURIComponent(symbol)}`, { timeout: 25_000 });
+  return data;
+}
+
+/** Khối ngoại toàn thị trường (server/src/signals/foreignFlows.ts). Tiền tính bằng đồng. */
+export interface ForeignStockAgg {
+  s: string;
+  buy: number;
+  sell: number;
+  net: number;
+}
+export interface ForeignSectorAgg {
+  name: string;
+  net: number;
+  n: number;
+}
+export interface ForeignMarketDay {
+  date: string;
+  buy: number;
+  sell: number;
+  net: number;
+  close: number | null;
+}
+export interface ForeignWindowAgg {
+  from: string;
+  to: string;
+  sessions: number;
+  topBuy: ForeignStockAgg[];
+  topSell: ForeignStockAgg[];
+  sectors: ForeignSectorAgg[];
+}
+export interface ForeignFlows {
+  sessionDate: string;
+  asOf: string;
+  market: { HOSE: ForeignMarketDay[]; HNX: ForeignMarketDay[]; UPCOM: ForeignMarketDay[] };
+  windows: Record<string, ForeignWindowAgg>;
+}
+export async function fetchForeignFlows(): Promise<ForeignFlows> {
+  const { data } = await api.get("/foreign", { timeout: 20_000 });
   return data;
 }

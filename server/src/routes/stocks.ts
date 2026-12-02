@@ -1,3 +1,4 @@
+import type { ForeignFlows } from "../signals/foreignFlows.js";
 import { Router, Request, Response, NextFunction } from "express";
 import { isSsiIndex, ssiConfigured, ssiIndexQuote, ssiStatus } from "../providers/ssiFastConnect.js";
 import NodeCache from "node-cache";
@@ -253,6 +254,20 @@ router.get(
     const data = await cached(`search:${q.toLowerCase()}`, 3600, () => provider.search(q));
     edgeCache(res, 3600, 86400);
     res.json({ results: data });
+  })
+);
+
+router.get(
+  "/foreign",
+  asyncHandler(async (_req, res) => {
+    // Khối ngoại toàn thị trường: bản tính sẵn mỗi chiều (GitHub Actions); trong phiên trang tự ghép số từ /market/session-stats.
+    const data = await readPrecomputed<ForeignFlows>("foreign-flows");
+    if (!data) {
+      res.status(503).json({ error: "Chưa có số liệu khối ngoại tính sẵn" });
+      return;
+    }
+    edgeCache(res, 600, 3600);
+    res.json(data);
   })
 );
 

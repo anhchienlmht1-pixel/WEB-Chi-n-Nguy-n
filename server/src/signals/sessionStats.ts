@@ -30,6 +30,14 @@ export interface SessionStats {
   foreign: { buy: number; sell: number; net: number };
   /** bản đồ nhiệt: mã, ngành, giá (nghìn đồng), % thay đổi, vốn hóa (đồng) — mọi mã HOSE có số CP niêm yết */
   heat?: { s: string; g: string; p: number; c: number; cap: number }[];
+  /** khối ngoại trong phiên theo mã (giá trị ≈ khối lượng × giá khớp gần nhất): 10 mã mua ròng, 10 mã bán ròng, tổng theo ngành */
+  foreignLive?: {
+    topBuy: { s: string; buy: number; sell: number; net: number }[];
+    topSell: { s: string; buy: number; sell: number; net: number }[];
+    sectors: { name: string; net: number; n: number }[];
+  };
+  /** room ngoại: % sở hữu và trần sở hữu (= sở hữu + room còn lại) của các mã gần chạm trần */
+  room?: { s: string; own: number; cap: number }[];
 }
 
 let sharesCache: { at: number; map: Map<string, number> } | null = null;
@@ -151,6 +159,33 @@ export async function getSessionStats(): Promise<SessionStats> {
     }
   }
 
+  // khối ngoại theo mã + room ngoại (bảng giá KBS)
+  const fx = rows
+    .map((r) => {
+      const buy = Math.round(r.foreignBuy * r.last * 1000);
+      const sell = Math.round(r.foreignSell * r.last * 1000);
+      return { s: r.symbol, buy, sell, net: buy - sell };
+    })
+    .filter((x) => x.net !== 0);
+  const sec = new Map<string, { name: string; net: number; n: number }>();
+  for (const x of fx) {
+    const g = SECTOR_MAP[x.s];
+    if (!g) continue;
+    const a = sec.get(g) ?? { name: g, net: 0, n: 0 };
+    a.net += x.net;
+    a.n++;
+    sec.set(g, a);
+  }
+  const room: NonNullable<SessionStats["room"]> = [];
+  for (const sym of syms) {
+    const it = board.get(sym);
+    const fo = Number(it?.FO), fr = Number(it?.FR), ls = Number(it?.LS);
+    if (!(ls > 0) || !Number.isFinite(fo) || !Number.isFinite(fr) || fo <= 0) continue;
+    const own = (fo / ls) * 100, cap = ((fo + fr) / ls) * 100;
+    if (cap >= 5 && cap <= 100.5 && own / cap >= 0.9) room.push({ s: sym, own: Math.round(own * 100) / 100, cap: Math.round(cap * 10) / 10 });
+  }
+  room.sort((a, b) => b.own / b.cap - a.own / a.cap || b.cap - a.cap);
+
   return {
     asOf: new Date().toISOString(),
     exchange: "HOSE",
@@ -172,6 +207,12 @@ export async function getSessionStats(): Promise<SessionStats> {
         c: Math.round(((r.last - r.ref) / r.ref) * 10000) / 100,
         cap: Math.round(r.last * 1000 * shares.get(r.symbol)!),
       }))
-      .sort((a, b) => b.cap - a.cap)
+      .sort((a, b) => b.cap - a.cap),
+    foreignLive: {
+      topBuy: fx.filter((x) => x.net > 0).sort((a, b) => b.net - a.net).slice(0, 10),
+      topSell: fx.filter((x) => x.net < 0).sort((a, b) => a.net - b.net).slice(0, 10),
+      sectors: [...sec.values()].sort((a, b) => b.net - a.net),
+    },
+    room: room.slice(0, 15),
   };
 }

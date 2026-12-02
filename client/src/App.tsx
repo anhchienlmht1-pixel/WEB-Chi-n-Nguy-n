@@ -1,3 +1,4 @@
+import ForeignFlows from "./pages/ForeignFlows";
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
@@ -32,6 +33,7 @@ function App() {
           <Route path="/song-nganh" element={<SectorWavesPage />} />
           <Route path="/toan-canh-thi-truong" element={<MarketOverview />} />
           <Route path="/gioi-thieu" element={<About />} />
+          <Route path="/khoi-ngoai" element={<ForeignFlows />} />
           <Route path="*" element={<About />} />
         </Routes>
       </main>
