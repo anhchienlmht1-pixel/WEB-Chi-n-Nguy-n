@@ -7,6 +7,7 @@ import BankWatchlist from "./BankWatchlist";
 import Flash from "./Flash";
 import UpdatedAgo from "./UpdatedAgo";
 import { VALUATION } from "../data/bankValuation";
+import ValuationRangeChart from "./ValuationRangeChart";
 import { Tile, banksIn, groupOf, heat, mean, stats, vn, type GroupFilter } from "./bankUi";
 
 // Định giá: P/B, P/E theo giá đang khớp (giá / giá trị sổ sách, giá / EPS 4 quý),
@@ -324,6 +325,12 @@ export default function BankValuationTab({ group }: { group: GroupFilter }) {
         <Tile label="ROE trung bình (4 quý)" value={`${vn(mean(rows.map((r) => r.roe)), 1)}%`} sub="Lợi nhuận trên vốn chủ sở hữu" />
         <Tile label="P/B dưới mức TB lịch sử" value={`${below}/${rows.length}`} sub="So với P/B cuối các quý từ 2022" />
       </section>
+
+      <ValuationRangeChart
+        title="So sánh P/B ngành ngân hàng"
+        period="từ 2022 (cuối mỗi quý)"
+        rows={all.filter((r) => shown.has(r.bank)).map((r) => ({ sym: r.bank, cur: r.pb, avg: r.avg, min: Math.min(r.min, r.pb), max: Math.max(r.max, r.pb) }))}
+      />
 
       <UpdatedAgo at={updatedAt} className="-mb-2 self-end" />
       <section className="overflow-x-auto rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)]">

@@ -16,6 +16,7 @@ import {
   LabelList,
 } from "recharts";
 import { Tile, heat, vn } from "./bankUi";
+import ValuationRangeChart from "./ValuationRangeChart";
 import { dLabel, useSecValuation, type SecGroupFilter, type SecPbStat, type SecSector } from "../data/securities";
 
 // Định giá ngành chứng khoán: P/B hiện tại so với chính lịch sử 5 năm của từng
@@ -99,6 +100,14 @@ export default function SecValuationTab({ d, group }: { d: SecSector; group: Sec
           />
         )}
       </section>
+
+      <ValuationRangeChart
+        title="So sánh P/B ngành chứng khoán"
+        period="5 năm"
+        rows={d.rows
+          .filter((r) => v.stats[r.sym] && (group === "Tất cả" || r.group === group))
+          .map((r) => ({ sym: r.sym, cur: v.stats[r.sym].cur, avg: v.stats[r.sym].avg, min: v.stats[r.sym].min, max: v.stats[r.sym].max }))}
+      />
 
       <section className="overflow-x-auto rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)]">
         <table className="w-full min-w-[920px] border-collapse text-[0.9rem]">
