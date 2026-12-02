@@ -201,11 +201,11 @@ function ActiveFlow() {
               Ròng chủ động{" "}
               <b className="tabular-nums" style={{ color: net >= 0 ? UP : DN }}>
                 {net >= 0 ? "+" : "−"}
-                {vn(Math.abs(net) / 1e9)} tỷ
+                {vn(Math.abs(net))} tỷ
               </b>
               <br />
               <span className="text-[0.78rem] text-[var(--sm-mut)] tabular-nums">
-                Mua {vn(d.bu / 1e9)} · Bán {vn(d.sd / 1e9)} tỷ
+                Mua {vn(d.bu)} · Bán {vn(d.sd)} tỷ
               </span>
             </p>
           ) : null
