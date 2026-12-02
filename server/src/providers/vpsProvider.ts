@@ -27,7 +27,7 @@ const EXCHANGE_BY_INDEX: Record<string, string> = { VNINDEX: "HOSE", VN30: "HOSE
 const MARKET_TO_EXCHANGE: Record<string, string> = { STO: "HOSE", STX: "HNX", UPX: "UPCOM" };
 
 const cache = new Map<string, { at: number; data: Promise<unknown>; done?: boolean; value?: unknown }>();
-async function getJson<T>(path: string): Promise<T> {
+async function getJson<T>(path: string, timeoutMs = 5000): Promise<T> {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < CACHE_MS) {
     if (hit.done) return hit.value as T;
@@ -36,7 +36,7 @@ async function getJson<T>(path: string): Promise<T> {
   const data = (async () => {
     const res = await fetchWithTimeout(`${BASE}${path}`, {
       headers: { Accept: "application/json", Referer: "https://banggia.vps.com.vn/", Origin: "https://banggia.vps.com.vn" },
-    }, 5000);
+    }, timeoutMs);
     if (!res.ok) throw Object.assign(new Error(`VPS ${res.status} ${path.slice(0, 60)}`), { status: 502 });
     return (await res.json()) as T;
   })();
@@ -201,7 +201,9 @@ export async function getVpsIndexRaw(symbol: string): Promise<Quote | null> {
 async function fetchIndices(symbols: string[]): Promise<Quote[]> {
   const codes = symbols.map((s) => INDEX_CODES[s]).filter(Boolean);
   if (!codes.length) return [];
-  const arr = await getJson<VpsIndex[]>(`/getlistindexdetail/${codes.join(",")}`);
+  // chỉ số chỉ là một yêu cầu nhỏ: cho chờ lâu hơn và thử lại một lần (VPS hay chậm khi gọi từ Cloudflare)
+  const path = `/getlistindexdetail/${codes.join(",")}`;
+  const arr = await getJson<VpsIndex[]>(path, 9000).catch(() => getJson<VpsIndex[]>(path, 9000));
   return (Array.isArray(arr) ? arr : []).map(indexQuote).filter((q): q is Quote => q !== null);
 }
 

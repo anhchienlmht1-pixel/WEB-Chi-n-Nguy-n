@@ -34,7 +34,7 @@ function ImpactChart({ st }: { st: SessionStats | null }) {
   // đã tải xong mà không có số liệu (nguồn lỗi, chưa vào phiên) thì ẩn cả khung
   if (st && bars.length === 0) return null;
   return (
-    <section className={`${CARD} p-5`} aria-label="Tác động lên VN-Index">
+    <section className={`${CARD} flex h-full flex-col p-5`} aria-label="Tác động lên VN-Index">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[1.2rem] text-[var(--sm-egg)]">
           Tác động <span className="text-[0.9rem] font-normal text-[var(--sm-mut)]">lên VN-Index</span>
@@ -89,6 +89,7 @@ function ImpactChart({ st }: { st: SessionStats | null }) {
           </div>
         </div>
       )}
+      <div className="flex-1" />
       <p className="mt-3 border-t border-[var(--sm-line2)] pt-2 text-[0.75rem] text-[var(--sm-mut)]">
         Ước tính theo vốn hóa niêm yết của {st?.coverage.used ?? "—"} mã trên HOSE (điểm = thay đổi vốn hóa ÷ hệ số chia của chỉ số), không gồm mã thiếu số liệu.
       </p>
@@ -222,7 +223,7 @@ function SessionPanel({ st }: { st: SessionStats | null }) {
   );
 }
 
-function Breadth() {
+function Breadth({ st }: { st: SessionStats | null }) {
   const poll = useLivePoll(5_000);
   const qs = usePolling(() => Promise.all(EXCHANGES.map((e) => fetchQuote(e.symbol).catch(() => null))), [], poll);
   return (
@@ -232,7 +233,9 @@ function Breadth() {
       <ul className="mt-4 grid gap-x-10 gap-y-5 md:grid-cols-3">
         {EXCHANGES.map((e, i) => {
           const q = qs.data?.[i];
-          const up = q?.advances ?? 0, dn = q?.declines ?? 0, fl = q?.noChanges ?? 0;
+          // nguồn chỉ số thiếu độ rộng (VPS chậm): sàn HOSE lấy từ thống kê phiên tự tính trên 412 mã
+          const fb = e.symbol === "VNINDEX" && q?.advances == null && st ? st.breadth : null;
+          const up = q?.advances ?? fb?.up ?? 0, dn = q?.declines ?? fb?.down ?? 0, fl = q?.noChanges ?? fb?.flat ?? 0;
           const t = up + dn + fl;
           return (
             <li key={e.symbol}>
@@ -264,7 +267,7 @@ function Breadth() {
                   <b className="up">{t ? up : "—"}</b> <span className="text-[var(--sm-mut)]">tăng</span> · <b className="text-[#b8862a]">{t ? fl : "—"}</b>{" "}
                   <span className="text-[var(--sm-mut)]">đứng</span> · <b className="down">{t ? dn : "—"}</b> <span className="text-[var(--sm-mut)]">giảm</span>
                 </span>
-                <span className="text-[var(--sm-egg2)]">{q?.value ? ty(q.value) : "—"}</span>
+                <span className="text-[var(--sm-egg2)]">{q?.value ? ty(q.value) : e.symbol === "VNINDEX" && st?.matched ? ty(st.matched) : "—"}</span>
               </div>
             </li>
           );
@@ -643,7 +646,7 @@ export default function MarketOverview() {
             <SessionPanel st={stats.data} />
           </div>
         </div>
-        <Breadth />
+        <Breadth st={stats.data} />
         <SectorsToday quotes={quotes} loading={loading} />
         <TopStocks quotes={quotes} loading={loading} />
 
