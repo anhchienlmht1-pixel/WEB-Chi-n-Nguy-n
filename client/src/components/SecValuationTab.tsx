@@ -17,7 +17,7 @@ import {
 } from "recharts";
 import { Tile, heat, vn } from "./bankUi";
 import ValuationRangeChart from "./ValuationRangeChart";
-import { dLabel, useSecValuation, type SecGroupFilter, type SecPbStat, type SecSector } from "../data/securities";
+import { dLabel, useSecValuation, type SecGroupFilter, type SecSector } from "../data/securities";
 
 // Định giá ngành chứng khoán: P/B hiện tại so với chính lịch sử 5 năm của từng
 // CTCK (dữ liệu ngày, sheet "Data P/B Chứng"), biểu đồ P/B theo thời gian với
@@ -30,32 +30,6 @@ const median = (xs: number[]) => {
 };
 const GROUP_COLOR: Record<string, string> = { "Cho vay margin": "#10b981", "Tự doanh": "var(--chart-2)", Khác: "#5b8def" };
 
-function RangeBar({ sym, s }: { sym: string; s: SecPbStat }) {
-  const lo = s.min;
-  const hi = s.max;
-  const span = hi - lo || 1;
-  const x = (v: number) => `${((v - lo) / span) * 100}%`;
-  const below = s.cur <= s.avg;
-  return (
-    <div
-      className="relative mx-auto h-6 w-[160px]"
-      role="img"
-      title={`${sym}: hiện tại ${vn(s.cur)} · trung bình ${vn(s.avg)} · thấp nhất ${vn(s.min)} (${dLabel(s.minDate)}) · cao nhất ${vn(s.max)} (${dLabel(s.maxDate)})`}
-      aria-label={`${sym}: P/B hiện tại ${vn(s.cur)}, trung bình ${vn(s.avg)}, thấp nhất ${vn(s.min)}, cao nhất ${vn(s.max)}`}
-    >
-      <span className="absolute top-1/2 right-0 left-0 h-1.5 -translate-y-1/2 rounded-full bg-[var(--ab-line-strong)]" />
-      <span
-        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[rgba(16,185,129,0.35)]"
-        style={{ left: x(Math.max(lo, s.avg - s.sd)), right: `calc(100% - ${x(Math.min(hi, s.avg + s.sd))})` }}
-      />
-      <span className="absolute top-1 h-4 w-px bg-[#e07b39]" style={{ left: x(s.avg) }} />
-      <span
-        className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--ab-bg)]"
-        style={{ left: x(s.cur), background: below ? "var(--heat-up)" : "var(--heat-down)" }}
-      />
-    </div>
-  );
-}
 
 export default function SecValuationTab({ d, group }: { d: SecSector; group: SecGroupFilter }) {
   const { data: v, error } = useSecValuation();
@@ -109,83 +83,48 @@ export default function SecValuationTab({ d, group }: { d: SecSector; group: Sec
           .map((r) => ({ sym: r.sym, cur: v.stats[r.sym].cur, avg: v.stats[r.sym].avg, min: v.stats[r.sym].min, max: v.stats[r.sym].max }))}
       />
 
-      <section className="overflow-x-auto rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)]">
-        <table className="w-full min-w-[920px] border-collapse text-[0.9rem]">
-          <thead>
-            <tr className="sm-thead">
-              <th className="px-3 py-2.5 text-left font-bold">CTCK</th>
-              <th className="px-2 py-2.5 text-right font-bold">P/B hiện tại</th>
-              <th className="px-2 py-2.5 text-right font-bold">Trung bình</th>
-              <th className="px-2 py-2.5 text-right font-bold">Thấp nhất</th>
-              <th className="px-2 py-2.5 text-right font-bold">Cao nhất</th>
-              <th className="px-2 py-2.5 text-center font-bold">Dải P/B lịch sử</th>
-              <th className="px-2 py-2.5 text-right font-bold" title="P/B hiện tại so với trung bình lịch sử">So với TB</th>
-              <th className="px-2 py-2.5 text-right font-bold" title="Phần trăm số phiên có P/B thấp hơn hoặc bằng hiện tại">Vị trí lịch sử</th>
-              <th className="px-2 py-2.5 text-right font-bold">ROE quy năm</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const z = -r.vs / 25;
-              return (
-                <tr key={r.sym} className="border-t border-[var(--ab-line)]">
-                  <td className="px-3 py-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setPick(r.sym)}
-                      className={`font-bold underline-offset-2 hover:underline ${r.sym === sel ? "text-[#e07b39]" : "text-[var(--ab-strong)]"}`}
-                      title="Xem biểu đồ P/B bên dưới"
-                    >
-                      {r.sym}
-                    </button>
-                  </td>
-                  <td className="px-2 py-1.5 text-right font-bold tabular-nums" title={`Ngày ${dLabel(r.s.curDate)}`}>
-                    {vn(r.s.cur)}
-                  </td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{vn(r.s.avg)}</td>
-                  <td className="px-2 py-1.5 text-right tabular-nums" title={dLabel(r.s.minDate)}>
-                    {vn(r.s.min)}
-                  </td>
-                  <td className="px-2 py-1.5 text-right tabular-nums" title={dLabel(r.s.maxDate)}>
-                    {vn(r.s.max)}
-                  </td>
-                  <td className="px-2 py-1.5">
-                    <RangeBar sym={r.sym} s={r.s} />
-                  </td>
-                  <td className="px-2 py-1.5 text-right tabular-nums" style={heat(z, z)}>
-                    {r.vs > 0 ? "+" : ""}
-                    {vn(r.vs, 0)}%
-                  </td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{vn(r.s.pct, 0)}%</td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{roeOf[r.sym] == null ? "—" : `${vn(roeOf[r.sym] as number, 1)}%`}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
-
-      <div className="rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] px-4 py-3 text-[0.85rem] leading-relaxed">
-        <b className="text-[var(--ab-strong)]">Cách đọc</b>
-        <ul className="mt-1.5 grid gap-x-8 gap-y-1 md:grid-cols-2">
-          <li>
-            <b>Dải P/B</b>: thanh xám là khoảng thấp nhất – cao nhất, phần vàng là trung bình ± 1 độ lệch chuẩn, vạch cam là trung bình, chấm{" "}
-            <span style={{ color: "var(--heat-up)" }}>xanh</span> là P/B hiện tại dưới trung bình, <span style={{ color: "var(--heat-down)" }}>đỏ</span> là trên.
-          </li>
-          <li>
-            <b>Vị trí lịch sử</b>: phần trăm số phiên có P/B thấp hơn hoặc bằng hiện tại. 5% nghĩa là P/B đang ở vùng thấp nhất 5% số phiên từ khi có dữ liệu.
-          </li>
-          <li>
-            P/B thấp so với lịch sử không tự nó là rẻ: cần xem cùng ROE và chất lượng tài sản. Lịch sử của LPS, KAI, VCK, VPX, TCX, DSE ngắn (niêm yết gần đây) nên dải hẹp hơn.
-          </li>
-          <li className="text-[var(--ab-muted)]">
-            Nguồn: sheet "Data P/B Chứng" (dữ liệu theo ngày). Mã gắn nhãn SSI (LPS, KAI chưa có trong sheet; TCX sheet ngừng cập nhật từ 15/09/2026) lấy
-            P/B theo ngày từ SSI.{missing.length ? ` Chưa có dữ liệu P/B: ${missing.join(", ")}.` : ""} Chỉ để tham khảo, không phải khuyến nghị mua bán.
-          </li>
-        </ul>
-      </div>
-
-      <section className="flex flex-col gap-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <section className="overflow-x-auto rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)]">
+          <table className="w-full min-w-[480px] border-collapse text-[0.88rem]">
+            <thead>
+              <tr className="sm-thead">
+                <th className="px-3 py-2.5 text-left font-bold">CTCK</th>
+                <th className="px-2 py-2.5 text-right font-bold">P/B hiện tại</th>
+                <th className="px-2 py-2.5 text-right font-bold" title="P/B hiện tại so với trung bình lịch sử">So với TB</th>
+                <th className="px-2 py-2.5 text-right font-bold" title="Phần trăm số phiên có P/B thấp hơn hoặc bằng hiện tại">Vị trí lịch sử</th>
+                <th className="px-2 py-2.5 text-right font-bold">ROE quy năm</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const z = -r.vs / 25;
+                return (
+                  <tr key={r.sym} className="border-t border-[var(--ab-line)]">
+                    <td className="px-3 py-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setPick(r.sym)}
+                        className={`font-bold underline-offset-2 hover:underline ${r.sym === sel ? "text-[var(--sm-gold2)]" : "text-[var(--ab-strong)]"}`}
+                        title="Xem biểu đồ P/B bên dưới"
+                      >
+                        {r.sym}
+                      </button>
+                    </td>
+                    <td className="px-2 py-1.5 text-right font-bold tabular-nums" title={`Ngày ${dLabel(r.s.curDate)}`}>
+                      {vn(r.s.cur)}
+                    </td>
+                    <td className="px-2 py-1.5 text-right tabular-nums" style={heat(z, z)}>
+                      {r.vs > 0 ? "+" : ""}
+                      {vn(r.vs, 0)}%
+                    </td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{vn(r.s.pct, 0)}%</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{roeOf[r.sym] == null ? "—" : `${vn(roeOf[r.sym] as number, 1)}%`}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
         <div className="min-w-0 rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-bold text-[var(--ab-strong)]">P/B {sel} theo thời gian</h2>
@@ -238,6 +177,25 @@ export default function SecValuationTab({ d, group }: { d: SecSector; group: Sec
             {v.source[sel] === "ssi" ? "Dữ liệu SSI, mỗi điểm một phiên." : "Mỗi điểm cách nhau 10 phiên giao dịch."} Vùng vàng: trung bình ± 1 độ lệch chuẩn.
           </p>
         </div>
+      </div>
+
+      <div className="rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] px-4 py-3 text-[0.85rem] leading-relaxed">
+        <b className="text-[var(--ab-strong)]">Cách đọc</b>
+        <ul className="mt-1.5 grid gap-x-8 gap-y-1 md:grid-cols-2">
+          <li>
+            <b>Vị trí lịch sử</b>: phần trăm số phiên có P/B thấp hơn hoặc bằng hiện tại. 5% nghĩa là P/B đang ở vùng thấp nhất 5% số phiên từ khi có dữ liệu.
+          </li>
+          <li>
+            P/B thấp so với lịch sử không tự nó là rẻ: cần xem cùng ROE và chất lượng tài sản. Lịch sử của LPS, KAI, VCK, VPX, TCX, DSE ngắn (niêm yết gần đây) nên dải hẹp hơn.
+          </li>
+          <li className="text-[var(--ab-muted)]">
+            Nguồn: sheet "Data P/B Chứng" (dữ liệu theo ngày). Mã gắn nhãn SSI (LPS, KAI chưa có trong sheet; TCX sheet ngừng cập nhật từ 15/09/2026) lấy
+            P/B theo ngày từ SSI.{missing.length ? ` Chưa có dữ liệu P/B: ${missing.join(", ")}.` : ""} Chỉ để tham khảo, không phải khuyến nghị mua bán.
+          </li>
+        </ul>
+      </div>
+
+      <section className="flex flex-col gap-4">
 
         <div className="min-w-0 rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] p-4">
           <h2 className="text-lg font-bold text-[var(--ab-strong)]">P/B và ROE</h2>
