@@ -20,6 +20,8 @@ export interface FlowDay {
 export interface ForeignDay extends FlowDay {
   /** % sở hữu của khối ngoại cuối phiên */
   own?: number;
+  /** room còn lại (số cổ phiếu) cuối phiên */
+  room?: number;
 }
 
 const iso = (d: string) => {
@@ -45,7 +47,7 @@ export async function getForeignHistory(symbol: string, size = 260): Promise<For
   const rows: any[] = [first, ...rest].flatMap((j) => (j?.Data?.Data ?? []) as any[]);
   const seen = new Set<string>();
   return rows
-    .map((x) => ({ date: iso(x.Ngay), buy: num(x.GtMua), sell: num(x.GtBan), net: num(x.GtMua) - num(x.GtBan), own: x.DangSoHuu != null ? num(x.DangSoHuu) : undefined }))
+    .map((x) => ({ date: iso(x.Ngay), buy: num(x.GtMua), sell: num(x.GtBan), net: num(x.GtMua) - num(x.GtBan), own: x.DangSoHuu != null ? num(x.DangSoHuu) : undefined, room: x.RoomConLai != null ? num(x.RoomConLai) : undefined }))
     .filter((x) => x.date && !seen.has(x.date) && (seen.add(x.date), true))
     .sort((a, b) => a.date.localeCompare(b.date));
 }

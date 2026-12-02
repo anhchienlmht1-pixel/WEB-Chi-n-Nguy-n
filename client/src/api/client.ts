@@ -391,6 +391,8 @@ export interface FlowDay {
   sell: number;
   net: number;
   own?: number;
+  /** room còn lại (số cổ phiếu) */
+  room?: number;
 }
 /** Lịch sử khối ngoại và tự doanh ~1 năm của một mã (đồng, cũ → mới). */
 export async function fetchFlows(symbol: string): Promise<{ symbol: string; foreign: FlowDay[]; prop: FlowDay[] }> {

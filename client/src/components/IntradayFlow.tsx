@@ -1,4 +1,4 @@
-import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { usePolling } from "../hooks/usePolling";
 import { useLivePoll } from "../hooks/useMarketClock";
 
@@ -96,19 +96,56 @@ async function fetchVn30Flow() {
   return { rows, bu, sd, ok, total: list.length };
 }
 
-function Head({ title, sub, right }: { title: string; sub: string; right?: React.ReactNode }) {
+// Khung chung cho hai thẻ: tiêu đề + mô tả bên trái, 1–2 chỉ số bên phải (nhãn nhỏ, số đậm),
+// biểu đồ cao 280px, chú thích dưới cùng. Cùng cỡ chữ trục 11px, cùng lề trục y 44px.
+const CH = 280;
+const YW = 44;
+const TICK = { fontSize: 11, fill: "var(--sm-mut)" } as const;
+const AXIS = { tickLine: false, axisLine: false, tick: TICK } as const;
+
+function Kpi({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div>
-        <h2 className="text-[1.2rem] text-[var(--sm-egg)]">{title}</h2>
-        <p className="mt-0.5 text-[0.8rem] text-[var(--sm-mut)]">{sub}</p>
-      </div>
-      {right}
+    <div className="min-w-0 text-right">
+      <p className="text-[0.75rem] text-[var(--sm-mut)]">{label}</p>
+      <p className="text-[1.05rem] leading-tight font-semibold whitespace-nowrap tabular-nums" style={{ color }}>
+        {value}
+      </p>
+      {sub && <p className="text-[0.75rem] whitespace-nowrap text-[var(--sm-mut)] tabular-nums">{sub}</p>}
     </div>
   );
 }
 
-const Empty = ({ text }: { text: string }) => <p className="grid h-[280px] place-items-center text-[0.9rem] text-[var(--sm-mut)]">{text}</p>;
+function Shell({ title, sub, kpis, legend, label, children }: { title: string; sub: string; kpis?: React.ReactNode; legend: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <section className={`${CARD} flex h-full min-w-0 flex-col p-5`} aria-label={label}>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 className="text-[1.2rem] text-[var(--sm-egg)]">{title}</h2>
+          <p className="mt-0.5 text-[0.8rem] leading-snug text-[var(--sm-mut)]">{sub}</p>
+        </div>
+        {kpis && <div className="flex shrink-0 gap-6">{kpis}</div>}
+      </div>
+      <div className="mt-4 flex-1">{children}</div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.78rem] text-[var(--sm-egg2)]">{legend}</div>
+    </section>
+  );
+}
+
+const Key = ({ color, line, dashed, children }: { color: string; line?: boolean; dashed?: boolean; children: React.ReactNode }) => (
+  <span className="flex items-center gap-1.5">
+    {line ? (
+      <i className="w-4" style={{ borderTop: `2px ${dashed ? "dashed" : "solid"} ${color}` }} />
+    ) : (
+      <i className="h-2.5 w-2.5 rounded-[3px]" style={{ background: color }} />
+    )}
+    {children}
+  </span>
+);
+
+const Empty = ({ text }: { text: string }) => <p className="grid place-items-center text-[0.9rem] text-[var(--sm-mut)]" style={{ height: CH }}>{text}</p>;
+const Skel = () => <div className="animate-pulse rounded-xl bg-[var(--ab-skel)]" style={{ height: CH }} />;
+const pctTxt = (p: number) => `${p >= 0 ? "+" : "−"}${vn(Math.abs(p), 1)}%`;
+const tyTxt = (v: number) => `${v >= 0 ? "+" : "−"}${vn(Math.abs(v))} tỷ`;
 
 function VolumeVsPrev() {
   const q = usePolling(fetchIndexSessions, [], useLivePoll(60_000));
@@ -128,58 +165,49 @@ function VolumeVsPrev() {
   const prevSame = d && lastCur ? d.old.filter((b) => b.x <= lastCur.x).reduce((a, b) => a + b.v, 0) : 0;
   const pct = prevSame > 0 ? (curTot / prevSame - 1) * 100 : null;
   return (
-    <section className={`${CARD} flex h-full flex-col p-5`} aria-label="Khối lượng khớp lũy kế so với phiên trước">
-      <Head
-        title="Thanh khoản so với phiên trước"
-        sub={d?.prev ? `Khối lượng khớp lũy kế HOSE, phiên ${dmy(d.today)} so với ${dmy(d.prev)} cùng giờ` : "Khối lượng khớp lũy kế HOSE"}
-        right={
-          pct != null && lastCur ? (
-            <p className="text-right text-[0.85rem] text-[var(--sm-egg2)]">
-              Đến {fromX(lastCur.x)}:{" "}
-              <b className="tabular-nums" style={{ color: pct >= 0 ? UP : DN }}>
-                {pct >= 0 ? "+" : "−"}
-                {vn(Math.abs(pct), 1)}%
-              </b>
-              <br />
-              <span className="text-[0.78rem] text-[var(--sm-mut)] tabular-nums">
-                {vn(curTot / 1e6)} / {vn(prevSame / 1e6)} triệu cp
-              </span>
-            </p>
-          ) : null
-        }
-      />
+    <Shell
+      label="Khối lượng khớp lũy kế so với phiên trước"
+      title="Thanh khoản so với phiên trước"
+      sub={d?.prev ? `Khối lượng khớp lũy kế HOSE, phiên ${dmy(d.today)} so với ${dmy(d.prev)} ở cùng giờ (triệu cp)` : "Khối lượng khớp lũy kế HOSE (triệu cp)"}
+      kpis={
+        pct != null && lastCur ? (
+          <>
+            <Kpi label={`Đến ${fromX(lastCur.x)}`} value={`${vn(curTot / 1e6)} tr cp`} sub={`phiên trước ${vn(prevSame / 1e6)}`} />
+            <Kpi label="So với phiên trước" value={pctTxt(pct)} color={pct >= 0 ? UP : DN} />
+          </>
+        ) : null
+      }
+      legend={
+        <>
+          <Key color="var(--chart-1)">Phiên {d ? dmy(d.today) : "này"}</Key>
+          <Key color="var(--chart-3)" line dashed>
+            Phiên {d?.prev ? dmy(d.prev) : "trước"}
+          </Key>
+        </>
+      }
+    >
       {q.error && !d ? (
         <Empty text="Chưa tải được nến phút của VN-Index" />
       ) : !d ? (
-        <div className="mt-3 h-[280px] animate-pulse rounded-xl bg-[var(--ab-skel)]" />
+        <Skel />
       ) : (
-        <div className="mt-3 h-[280px] lg:flex-1">
+        <div style={{ height: CH }}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <AreaChart data={rows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
-              <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} tickFormatter={tickFmt} tickLine={false} axisLine={false} />
-              <YAxis width={48} tickLine={false} axisLine={false} tickFormatter={(v) => vn(v)} />
+              <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} tickFormatter={tickFmt} {...AXIS} />
+              <YAxis width={YW} tickFormatter={(v) => vn(v)} {...AXIS} />
               <Tooltip
                 labelFormatter={(x) => fromX(Number(x))}
                 formatter={(v, n) => [`${vn(Number(v), 1)} triệu cp`, n === "cur" ? `Phiên ${dmy(d.today)}` : `Phiên ${dmy(d.prev ?? "")}`]}
               />
-              <Area type="monotone" dataKey="old" stroke="var(--chart-3)" strokeWidth={2} fill="var(--chart-3)" fillOpacity={0.18} connectNulls dot={false} isAnimationActive={false} />
-              <Area type="monotone" dataKey="cur" stroke="var(--chart-1)" strokeWidth={2} fill="var(--chart-1)" fillOpacity={0.28} connectNulls dot={false} isAnimationActive={false} />
+              <Area type="monotone" dataKey="old" stroke="var(--chart-3)" strokeWidth={1.5} strokeDasharray="5 4" fill="none" connectNulls dot={false} isAnimationActive={false} />
+              <Area type="monotone" dataKey="cur" stroke="var(--chart-1)" strokeWidth={2} fill="var(--chart-1)" fillOpacity={0.16} connectNulls dot={false} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       )}
-      <div className="mt-2 flex gap-4 text-[0.78rem] text-[var(--sm-egg2)]">
-        <span className="flex items-center gap-1.5">
-          <i className="h-2 w-4 rounded-sm bg-[var(--chart-1)]" />
-          Phiên {d ? dmy(d.today) : "này"}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="h-2 w-4 rounded-sm bg-[var(--chart-3)]" />
-          Phiên {d?.prev ? dmy(d.prev) : "trước"}
-        </span>
-      </div>
-    </section>
+    </Shell>
   );
 }
 
@@ -189,80 +217,76 @@ function ActiveFlow() {
   const idx = usePolling(fetchIndexSessions, [], useLivePoll(60_000));
   const d = f.data;
   const line = (idx.data?.cur ?? []).map((b) => ({ x: b.x, c: b.c }));
+  const cs = line.map((p) => p.c);
+  const lo = cs.length ? Math.min(...cs) : 0, hi = cs.length ? Math.max(...cs) : 1;
+  const pad = Math.max(1, (hi - lo) * 0.1);
   const net = d ? d.bu - d.sd : 0;
+  // bán chủ động vẽ xuống dưới trục 0 (giá trị âm) để không chồng màu lên mua chủ động
+  const bars = (d?.rows ?? []).map((r) => ({ x: r.x + 2.5, bu: r.bu, sd: -r.sd }));
+  const IH = 72;
   return (
-    <section className={`${CARD} flex h-full flex-col p-5`} aria-label="Mua bán chủ động nhóm VN30">
-      <Head
-        title="Mua / bán chủ động · VN30"
-        sub="Giá trị lệnh khớp theo chiều chủ động của 30 mã VN30, gộp mỗi 5 phút (không tính ATO, ATC)"
-        right={
-          d ? (
-            <p className="text-right text-[0.85rem] text-[var(--sm-egg2)]">
-              Ròng chủ động{" "}
-              <b className="tabular-nums" style={{ color: net >= 0 ? UP : DN }}>
-                {net >= 0 ? "+" : "−"}
-                {vn(Math.abs(net))} tỷ
-              </b>
-              <br />
-              <span className="text-[0.78rem] text-[var(--sm-mut)] tabular-nums">
-                Mua {vn(d.bu)} · Bán {vn(d.sd)} tỷ
-              </span>
-            </p>
-          ) : null
-        }
-      />
+    <Shell
+      label="Mua bán chủ động nhóm VN30"
+      title="Mua / bán chủ động · VN30"
+      sub="Giá trị lệnh khớp theo chiều chủ động của 30 mã VN30, mỗi cột 5 phút, không tính ATO và ATC (tỷ đồng)"
+      kpis={
+        d ? (
+          <>
+            <Kpi label="Mua · Bán" value={`${vn(d.bu)} · ${vn(d.sd)}`} sub="tỷ đồng" />
+            <Kpi label="Ròng chủ động" value={tyTxt(net)} color={net >= 0 ? UP : DN} />
+          </>
+        ) : null
+      }
+      legend={
+        <>
+          <Key color={UP}>Mua chủ động</Key>
+          <Key color={DN}>Bán chủ động</Key>
+          <Key color="var(--chart-2)" line>
+            VN-Index
+          </Key>
+          {d && d.ok < d.total && <span className="text-[var(--sm-mut)]">Thiếu {d.total - d.ok}/{d.total} mã do nguồn lỗi</span>}
+        </>
+      }
+    >
       {f.error && !d ? (
         <Empty text="Chưa tải được lệnh khớp VN30" />
       ) : !d ? (
-        <div className="mt-3 h-[280px] animate-pulse rounded-xl bg-[var(--ab-skel)]" />
+        <Skel />
       ) : d.rows.length === 0 ? (
         <Empty text="Chưa có lệnh khớp trong phiên" />
       ) : (
-        <div className="mt-3 flex flex-col">
+        <div className="flex flex-col" style={{ height: CH }}>
           {/* VN-Index: biểu đồ riêng phía trên, cùng trục giờ (không dùng hai trục y) */}
-          <div className="h-[72px]">
+          <div style={{ height: IH }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={line} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} syncId="vn30flow">
-                <XAxis dataKey="x" type="number" domain={[0, 270]} hide />
-                <YAxis width={48} domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} tickCount={2} tickFormatter={(v) => vn(v)} />
+              <LineChart data={line} margin={{ top: 6, right: 4, bottom: 2, left: 0 }} syncId="vn30flow">
+                <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
+                <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} hide />
+                <YAxis width={YW} domain={[Math.floor(lo - pad), Math.ceil(hi + pad)]} ticks={[Math.round(lo), Math.round(hi)]} tickFormatter={(v) => vn(v)} {...AXIS} />
                 <Tooltip labelFormatter={(x) => fromX(Number(x))} formatter={(v) => [vn(Number(v), 2), "VN-Index"]} />
                 <Line type="monotone" dataKey="c" stroke="var(--chart-2)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <div className="h-[210px]">
+          <div style={{ height: CH - IH }}>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={d.rows} margin={{ top: 6, right: 8, bottom: 0, left: 0 }} syncId="vn30flow">
+              <BarChart data={bars} margin={{ top: 6, right: 4, bottom: 0, left: 0 }} syncId="vn30flow" stackOffset="sign" barCategoryGap={1}>
                 <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
-                <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} tickFormatter={tickFmt} tickLine={false} axisLine={false} />
-                <YAxis width={48} tickLine={false} axisLine={false} tickFormatter={(v) => vn(v)} />
+                <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} tickFormatter={tickFmt} {...AXIS} />
+                <YAxis width={YW} tickFormatter={(v) => vn(Math.abs(v))} {...AXIS} />
+                <ReferenceLine y={0} stroke="var(--sm-mut)" strokeOpacity={0.5} />
                 <Tooltip
-                  labelFormatter={(x) => `${fromX(Number(x))}–${fromX(Number(x) + 5)}`}
-                  formatter={(v, n) => [`${vn(Number(v), 1)} tỷ`, n === "bu" ? "Mua chủ động" : "Bán chủ động"]}
+                  labelFormatter={(x) => `${fromX(Number(x) - 2.5)}–${fromX(Number(x) + 2.5)}`}
+                  formatter={(v, n) => [`${vn(Math.abs(Number(v)), 1)} tỷ`, n === "bu" ? "Mua chủ động" : "Bán chủ động"]}
                 />
-                <Area type="monotone" dataKey="bu" stroke={UP} strokeWidth={1.5} fill={UP} fillOpacity={0.3} dot={false} isAnimationActive={false} />
-                <Area type="monotone" dataKey="sd" stroke={DN} strokeWidth={1.5} fill={DN} fillOpacity={0.3} dot={false} isAnimationActive={false} />
-              </AreaChart>
+                <Bar dataKey="bu" stackId="a" fill={UP} barSize={5} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="sd" stackId="a" fill={DN} barSize={5} radius={[0, 0, 2, 2]} isAnimationActive={false} />
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       )}
-      <div className="mt-2 flex flex-wrap gap-4 text-[0.78rem] text-[var(--sm-egg2)]">
-        <span className="flex items-center gap-1.5">
-          <i className="h-2 w-4 rounded-sm" style={{ background: UP }} />
-          Mua chủ động
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="h-2 w-4 rounded-sm" style={{ background: DN }} />
-          Bán chủ động
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="h-0.5 w-4 bg-[var(--chart-2)]" />
-          VN-Index
-        </span>
-        {d && d.ok < d.total && <span className="text-[var(--sm-mut)]">Thiếu {d.total - d.ok}/{d.total} mã do nguồn lỗi</span>}
-      </div>
-    </section>
+    </Shell>
   );
 }
 

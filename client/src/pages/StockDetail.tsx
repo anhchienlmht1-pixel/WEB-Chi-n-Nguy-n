@@ -19,6 +19,7 @@ import StockSummary, { type StockTab } from "../components/StockSummary";
 import NewsFeed from "../components/NewsFeed";
 import CompanyProfileCard from "../components/CompanyProfileCard";
 import StockFlows from "../components/StockFlows";
+import StockForeignPanel from "../components/StockForeignPanel";
 
 // Trang từng mã: đầu trang (giá + chỉ số chính) và các tab
 //   Tổng quan (biểu đồ, sổ lệnh) · Dòng tiền · Tài chính · Mùa vụ giá · Tin tức · Hồ sơ doanh nghiệp.
@@ -77,7 +78,10 @@ export default function StockDetail() {
             </div>
           )}
           {tab === "dong-tien" && (
-            <StockFlows symbol={quote.symbol} sharesOutstanding={quote.marketCap && quote.price ? quote.marketCap / quote.price : null} />
+            <>
+              <StockForeignPanel quote={quote} />
+              <StockFlows symbol={quote.symbol} sharesOutstanding={quote.marketCap && quote.price ? quote.marketCap / quote.price : null} />
+            </>
           )}
           {tab === "mua-vu" && <SeasonalityHeatmap symbol={quote.symbol} />}
           {tab === "tin-tuc" && <NewsFeed symbol={quote.symbol} />}
