@@ -101,10 +101,10 @@ function Scatter({ rows, roeMin, pbAvg, watch, sel, onSel }: ScatterProps) {
     const cy = sy(p.pb);
     const w = p.bank.length * 8 + 2;
     const tries = [
-      { x: cx + 9, y: cy + 4, a: "start" as const },
-      { x: cx - 9, y: cy + 4, a: "end" as const },
-      { x: cx, y: cy - 10, a: "middle" as const },
-      { x: cx, y: cy + 19, a: "middle" as const },
+      { x: cx + 15, y: cy + 4, a: "start" as const },
+      { x: cx - 15, y: cy + 4, a: "end" as const },
+      { x: cx, y: cy - 16, a: "middle" as const },
+      { x: cx, y: cy + 25, a: "middle" as const },
     ];
     const box = (t: (typeof tries)[number]) => ({
       x: t.a === "start" ? t.x : t.a === "end" ? t.x - w : t.x - w / 2,
@@ -118,9 +118,9 @@ function Scatter({ rows, roeMin, pbAvg, watch, sel, onSel }: ScatterProps) {
       pts.some(
         (q) =>
           q !== p &&
-          Math.abs(sy(q.pb) - (b.y - 4)) < 7 &&
-          sx(q.roe) > b.x - 6 &&
-          sx(q.roe) < b.x + b.w + 6,
+          Math.abs(sy(q.pb) - (b.y - 4)) < 14 &&
+          sx(q.roe) > b.x - 12 &&
+          sx(q.roe) < b.x + b.w + 12,
       );
     const t = tries.find((t) => !hit(box(t))) ?? tries[0];
     placed.push(box(t));
@@ -250,29 +250,32 @@ function Scatter({ rows, roeMin, pbAvg, watch, sel, onSel }: ScatterProps) {
                 onSel(on ? null : p.bank);
               }}
             >
-              <circle cx={sx(p.roe)} cy={sy(p.pb)} r="14" fill="transparent" />
+              <circle cx={sx(p.roe)} cy={sy(p.pb)} r="16" fill="transparent" />
+              {/* logo doanh nghiệp trong vòng tròn trắng, viền theo màu nhóm (SOBs / NHTM lớn / vừa) */}
+              <defs>
+                <clipPath id={`lg-${p.bank}`}>
+                  <circle cx={sx(p.roe)} cy={sy(p.pb)} r={on ? 11 : 9} />
+                </clipPath>
+              </defs>
               {watch.has(p.bank) && (
-                <circle
-                  cx={sx(p.roe)}
-                  cy={sy(p.pb)}
-                  r="8.5"
-                  fill="none"
-                  strokeWidth="1"
-                  style={{ stroke: "var(--heat-up)" }}
-                  opacity="0.85"
-                />
+                <circle cx={sx(p.roe)} cy={sy(p.pb)} r={on ? 16 : 14} fill="none" strokeWidth="1.5" strokeDasharray="3 2" style={{ stroke: "var(--heat-up)" }} />
               )}
               <circle
                 cx={sx(p.roe)}
                 cy={sy(p.pb)}
-                r={on ? 8 : 6}
-                style={{
-                  fill:
-                    GROUP_COLOR[groupOf(p.bank) ?? ""] ?? "var(--ab-accent)",
-                  stroke: on ? "var(--ab-strong)" : "none",
-                }}
-                strokeWidth="2"
-                opacity="0.95"
+                r={on ? 13 : 11}
+                fill="#ffffff"
+                strokeWidth={on ? 2.5 : 2}
+                style={{ stroke: GROUP_COLOR[groupOf(p.bank) ?? ""] ?? "var(--ab-accent)" }}
+              />
+              <image
+                href={`/api/company-logos/img/${p.bank}`}
+                x={sx(p.roe) - (on ? 11 : 9)}
+                y={sy(p.pb) - (on ? 11 : 9)}
+                width={on ? 22 : 18}
+                height={on ? 22 : 18}
+                preserveAspectRatio="xMidYMid meet"
+                clipPath={`url(#lg-${p.bank})`}
               />
             </g>
           );
