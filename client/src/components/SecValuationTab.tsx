@@ -83,7 +83,7 @@ export default function SecValuationTab({ d, group }: { d: SecSector; group: Sec
           .map((r) => ({ sym: r.sym, cur: v.stats[r.sym].cur, avg: v.stats[r.sym].avg, min: v.stats[r.sym].min, max: v.stats[r.sym].max }))}
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section className="overflow-x-auto rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)]">
           <table className="w-full min-w-[480px] border-collapse text-[0.88rem]">
             <thead>
@@ -125,7 +125,7 @@ export default function SecValuationTab({ d, group }: { d: SecSector; group: Sec
             </tbody>
           </table>
         </section>
-        <div className="min-w-0 rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] p-4">
+        <div className="flex min-w-0 flex-col rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-bold text-[var(--ab-strong)]">P/B {sel} theo thời gian</h2>
             {st && (
@@ -149,7 +149,7 @@ export default function SecValuationTab({ d, group }: { d: SecSector; group: Sec
               </button>
             ))}
           </div>
-          <div className="mt-3 h-[300px]">
+          <div className="mt-3 h-[300px] lg:h-auto lg:min-h-[300px] lg:flex-1">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -10 }}>
                 <CartesianGrid vertical={false} stroke="var(--ab-line)" />
