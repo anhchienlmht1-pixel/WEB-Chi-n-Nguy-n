@@ -548,79 +548,79 @@ export default function BankValuationTab({ group }: { group: GroupFilter }) {
           </p>
         </div>
         <section className="min-w-0 rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] p-5">
-          <h2 className="text-[1.15rem] font-semibold text-[var(--ab-strong)]">
-            P/B so với ROE
-          </h2>
-          <div className="mt-1 mb-2 flex flex-wrap gap-4 text-[0.8rem] text-[var(--ab-muted)]">
-            {Object.entries(GROUP_COLOR).map(([g, c]) => (
-              <span key={g} className="flex items-center gap-1.5">
-                <i
-                  className="inline-block h-2.5 w-2.5 rounded-full"
-                  style={{ background: c }}
-                />
-                {g}
-              </span>
-            ))}
-            <span className="flex items-center gap-1.5">
-              <i className="inline-block h-0 w-4 border-t-2 border-dashed border-[#e07b39]" />
-              Đường xu hướng
-            </span>
-          </div>
-          <div className="overflow-x-auto sm:overflow-visible">
-            <div className="min-w-[540px] sm:min-w-0">
-              <Scatter
-                rows={rows}
-                roeMin={roeMin}
-                pbAvg={pbAvgAll}
-                watch={watchSet}
-                sel={sel}
-                onSel={setSel}
-              />
+          <aside aria-label="Danh sách theo dõi" className="flex flex-col">
+            <BankWatchlist
+              screen={screen}
+              group={group}
+              sel={sel}
+              onSel={setSel}
+            />
+            <div className="mt-4 rounded-lg bg-[var(--ab-hover)] p-3 text-[0.82rem] leading-relaxed">
+              <b className="text-[var(--ab-strong)]">ROE bao nhiêu là ổn?</b> Với
+              ngân hàng Việt Nam, mốc hay dùng là khoảng 15%: cao hơn chi phí vốn
+              chủ sở hữu ước tính (khoảng 12–14%), tức ngân hàng tạo thêm giá trị
+              cho cổ đông. ROE trung bình 16 ngân hàng hiện là {vn(roeMin, 1)}%.
             </div>
-          </div>
-          <details className="mt-3 text-[0.88rem]">
-            <summary className="cursor-pointer font-semibold text-[var(--ab-strong)]">
-              Cách đọc biểu đồ
-            </summary>
-            <ul className="mt-1.5 list-disc pl-5 leading-relaxed">
-              <li>Rê chuột hoặc bấm vào chấm để xem số liệu của ngân hàng.</li>
-              <li>
-                Ngân hàng sinh lời tốt hơn (ROE cao) thường được thị trường trả
-                P/B cao hơn.
-              </li>
-              <li>
-                Nằm dưới đường xu hướng: P/B thấp hơn mức thường thấy ở cùng mức
-                ROE. Nằm trên: cao hơn.
-              </li>
-              <li className="font-bold" style={{ color: "var(--heat-up)" }}>
-                Vùng xanh nhạt: ROE trên trung bình ngành và P/B dưới trung bình
-                ngành. Chấm có vòng xanh: nằm trong danh sách theo dõi (đủ 4
-                tiêu chí, thêm tín dụng và NIM cao hơn trung bình).
-              </li>
-              <li>
-                P/B = giá / giá trị sổ sách mỗi cổ phiếu. P/E = giá / lợi nhuận
-                mỗi cổ phiếu 4 quý gần nhất.
-              </li>
-            </ul>
-          </details>
+          </aside>
         </section>
       </div>
 
       <section className="rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] p-5">
-        <aside aria-label="Danh sách theo dõi" className="flex flex-col">
-          <BankWatchlist
-            screen={screen}
-            group={group}
-            sel={sel}
-            onSel={setSel}
-          />
-          <div className="mt-4 rounded-lg bg-[var(--ab-hover)] p-3 text-[0.82rem] leading-relaxed">
-            <b className="text-[var(--ab-strong)]">ROE bao nhiêu là ổn?</b> Với
-            ngân hàng Việt Nam, mốc hay dùng là khoảng 15%: cao hơn chi phí vốn
-            chủ sở hữu ước tính (khoảng 12–14%), tức ngân hàng tạo thêm giá trị
-            cho cổ đông. ROE trung bình 16 ngân hàng hiện là {vn(roeMin, 1)}%.
+        <h2 className="text-[1.15rem] font-semibold text-[var(--ab-strong)]">
+          P/B so với ROE
+        </h2>
+        <div className="mt-1 mb-2 flex flex-wrap gap-4 text-[0.8rem] text-[var(--ab-muted)]">
+          {Object.entries(GROUP_COLOR).map(([g, c]) => (
+            <span key={g} className="flex items-center gap-1.5">
+              <i
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ background: c }}
+              />
+              {g}
+            </span>
+          ))}
+          <span className="flex items-center gap-1.5">
+            <i className="inline-block h-0 w-4 border-t-2 border-dashed border-[#e07b39]" />
+            Đường xu hướng
+          </span>
+        </div>
+        <div className="overflow-x-auto sm:overflow-visible">
+          <div className="min-w-[540px] sm:min-w-0">
+            <Scatter
+              rows={rows}
+              roeMin={roeMin}
+              pbAvg={pbAvgAll}
+              watch={watchSet}
+              sel={sel}
+              onSel={setSel}
+            />
           </div>
-        </aside>
+        </div>
+        <details className="mt-3 text-[0.88rem]">
+          <summary className="cursor-pointer font-semibold text-[var(--ab-strong)]">
+            Cách đọc biểu đồ
+          </summary>
+          <ul className="mt-1.5 list-disc pl-5 leading-relaxed">
+            <li>Rê chuột hoặc bấm vào logo để xem số liệu của ngân hàng.</li>
+            <li>
+              Ngân hàng sinh lời tốt hơn (ROE cao) thường được thị trường trả
+              P/B cao hơn.
+            </li>
+            <li>
+              Nằm dưới đường xu hướng: P/B thấp hơn mức thường thấy ở cùng mức
+              ROE. Nằm trên: cao hơn.
+            </li>
+            <li className="font-bold" style={{ color: "var(--heat-up)" }}>
+              Vùng xanh nhạt: ROE trên trung bình ngành và P/B dưới trung bình
+              ngành. Logo có khung nét đứt xanh: nằm trong danh sách theo dõi (đủ 4
+              tiêu chí, thêm tín dụng và NIM cao hơn trung bình).
+            </li>
+            <li>
+              P/B = giá / giá trị sổ sách mỗi cổ phiếu. P/E = giá / lợi nhuận
+              mỗi cổ phiếu 4 quý gần nhất.
+            </li>
+          </ul>
+        </details>
       </section>
     </div>
   );
