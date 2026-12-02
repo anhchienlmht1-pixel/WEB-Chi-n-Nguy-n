@@ -29,7 +29,7 @@ export function heat(signed: number, z: number): React.CSSProperties | undefined
   return {
     background: `color-mix(in srgb, ${c} ${STEPS[k]}%, transparent)`,
     color: k >= 3 ? "var(--heat-ink-strong)" : "var(--heat-ink)",
-    fontWeight: k >= 3 ? 700 : 500,
+    // độ đậm nhạt của nền đã nói mức chênh lệch; chữ giữ cùng độ đậm để bảng đều tay
   };
 }
 
