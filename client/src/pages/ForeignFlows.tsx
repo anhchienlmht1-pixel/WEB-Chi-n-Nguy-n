@@ -380,8 +380,8 @@ export default function ForeignFlows() {
           <Room rows={st.data?.room ?? []} />
         </div>
         <p className="text-[0.8rem] leading-relaxed text-[var(--sm-mut)]">
-          Nguồn: CafeF (lịch sử mua bán của khối ngoại, gồm khớp lệnh và thỏa thuận); bảng giá KBS (trong phiên: khối lượng × giá khớp gần nhất, chỉ là ước tính; tỷ lệ sở
-          hữu và room). Ngành theo phân loại của Bull Stock, mã chưa phân ngành không tính vào mục Theo ngành. Số liệu chỉ để tham khảo, không phải khuyến nghị mua bán.
+          Nguồn: CafeF (lịch sử mua bán của khối ngoại, gồm khớp lệnh và thỏa thuận; số toàn sàn gồm cả chứng chỉ quỹ ETF, danh sách theo mã chỉ gồm cổ phiếu); bảng giá KBS
+          (trong phiên: chỉ cổ phiếu, khối lượng × giá khớp gần nhất, là ước tính; tỷ lệ sở hữu và room). Ngành theo phân loại của Bull Stock, mã chưa phân ngành không tính vào mục Theo ngành. Số liệu chỉ để tham khảo, không phải khuyến nghị mua bán.
         </p>
       </div>
     </div>
