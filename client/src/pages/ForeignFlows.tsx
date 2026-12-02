@@ -234,20 +234,20 @@ function Sectors({ rows }: { rows: ForeignSectorAgg[] }) {
   const use = [...pos, ...neg];
   const max = Math.max(1, ...use.map((r) => Math.abs(r.net)));
   return (
-    <section className={`${CARD} p-5`}>
+    <section className={`${CARD} flex h-full flex-col p-5`}>
       <h2 className="text-[1.15rem] font-semibold text-[var(--sm-egg)]">Theo ngành</h2>
       <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">Tổng mua ròng của khối ngoại trong từng ngành (HOSE), 6 ngành mua ròng và 6 ngành bán ròng nhiều nhất</p>
       {use.length === 0 ? (
         <p className="py-8 text-center text-[0.9rem] text-[var(--sm-mut)]">Chưa có số liệu</p>
       ) : (
-        <div className="mt-4 space-y-2.5">
+        <div className="mt-4 flex min-h-0 flex-1 flex-col justify-between">
           {use.map((r) => (
-            <div key={r.name} className="grid grid-cols-[minmax(7rem,13rem)_1fr_1fr_5.5rem] items-center gap-2 text-[0.9rem]">
+            <div key={r.name} className="grid flex-1 grid-cols-[minmax(7rem,13rem)_1fr_1fr_5.5rem] items-center gap-x-2 border-b border-dashed border-[var(--sm-line)] py-1.5 text-[0.92rem] last:border-0">
               <span className="truncate text-[var(--sm-egg2)]" title={`${r.name} · ${r.n} mã`}>
                 {r.name}
               </span>
-              <span className="flex justify-end">{r.net < 0 && <span className="h-3 rounded-l-[3px]" style={{ width: `${(-r.net / max) * 100}%`, background: DN }} />}</span>
-              <span>{r.net > 0 && <span className="block h-3 rounded-r-[3px]" style={{ width: `${(r.net / max) * 100}%`, background: UP }} />}</span>
+              <span className="flex h-full items-center justify-end">{r.net < 0 && <span className="h-4 rounded-l-[4px]" style={{ width: `${(-r.net / max) * 100}%`, background: DN }} />}</span>
+              <span className="flex h-full items-center border-l border-[var(--sm-line)]">{r.net > 0 && <span className="block h-4 rounded-r-[4px]" style={{ width: `${(r.net / max) * 100}%`, background: UP }} />}</span>
               <span className="text-right font-semibold whitespace-nowrap tabular-nums" style={{ color: col(r.net) }}>
                 {ty(r.net)}
               </span>
