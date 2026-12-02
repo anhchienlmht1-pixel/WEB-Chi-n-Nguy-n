@@ -38,29 +38,26 @@ interface Bar {
 }
 const kbsDate = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${d.getUTCFullYear()}`;
 
-async function fetchIndexSessions() {
-  const now = new Date(Date.now() + 7 * 3600_000);
-  const from = new Date(now.getTime() - 9 * 86400_000);
-  const r = await fetch(`${KBS}/index/VNINDEX/data_1P?sdate=${kbsDate(from)}&edate=${kbsDate(now)}`);
+// KBS trả tối đa ~560 nến mỗi lần (cắt bớt ngày cũ), nên hỏi TỪNG NGÀY một, lùi dần tới khi có đủ 2 phiên
+async function dayBars(d: Date): Promise<Bar[]> {
+  const k = kbsDate(d);
+  const r = await fetch(`${KBS}/index/VNINDEX/data_1P?sdate=${k}&edate=${k}`);
   if (!r.ok) throw new Error(`KBS ${r.status}`);
   const j = await r.json();
-  const bars: Bar[] = (j?.data_1P ?? []).filter((b: Bar) => b && b.t && b.v >= 0);
-  const by = new Map<string, Bar[]>();
-  for (const b of bars) {
-    const d = b.t.slice(0, 10);
-    (by.get(d) ?? by.set(d, []).get(d)!).push(b);
+  const iso = `${k.slice(6)}-${k.slice(3, 5)}-${k.slice(0, 2)}`;
+  return ((j?.data_1P ?? []) as Bar[]).filter((b) => b && b.t?.startsWith(iso) && b.v >= 0).sort((a, b) => a.t.localeCompare(b.t));
+}
+async function fetchIndexSessions() {
+  const found: { date: string; bars: Bar[] }[] = [];
+  const now = Date.now() + 7 * 3600_000;
+  for (let i = 0; i < 10 && found.length < 2; i++) {
+    const d = new Date(now - i * 86400_000);
+    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;
+    const bars = await dayBars(d);
+    if (bars.length > 0) found.push({ date: bars[0].t.slice(0, 10), bars });
   }
-  const dates = [...by.keys()].sort();
-  const pick = (d?: string) =>
-    d
-      ? by
-          .get(d)!
-          .sort((a, b) => a.t.localeCompare(b.t))
-          .map((b) => ({ x: toX(b.t.slice(11, 16)), c: b.c, v: b.v }))
-      : [];
-  const today = dates[dates.length - 1];
-  const prev = dates[dates.length - 2];
-  return { today, prev, cur: pick(today), old: pick(prev) };
+  const pick = (x?: { bars: Bar[] }) => (x ? x.bars.map((b) => ({ x: toX(b.t.slice(11, 16)), c: b.c, v: b.v })) : []);
+  return { today: found[0]?.date, prev: found[1]?.date, cur: pick(found[0]), old: pick(found[1]) };
 }
 
 interface VpsTrade {
