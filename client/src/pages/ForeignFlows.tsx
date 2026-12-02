@@ -73,7 +73,10 @@ function Kpi({ label, value, note, v }: { label: string; value: string; note: st
 // Cột mua/bán ròng từng phiên, bên dưới là chỉ số cùng trục thời gian (hai biểu đồ riêng, không dùng hai trục y).
 function NetChart({ days, idxName }: { days: (ForeignMarketDay & { live?: boolean })[]; idxName: string }) {
   const [hi, setHi] = useState<number | null>(null);
-  const max = Math.max(1, ...days.map((d) => Math.abs(d.net)));
+  // một phiên đột biến (bán thỏa thuận lớn…) không được làm các cột còn lại bẹp dí:
+  // thang đo theo phiên lớn thứ hai, phiên vượt thang thì cắt và ghi số
+  const abs = days.map((d) => Math.abs(d.net)).sort((a, b) => b - a);
+  const max = Math.max(1, abs[0] > abs[1] * 1.6 ? abs[1] * 1.1 : abs[0]);
   const H = 200;
   const closes = days.map((d) => d.close).filter((c): c is number => c != null);
   const lo = Math.min(...closes), up = Math.max(...closes);
@@ -87,12 +90,13 @@ function NetChart({ days, idxName }: { days: (ForeignMarketDay & { live?: boolea
     <div className="relative" onMouseLeave={() => setHi(null)}>
       <div className="flex text-[0.75rem] text-[var(--sm-mut)]">
         <span>Mua ròng (tỷ đồng)</span>
-        <span className="ml-auto tabular-nums">cao nhất {ty(max, false)}</span>
+        <span className="ml-auto tabular-nums">thang đo ±{ty(max, false)}{abs[0] > max ? " · cột sọc vượt thang" : ""}</span>
       </div>
       <div className="relative mt-1 flex items-stretch" style={{ height: H }}>
         <span className="absolute inset-x-0 top-1/2 border-t border-[var(--sm-line)]" aria-hidden="true" />
         {days.map((d, i) => {
-          const bh = Math.max(1, (Math.abs(d.net) / max) * (H / 2 - 4));
+          const clip = Math.abs(d.net) > max;
+          const bh = Math.max(1, (Math.min(Math.abs(d.net), max) / max) * (H / 2 - 4));
           return (
             <button
               key={d.date}
@@ -109,8 +113,14 @@ function NetChart({ days, idxName }: { days: (ForeignMarketDay & { live?: boolea
                   opacity: hi == null || hi === i ? (d.live ? 0.55 : 0.9) : 0.35,
                   height: bh,
                   ...(d.net >= 0 ? { bottom: H / 2 } : { top: H / 2 }),
+                  ...(clip ? { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 4px, rgba(255,255,255,0.55) 4px 6px)" } : {}),
                 }}
               />
+              {clip && (
+                <span className="absolute left-1/2 z-[1] -translate-x-1/2 rounded bg-[var(--sm-panel)] px-1 text-[0.7rem] font-semibold whitespace-nowrap tabular-nums" style={{ color: col(d.net), ...(d.net >= 0 ? { top: 0 } : { bottom: 0 }) }}>
+                  {ty(d.net)}
+                </span>
+              )}
             </button>
           );
         })}
@@ -208,7 +218,7 @@ function Sectors({ rows }: { rows: ForeignSectorAgg[] }) {
       ) : (
         <div className="mt-4 space-y-2.5">
           {use.map((r) => (
-            <div key={r.name} className="grid grid-cols-[minmax(6rem,9rem)_1fr_1fr_6rem] items-center gap-2 text-[0.9rem]">
+            <div key={r.name} className="grid grid-cols-[minmax(7rem,13rem)_1fr_1fr_5.5rem] items-center gap-2 text-[0.9rem]">
               <span className="truncate text-[var(--sm-egg2)]" title={`${r.name} · ${r.n} mã`}>
                 {r.name}
               </span>
@@ -355,8 +365,8 @@ export default function ForeignFlows() {
                 <h2 className="text-[1.15rem] font-semibold">Mua bán ròng 60 phiên · {exInfo.label}</h2>
                 <span className="text-[0.82rem] text-[var(--sm-mut)]">Rê chuột vào cột để xem mua, bán, ròng từng phiên</span>
               </div>
-              <div className="mt-3 overflow-x-auto">
-                <div className="min-w-[560px]">
+              <div className="mt-3 overflow-x-auto overflow-y-hidden pb-1 sm:overflow-visible">
+                <div className="min-w-[560px] sm:min-w-0">
                   <NetChart days={days.slice(-60)} idxName={exInfo.idx} />
                 </div>
               </div>
