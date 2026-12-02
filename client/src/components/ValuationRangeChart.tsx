@@ -56,8 +56,8 @@ export default function ValuationRangeChart({ rows, title, period, metric = "P/B
             src="/logo-cn-bull.png"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 h-[78%] -translate-x-1/2 -translate-y-1/2 opacity-[0.05] select-none"
-            style={{ left: `calc(${AXW}px + (100% - ${AXW}px) / 2)` }}
+            className="pointer-events-none absolute object-contain opacity-[0.08] select-none"
+            style={{ left: AXW, right: 0, top: PADT + 6, height: H - PADT - PADB - 12, width: `calc(100% - ${AXW}px)` }}
           />
           {/* lưới + trục tung */}
           {ticks.map((t) => (
