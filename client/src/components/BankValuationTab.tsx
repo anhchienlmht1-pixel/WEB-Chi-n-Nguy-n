@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import CompanyLogo from "./CompanyLogo";
 import type React from "react";
 import { Link } from "react-router-dom";
 import { useBankQuotes } from "../hooks/useBankQuotes";
@@ -251,32 +252,22 @@ function Scatter({ rows, roeMin, pbAvg, watch, sel, onSel }: ScatterProps) {
               }}
             >
               <circle cx={sx(p.roe)} cy={sy(p.pb)} r="16" fill="transparent" />
-              {/* logo doanh nghiệp trong vòng tròn trắng, viền theo màu nhóm (SOBs / NHTM lớn / vừa) */}
-              <defs>
-                <clipPath id={`lg-${p.bank}`}>
-                  <circle cx={sx(p.roe)} cy={sy(p.pb)} r={on ? 11 : 9} />
-                </clipPath>
-              </defs>
+              {/* logo ô vuông bo góc giống danh sách mã (CompanyLogo: CafeF → bản đồ logo), viền mảnh theo màu nhóm */}
               {watch.has(p.bank) && (
-                <circle cx={sx(p.roe)} cy={sy(p.pb)} r={on ? 16 : 14} fill="none" strokeWidth="1.5" strokeDasharray="3 2" style={{ stroke: "var(--heat-up)" }} />
+                <rect x={sx(p.roe) - (on ? 18 : 16)} y={sy(p.pb) - (on ? 18 : 16)} width={on ? 36 : 32} height={on ? 36 : 32} rx="8" fill="none" strokeWidth="1.5" strokeDasharray="3 2" style={{ stroke: "var(--heat-up)" }} />
               )}
-              <circle
-                cx={sx(p.roe)}
-                cy={sy(p.pb)}
-                r={on ? 13 : 11}
-                fill="#ffffff"
-                strokeWidth={on ? 2.5 : 2}
-                style={{ stroke: GROUP_COLOR[groupOf(p.bank) ?? ""] ?? "var(--ab-accent)" }}
-              />
-              <image
-                href={`/api/company-logos/img/${p.bank}`}
-                x={sx(p.roe) - (on ? 11 : 9)}
-                y={sy(p.pb) - (on ? 11 : 9)}
-                width={on ? 22 : 18}
-                height={on ? 22 : 18}
-                preserveAspectRatio="xMidYMid meet"
-                clipPath={`url(#lg-${p.bank})`}
-              />
+              <foreignObject x={sx(p.roe) - (on ? 14 : 12)} y={sy(p.pb) - (on ? 14 : 12)} width={on ? 28 : 24} height={on ? 28 : 24} style={{ overflow: "visible" }}>
+                <div
+                  className="rounded-[5px] bg-[#ffffff]"
+                  style={{
+                    width: on ? 28 : 24,
+                    height: on ? 28 : 24,
+                    boxShadow: `0 0 0 ${on ? 2 : 1.5}px ${GROUP_COLOR[groupOf(p.bank) ?? ""] ?? "var(--ab-accent)"}`,
+                  }}
+                >
+                  <CompanyLogo symbol={p.bank} size={on ? 28 : 24} fallback="space" />
+                </div>
+              </foreignObject>
             </g>
           );
         })}
