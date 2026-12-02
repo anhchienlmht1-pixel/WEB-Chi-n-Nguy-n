@@ -6,9 +6,11 @@ name: Tính sẵn dữ liệu hằng ngày
 
 on:
   schedule:
-    # 15:40 và 17:10 giờ VN, thứ 2–6 (lần 2 phòng khi nguồn dữ liệu chậm)
+    # 15:40, 17:10 và 19:40 giờ VN, thứ 2–6 (lần sau phòng khi nguồn dữ liệu chậm;
+    # CafeF thường có số khối ngoại của phiên vào buổi tối)
     - cron: "40 8 * * 1-5"
     - cron: "10 10 * * 1-5"
+    - cron: "40 12 * * 1-5"
   workflow_dispatch:
   push:
     # chạy thử trên nhánh xem thử khi sửa job (ghi vào thư mục preview)

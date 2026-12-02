@@ -14,6 +14,7 @@ const CARD = "rounded-[18px] border border-[var(--sm-line)] bg-[var(--sm-chart)]
 const UP = "var(--heat-up)";
 const DN = "var(--heat-down)";
 const EXS = [
+  { id: "ALL", label: "Cả 3 sàn", idx: "VN-Index" },
   { id: "HOSE", label: "HOSE", idx: "VN-Index" },
   { id: "HNX", label: "HNX", idx: "HNX-Index" },
   { id: "UPCOM", label: "UPCoM", idx: "UPCoM-Index" },
@@ -58,12 +59,35 @@ function Seg<T extends string>({ items, value, onChange, label }: { items: reado
   );
 }
 
-function Kpi({ label, value, note, v }: { label: string; value: string; note: string; v?: number }) {
+// Ô lớn: ròng phiên gần nhất + thanh tỷ lệ mua/bán
+function Hero({ day, scope }: { day: ForeignMarketDay & { live?: boolean }; scope: string }) {
+  const tot = day.buy + day.sell;
+  const bp = tot > 0 ? (day.buy / tot) * 100 : 50;
   return (
-    <div className="p-5">
-      <p className="text-[0.85rem] text-[var(--sm-mut)]">{label}</p>
-      <p className="mt-1 text-[1.6rem] leading-tight font-semibold tabular-nums" style={{ color: v != null ? col(v) : undefined }}>
-        {value}
+    <div className="rounded-[18px] bg-[linear-gradient(135deg,#0f2a22,#13201c)] p-5 text-white shadow-[0_10px_30px_-16px_rgba(15,42,34,0.7)]">
+      <p className="text-[0.85rem] font-medium text-white/75">
+        {day.live ? `Ròng hôm nay (trong phiên) · ${scope}` : `Ròng phiên ${dm(day.date)} · ${scope}`}
+      </p>
+      <p className="mt-1 text-[2.1rem] leading-tight font-semibold tabular-nums" style={{ color: day.net > 0 ? "#4ade80" : day.net < 0 ? "#f87171" : undefined }}>
+        {ty(day.net)}
+      </p>
+      <p className="mt-1 text-[0.85rem] text-white/80 tabular-nums">
+        Mua {ty(day.buy, false)} · Bán {ty(day.sell, false)}
+      </p>
+      <div className="mt-3 flex h-1.5 overflow-hidden rounded-full" role="img" aria-label={`Mua ${vn(bp, 0)}%, bán ${vn(100 - bp, 0)}% tổng giá trị giao dịch của khối ngoại`}>
+        <span style={{ width: `${bp}%`, background: "#4ade80" }} />
+        <span className="flex-1" style={{ background: "#f87171" }} />
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, v, value, note }: { label: string; v: number; value?: string; note: string }) {
+  return (
+    <div className={`${CARD} p-5`}>
+      <p className="text-[0.85rem] font-medium text-[var(--sm-egg2)]">{label}</p>
+      <p className="mt-1 text-[1.6rem] leading-tight font-semibold tabular-nums" style={{ color: col(v) }}>
+        {value ?? ty(v)}
       </p>
       <p className="mt-1 text-[0.82rem] text-[var(--sm-mut)]">{note}</p>
     </div>
@@ -278,7 +302,7 @@ function Room({ rows }: { rows: { s: string; own: number; cap: number }[] }) {
 }
 
 export default function ForeignFlows() {
-  const [ex, setEx] = useState<Ex>("HOSE");
+  const [ex, setEx] = useState<Ex>("ALL");
   const [range, setRange] = useState<Range>("1");
   const f = usePolling(fetchForeignFlows, [], 10 * 60_000);
   const poll = useLivePoll(15_000);
@@ -290,7 +314,17 @@ export default function ForeignFlows() {
   const live = !!st.data?.foreignLive && st.data.asOf && new Date(Date.parse(st.data.asOf) + 7 * 3600_000).toISOString().slice(0, 10) === today && (!data || data.sessionDate < today) && (st.data.foreign.buy > 0 || st.data.foreign.sell > 0);
 
   const days = useMemo(() => {
-    const m: (ForeignMarketDay & { live?: boolean })[] = [...(data?.market[ex] ?? [])];
+    let m: (ForeignMarketDay & { live?: boolean })[];
+    if (ex === "ALL") {
+      // cộng 3 sàn theo ngày (lấy ngày của HOSE làm gốc, điểm chỉ số là VN-Index)
+      const hx = new Map((data?.market.HNX ?? []).map((d) => [d.date, d]));
+      const ux = new Map((data?.market.UPCOM ?? []).map((d) => [d.date, d]));
+      m = (data?.market.HOSE ?? []).map((d) => {
+        const a = hx.get(d.date), b = ux.get(d.date);
+        const buy = d.buy + (a?.buy ?? 0) + (b?.buy ?? 0), sell = d.sell + (a?.sell ?? 0) + (b?.sell ?? 0);
+        return { date: d.date, buy, sell, net: buy - sell, close: d.close };
+      });
+    } else m = [...(data?.market[ex] ?? [])];
     if (live && ex === "HOSE" && st.data) m.push({ date: today, buy: st.data.foreign.buy, sell: st.data.foreign.sell, net: st.data.foreign.net, close: st.data.index?.price ?? null, live: true });
     return m;
   }, [data, ex, live, st.data, today]);
@@ -330,7 +364,12 @@ export default function ForeignFlows() {
       <div className="gutter-x mx-auto max-w-[1920px] space-y-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Seg label="Sàn" items={EXS} value={ex} onChange={setEx} />
-          {data && <p className="text-[0.82rem] text-[var(--sm-mut)]">Lịch sử đến phiên {dmy(data.sessionDate)}{live ? " · đang cập nhật trong phiên (HOSE)" : ""}</p>}
+          {last && (
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--sm-line)] bg-[var(--sm-panel)] px-3 py-1 text-[0.82rem] text-[var(--sm-egg2)]">
+              <span className={`size-2 rounded-full ${last.live ? "animate-pulse bg-[var(--heat-up)]" : "bg-[var(--sm-mut)]"}`} aria-hidden="true" />
+              {last.live ? `Trong phiên ${dmy(last.date)} · HOSE` : `Kết phiên ${dmy(last.date)}`}
+            </span>
+          )}
         </div>
 
         {f.error && !data ? (
@@ -344,21 +383,18 @@ export default function ForeignFlows() {
           <section className={`${CARD} p-8 text-center text-[var(--sm-mut)]`}>Đang tải…</section>
         ) : (
           <>
-            <section className={`${CARD} grid divide-y divide-[var(--sm-line)] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0`}>
-              <Kpi
-                label={last.live ? "Ròng hôm nay (trong phiên)" : `Ròng phiên ${dmy(last.date)}`}
-                value={ty(last.net)}
-                note={`Mua ${ty(last.buy, false)} · Bán ${ty(last.sell, false)}`}
-                v={last.net}
-              />
-              <Kpi label="Lũy kế 20 phiên" value={ty(sum(20))} note={`${sold20}/${last20.length} phiên bán ròng`} v={sum(20)} />
-              <Kpi label={`Lũy kế từ đầu năm ${year}`} value={ty(ytd)} note={`${ytdDays.length} phiên`} v={ytd} />
-              <Kpi
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.35fr)_repeat(4,minmax(0,1fr))]">
+              <Hero day={last} scope={exInfo.id === "ALL" ? "HOSE + HNX + UPCoM" : exInfo.label} />
+              <Stat label="Luỹ kế 5 phiên" v={sum(5)} note={`TB ${ty(sum(5) / Math.min(5, days.length))}/phiên`} />
+              <Stat label="Luỹ kế 20 phiên" v={sum(20)} note={`TB ${ty(sum(20) / Math.min(20, days.length))}/phiên · ${sold20}/${last20.length} phiên bán ròng`} />
+              <Stat
                 label="Chuỗi hiện tại"
-                value={streak ? `${streak} phiên ${last.net > 0 ? "mua" : "bán"} ròng` : "—"}
-                note={streak ? `Liên tiếp, tổng ${ty(streakSum)}` : ""}
+                v={last.net}
+                value={streak ? `${streak} phiên` : "—"}
+                note={streak ? `${last.net > 0 ? "mua" : "bán"} ròng liên tiếp, tổng ${ty(streakSum)}` : ""}
               />
-            </section>
+              <Stat label={`Luỹ kế từ đầu năm ${year}`} v={ytd} note={`TB ${ty(ytd / Math.max(1, ytdDays.length))}/phiên · ${ytdDays.length} phiên`} />
+            </div>
 
             <section className={`${CARD} p-5`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
