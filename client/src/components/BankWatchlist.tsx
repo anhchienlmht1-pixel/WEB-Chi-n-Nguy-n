@@ -16,7 +16,7 @@ function Chips({ r, avg }: { r: ScreenRow; avg: Screen["avg"] }) {
           <span
             key={c.key}
             title={`${c.label}: ${fmt(c.key, r.val[c.key])} · TB ngành ${fmt(c.key, avg[c.key])}`}
-            className="flex items-center justify-between gap-1 rounded-md px-2 py-1 text-[0.75rem] tabular-nums"
+            className="flex items-center justify-between gap-1 rounded-md px-2 py-1 text-[0.82rem] tabular-nums"
             style={{
               background: `color-mix(in srgb, ${ok ? "var(--heat-up)" : "var(--heat-down)"} ${ok ? 16 : 14}%, transparent)`,
               color: ok ? "var(--heat-ink)" : "var(--heat-ink)",
@@ -45,7 +45,7 @@ function Card({ r, avg, sel, onSel }: { r: ScreenRow; avg: Screen["avg"]; sel?: 
         <Link to={`/stock/${r.bank}`} className="font-bold text-[var(--ab-strong)] hover:underline">
           {r.bank}
         </Link>
-        <span className="text-xs text-[var(--ab-muted)]">
+        <span className="text-[0.82rem] text-[var(--ab-muted)]">
           {r.group} · đạt {r.score}/4
         </span>
       </div>
@@ -76,13 +76,13 @@ export default function BankWatchlist({
 
   return (
     <div className="flex flex-col">
-      <h3 className="text-lg font-bold text-[var(--ab-strong)]">Danh sách theo dõi</h3>
+      <h3 className="text-[1.15rem] font-semibold text-[var(--ab-strong)]">Danh sách theo dõi</h3>
       <p className="mt-1 text-[0.85rem] text-[var(--ab-muted)]">
         Ngân hàng đạt <b className="text-[var(--ab-text)]">đủ 4 tiêu chí</b> so với trung bình 16 ngân hàng:
       </p>
       <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         {CRITERIA.map((c) => (
-          <div key={c.key} className="rounded-lg border border-[var(--ab-line)] px-2.5 py-1.5 text-[0.78rem]">
+          <div key={c.key} className="rounded-lg border border-[var(--ab-line)] px-2.5 py-1.5 text-[0.85rem]">
             <span className="text-[var(--ab-muted)]">
               {c.label} {c.better === "cao" ? ">" : "<"} TB
             </span>
@@ -116,7 +116,7 @@ export default function BankWatchlist({
         </>
       )}
 
-      <p className="mt-3 text-xs leading-relaxed text-[var(--ab-muted)]">
+      <p className="mt-3 text-[0.82rem] leading-relaxed text-[var(--ab-muted)]">
         Lọc tự động, P/B theo giá {screen.live ? "đang khớp (cập nhật trong phiên)" : "cuối quý 3/2026"}. Tín dụng, NIM: báo cáo tài chính Q3/2026;
         ROE, giá trị sổ sách: SSI. P/B thấp có thể do rủi ro riêng (nợ xấu, tăng vốn…). Đây không phải khuyến nghị mua bán.
       </p>

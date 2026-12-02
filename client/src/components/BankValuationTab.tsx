@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import { Link } from "react-router-dom";
 import { useBankQuotes } from "../hooks/useBankQuotes";
@@ -46,10 +46,20 @@ interface ScatterProps {
 }
 
 function Scatter({ rows, roeMin, pbAvg, watch, sel, onSel }: ScatterProps) {
+  // đo bề rộng thật để 1 đơn vị SVG = 1px: chữ trên biểu đồ luôn đúng cỡ 11–12px, không phóng to theo màn hình
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(640);
   const pts = rows.filter((r) => r.roe > 0 && r.pb > 0);
-  if (pts.length < 3) return null;
-  const W = 640;
-  const H = 360;
+  const ok = pts.length >= 3;
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(420, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ok]);
+  if (!ok) return null;
+  const H = 440;
   const P = { l: 46, r: 16, t: 14, b: 36 };
   const xMax = Math.max(...pts.map((p) => p.roe)) * 1.08;
   const yMax = Math.max(...pts.map((p) => p.pb)) * 1.12;
@@ -94,8 +104,8 @@ function Scatter({ rows, roeMin, pbAvg, watch, sel, onSel }: ScatterProps) {
   const zx = sx(Math.min(roeMin, xMax));
   const zy = sy(Math.min(pbAvg, yMax));
   return (
-    <div className="relative" onMouseLeave={() => onSel(null)}>
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Biểu đồ P/B theo ROE">
+    <div ref={boxRef} className="relative" onMouseLeave={() => onSel(null)}>
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block max-w-full" role="img" aria-label="Biểu đồ P/B theo ROE">
       {/* Vùng lọc: ROE ≥ ngưỡng và P/B dưới TB ngành */}
       <rect x={zx} y={zy} width={W - P.r - zx} height={H - P.b - zy} style={{ fill: "var(--heat-up)" }} opacity="0.09" />
       <line x1={zx} x2={zx} y1={P.t} y2={H - P.b} strokeDasharray="3 3" style={{ stroke: "var(--heat-up)" }} opacity="0.7" />
@@ -155,7 +165,7 @@ function Scatter({ rows, roeMin, pbAvg, watch, sel, onSel }: ScatterProps) {
         );
       })}
       {labels.map((l) => (
-        <text key={`l${l.bank}`} x={l.x} y={l.y} textAnchor={l.a} fontSize="12" fontWeight="700" style={{ fill: "var(--ab-strong)" }}>
+        <text key={`l${l.bank}`} x={l.x} y={l.y} textAnchor={l.a} fontSize="12" fontWeight="600" style={{ fill: "var(--ab-strong)" }}>
           {l.bank}
         </text>
       ))}
@@ -316,7 +326,7 @@ export default function BankValuationTab({ group }: { group: GroupFilter }) {
 
       <section className="grid gap-7 rounded-[10px] border border-[var(--ab-line)] bg-[var(--ab-card)] p-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-[var(--ab-strong)]">P/B so với ROE</h2>
+          <h2 className="text-[1.15rem] font-semibold text-[var(--ab-strong)]">P/B so với ROE</h2>
           <div className="mt-1 mb-2 flex flex-wrap gap-4 text-[0.8rem] text-[var(--ab-muted)]">
             {Object.entries(GROUP_COLOR).map(([g, c]) => (
               <span key={g} className="flex items-center gap-1.5">
@@ -335,7 +345,7 @@ export default function BankValuationTab({ group }: { group: GroupFilter }) {
             </div>
           </div>
           <details className="mt-3 text-[0.88rem]">
-            <summary className="cursor-pointer font-bold text-[var(--ab-strong)]">Cách đọc biểu đồ</summary>
+            <summary className="cursor-pointer font-semibold text-[var(--ab-strong)]">Cách đọc biểu đồ</summary>
             <ul className="mt-1.5 list-disc pl-5 leading-relaxed">
               <li>Rê chuột hoặc bấm vào chấm để xem số liệu của ngân hàng.</li>
               <li>Ngân hàng sinh lời tốt hơn (ROE cao) thường được thị trường trả P/B cao hơn.</li>
