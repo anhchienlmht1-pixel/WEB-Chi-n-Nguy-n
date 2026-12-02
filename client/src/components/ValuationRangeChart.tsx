@@ -51,6 +51,14 @@ export default function ValuationRangeChart({ rows, title, period, metric = "P/B
 
       <div className="relative mt-4 overflow-x-auto">
         <div className="relative min-w-[640px]" style={{ height: H, paddingLeft: AXW }}>
+          {/* watermark logo Bull Stock, rất mờ, nằm dưới các cột */}
+          <img
+            src="/logo-cn-bull.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 h-[78%] -translate-x-1/2 -translate-y-1/2 opacity-[0.05] select-none"
+            style={{ left: `calc(${AXW}px + (100% - ${AXW}px) / 2)` }}
+          />
           {/* lưới + trục tung */}
           {ticks.map((t) => (
             <div key={t} className="absolute right-0 border-t border-[var(--sm-line2)]" style={{ top: y(t), left: AXW }}>
