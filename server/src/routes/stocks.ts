@@ -12,6 +12,7 @@ import { fetchInvestmentOutlook } from "../providers/googleSheet.js";
 import { fetchNewsForSymbol } from "../news/cafefNews.js";
 import { getCompanyProfileWithFallback } from "../providers/companyProfileFallback.js";
 import { getCompanyDossier } from "../providers/companyDossier.js";
+import { searchListed, listedName } from "../providers/listedStocks.js";
 import { scanBuySignalsWithSession, type TrendScanResult } from "../signals/trendScanner.js";
 import { getMarketBacktest, getMarketOOS, getSectorWaves, getSectorWavesLive, isComplete, type SectorWavesResult } from "../signals/sectorWaves.js";
 import { isSettlingWindow, lastClosedSessionDate } from "../signals/sessionClose.js";
@@ -176,8 +177,10 @@ router.get(
     const { quote, source } =
       quoteFromOverview(symbol, preferSource) ??
       (await cached(`quote:${symbol}:${preferSource ?? ""}`, 3, () => getQuoteWithFallback(symbol, preferSource)));
+    // nguồn giá không có tên công ty (tên = mã): lấy tên từ danh sách mã niêm yết
+    const name = !quote.name || quote.name.toUpperCase() === symbol ? ((await listedName(symbol).catch(() => null)) ?? quote.name) : quote.name;
     edgeCache(res, 10, 30);
-    res.json({ ...quote, source, sector: SECTOR_MAP[symbol] ?? null });
+    res.json({ ...quote, name, source, sector: SECTOR_MAP[symbol] ?? null });
   })
 );
 
@@ -252,7 +255,16 @@ router.get(
       res.json({ results: [] });
       return;
     }
-    const data = await cached(`search:${q.toLowerCase()}`, 3600, () => provider.search(q));
+    // chỉ số / phái sinh từ provider (danh sách nhỏ, cục bộ) + toàn bộ mã niêm yết từ danh sách đầy đủ
+    const data = await cached(`search:${q.toLowerCase()}`, 3600, async () => {
+      const [idx, all] = await Promise.all([provider.search(q).catch(() => []), searchListed(q, 10)]);
+      const seen = new Set<string>();
+      const isIdx = (r: { exchange: string }) => r.exchange === "Chỉ số" || r.exchange === "Phái sinh";
+      const exact = all.filter((r) => r.symbol === q.trim().toUpperCase());
+      return [...exact, ...idx.filter(isIdx), ...all, ...idx]
+        .filter((r) => !seen.has(r.symbol) && (seen.add(r.symbol), true))
+        .slice(0, 10);
+    });
     edgeCache(res, 3600, 86400);
     res.json({ results: data });
   })
