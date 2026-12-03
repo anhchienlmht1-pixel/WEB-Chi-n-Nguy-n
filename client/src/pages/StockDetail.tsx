@@ -17,9 +17,9 @@ import RealEstateDetailSection from "../components/RealEstateDetailSection";
 import { RE_SYMBOLS } from "../data/realestate";
 import StockSummary, { type StockTab } from "../components/StockSummary";
 import NewsFeed from "../components/NewsFeed";
-import CompanyProfileCard from "../components/CompanyProfileCard";
 import StockFlows from "../components/StockFlows";
 import StockForeignPanel from "../components/StockForeignPanel";
+import CompanyDossierView from "../components/CompanyDossierView";
 
 // Trang từng mã: đầu trang (giá + chỉ số chính) và các tab
 //   Tổng quan (biểu đồ, sổ lệnh) · Dòng tiền · Tài chính · Mùa vụ giá · Tin tức · Hồ sơ doanh nghiệp.
@@ -85,7 +85,7 @@ export default function StockDetail() {
           )}
           {tab === "mua-vu" && <SeasonalityHeatmap symbol={quote.symbol} />}
           {tab === "tin-tuc" && <NewsFeed symbol={quote.symbol} />}
-          {tab === "ho-so" && <CompanyProfileCard symbol={quote.symbol} fallbackName={quote.name} />}
+          {tab === "ho-so" && <CompanyDossierView quote={quote} />}
         </StockSummary>
       ) : (
         <div aria-hidden className="mb-8 h-[30rem] animate-pulse rounded-2xl border border-[var(--sm-line)] bg-[var(--sm-panel)] lg:h-64" />

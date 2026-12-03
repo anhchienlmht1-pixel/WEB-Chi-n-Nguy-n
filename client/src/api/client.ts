@@ -437,3 +437,84 @@ export async function fetchForeignFlows(): Promise<ForeignFlows> {
   const { data } = await api.get("/foreign", { timeout: 20_000 });
   return data;
 }
+
+/** Hồ sơ doanh nghiệp đầy đủ (server/src/providers/companyDossier.ts). Tiền tính bằng đồng, tỷ lệ theo %. */
+export interface DossierLeader {
+  name: string;
+  position: string;
+  group: "board" | "exec" | "supervisory" | "other";
+  shares: number | null;
+  pct: number | null;
+}
+export interface DossierHolder {
+  name: string;
+  type: "org" | "person";
+  position: string | null;
+  shares: number | null;
+  pct: number | null;
+  date: string | null;
+}
+export interface DossierInsider {
+  date: string | null;
+  name: string;
+  role: string | null;
+  related: string | null;
+  action: "buy" | "sell" | "other";
+  registered: number | null;
+  done: number | null;
+  after: number | null;
+  afterPct: number | null;
+  status: string | null;
+}
+export interface DossierDividend {
+  type: "cash" | "stock" | "issue";
+  exDate: string | null;
+  recordDate: string | null;
+  payDate: string | null;
+  year: number | null;
+  value: number | null;
+  price: number | null;
+  note: string;
+}
+export interface CompanyDossier {
+  symbol: string;
+  name: string | null;
+  shortName: string | null;
+  enName: string | null;
+  sector: string | null;
+  companyType: string | null;
+  taxCode: string | null;
+  founded: string | null;
+  charterCapital: number | null;
+  outstandingShares: number | null;
+  listedShares: number | null;
+  employees: number | null;
+  parValue: number | null;
+  exchange: string | null;
+  listingDate: string | null;
+  listingPrice: number | null;
+  address: string | null;
+  phone: string | null;
+  fax: string | null;
+  email: string | null;
+  website: string | null;
+  business: string | null;
+  history: string | null;
+  disclosure: { name: string; position: string | null } | null;
+  leaders: DossierLeader[];
+  subsidiaries: { name: string; capital: number | null; pct: number | null }[];
+  ownershipGroups: { name: string; pct: number | null; shares: number | null; date: string | null }[];
+  labor: { name: string; count: number | null; pct: number | null }[];
+  foreignPct: number | null;
+  foreignMaxPct: number | null;
+  statePct: number | null;
+  freeFloatPct: number | null;
+  holders: DossierHolder[];
+  insiders: DossierInsider[];
+  dividends: DossierDividend[];
+  sources: string[];
+}
+export async function fetchCompanyDossier(symbol: string): Promise<CompanyDossier> {
+  const { data } = await api.get(`/company-dossier/${encodeURIComponent(symbol)}`, { timeout: 30_000 });
+  return data;
+}

@@ -11,6 +11,7 @@ import { getVpsOrderBook, getVpsTape } from "../providers/vpsProvider.js";
 import { fetchInvestmentOutlook } from "../providers/googleSheet.js";
 import { fetchNewsForSymbol } from "../news/cafefNews.js";
 import { getCompanyProfileWithFallback } from "../providers/companyProfileFallback.js";
+import { getCompanyDossier } from "../providers/companyDossier.js";
 import { scanBuySignalsWithSession, type TrendScanResult } from "../signals/trendScanner.js";
 import { getMarketBacktest, getMarketOOS, getSectorWaves, getSectorWavesLive, isComplete, type SectorWavesResult } from "../signals/sectorWaves.js";
 import { isSettlingWindow, lastClosedSessionDate } from "../signals/sessionClose.js";
@@ -406,6 +407,21 @@ router.get(
       },
       { staleOnError: true }
     );
+    edgeCache(res, 6 * 3600, 86400);
+    res.json(data);
+  })
+);
+
+router.get(
+  "/company-dossier/:symbol",
+  asyncHandler(async (req, res) => {
+    // Hồ sơ đầy đủ (hồ sơ, cổ đông, cổ tức) — ít thay đổi trong ngày nên giữ 6 giờ.
+    const symbol = String(req.params.symbol).toUpperCase();
+    if (!/^[A-Z0-9]{3,10}$/.test(symbol)) {
+      res.status(400).json({ error: "Mã không hợp lệ" });
+      return;
+    }
+    const data = await cached(`company-dossier:${symbol}`, 6 * 60 * 60, () => getCompanyDossier(symbol), { staleOnError: true });
     edgeCache(res, 6 * 3600, 86400);
     res.json(data);
   })
