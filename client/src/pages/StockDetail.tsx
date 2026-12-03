@@ -19,6 +19,7 @@ import StockSummary, { type StockTab } from "../components/StockSummary";
 import NewsFeed from "../components/NewsFeed";
 import StockFlows from "../components/StockFlows";
 import StockForeignPanel from "../components/StockForeignPanel";
+import StockVsIndex from "../components/StockVsIndex";
 import CompanyDossierView from "../components/CompanyDossierView";
 
 // Trang từng mã: đầu trang (giá + chỉ số chính) và các tab
@@ -79,6 +80,7 @@ export default function StockDetail() {
           )}
           {tab === "dong-tien" && (
             <>
+              <StockVsIndex symbol={quote.symbol} />
               <StockForeignPanel quote={quote} />
               <StockFlows symbol={quote.symbol} sharesOutstanding={quote.marketCap && quote.price ? quote.marketCap / quote.price : null} />
             </>
