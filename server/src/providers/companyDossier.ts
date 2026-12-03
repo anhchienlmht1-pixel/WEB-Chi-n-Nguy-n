@@ -270,7 +270,8 @@ export async function getCompanyDossier(symbol: string): Promise<CompanyDossier>
     charterCapital: num(k?.KLCPNY) ?? (num(k?.CC) != null ? num(k?.CC)! * 1e9 : null),
     outstandingShares: num(k?.KLCPLH) ?? num(det?.issueShare),
     listedShares: num(det?.issueShare),
-    employees: num(k?.HM),
+    // KBS ghi HM đôi khi chỉ là một nhóm trình độ; tổng cơ cấu lao động đáng tin hơn khi lớn hơn
+    employees: Math.max(num(k?.HM) ?? 0, (Array.isArray(k?.LaborStructure) ? k.LaborStructure : []).reduce((a: number, x: any) => a + (num(x.Value) ?? 0), 0)) || null,
     parValue: num(k?.FV),
     exchange: str(k?.EX),
     listingDate: isoDay(det?.listingDate) ?? isoDay(k?.LD),
