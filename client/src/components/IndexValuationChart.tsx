@@ -14,7 +14,6 @@ const UP = "#22c55e";
 const DOWN = "#ef4444";
 const C_PE = "#10b981";
 const C_PB = "#ea7a2e";
-const C_IDX = "#0f766e";
 
 const RANGES = [
   { id: "1", label: "1N", years: 1 },
@@ -37,7 +36,7 @@ function stats(vals: number[]) {
   const sd = Math.sqrt(vals.reduce((a, v) => a + (v - mean) ** 2, 0) / vals.length);
   const cur = vals[vals.length - 1];
   const pct = (vals.filter((v) => v <= cur).length / vals.length) * 100;
-  return { mean, sd, cur, pct };
+  return { mean, sd, cur, pct, min: Math.min(...vals), max: Math.max(...vals) };
 }
 
 function Seg({ value, onChange }: { value: R; onChange: (v: R) => void }) {
@@ -58,21 +57,37 @@ function Seg({ value, onChange }: { value: R; onChange: (v: R) => void }) {
   );
 }
 
-function Kpi({ label, color, s, d }: { label: string; color: string; s: ReturnType<typeof stats>; d: number }) {
+// Ô P/E hoặc P/B: giá trị hiện tại, trung bình kỳ và thanh vị trí trong kỳ (thấp nhất → cao nhất)
+function Gauge({ label, color, s, d }: { label: string; color: string; s: ReturnType<typeof stats>; d: number }) {
   if (!s) return null;
   const z = s.sd > 0 ? (s.cur - s.mean) / s.sd : 0;
+  const pos = s.max > s.min ? ((s.cur - s.min) / (s.max - s.min)) * 100 : 50;
+  const mpos = s.max > s.min ? ((s.mean - s.min) / (s.max - s.min)) * 100 : 50;
   return (
-    <div className="min-w-[10rem]">
-      <p className="flex items-center gap-1.5 text-[0.8rem] text-[var(--sm-egg2)]">
-        <i className="w-3 border-t-2" style={{ borderColor: color }} />
-        {label} hiện tại
+    <div className="rounded-xl border border-[var(--sm-line)] p-4">
+      <p className="flex items-center justify-between text-[0.8rem] text-[var(--sm-egg2)]">
+        <span className="flex items-center gap-1.5">
+          <i className="size-2.5 rounded-full" style={{ background: color }} />
+          {label} toàn chỉ số
+        </span>
+        <span className="text-[var(--sm-mut)] tabular-nums">TB kỳ {vn(s.mean, d)}</span>
       </p>
-      <p className="text-[1.35rem] leading-tight font-semibold text-[var(--sm-egg)] tabular-nums">{vn(s.cur, d)}</p>
-      <p className="text-[0.78rem] text-[var(--sm-mut)] tabular-nums">
-        TB kỳ {vn(s.mean, d)} · {z >= 0 ? "+" : "−"}
-        {vn(Math.abs(z), 1)} độ lệch chuẩn
+      <p className="mt-0.5 flex items-baseline gap-2">
+        <span className="text-[1.5rem] leading-tight font-semibold text-[var(--sm-egg)] tabular-nums">{vn(s.cur, d)}</span>
+        <span className="text-[0.85rem] text-[var(--sm-egg2)] tabular-nums">
+          {z >= 0 ? "+" : "−"}
+          {vn(Math.abs(z), 1)}σ so với TB
+        </span>
       </p>
-      <p className="text-[0.78rem] text-[var(--sm-mut)] tabular-nums">Cao hơn {vn(s.pct, 0)}% số phiên trong kỳ</p>
+      <div className="relative mt-3 h-1.5 rounded-full" style={{ background: `color-mix(in srgb, ${color} 18%, transparent)` }}>
+        <span className="absolute top-1/2 h-3 w-px -translate-y-1/2 bg-[var(--sm-mut)]" style={{ left: `${mpos}%` }} title="Trung bình kỳ" />
+        <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--sm-panel)]" style={{ left: `${pos}%`, background: color }} />
+      </div>
+      <p className="mt-1.5 flex justify-between text-[0.74rem] text-[var(--sm-mut)] tabular-nums">
+        <span>thấp nhất {vn(s.min, d)}</span>
+        <span>cao hơn {vn(s.pct, 0)}% số phiên</span>
+        <span>cao nhất {vn(s.max, d)}</span>
+      </p>
     </div>
   );
 }
@@ -91,7 +106,6 @@ export default function IndexValuationChart() {
   const [range, setRange] = useState<R>("3");
   const { theme } = useTheme();
   const box = useRef<HTMLDivElement>(null);
-  const legend = useRef<HTMLDivElement>(null);
   const val = usePolling(fetchValuation, [], 6 * 3600_000);
   const years = RANGES.find((r) => r.id === range)!.years;
   const idx = usePolling(() => fetchHistory("VNINDEX", years > 5 ? "MAX" : "5Y"), [years > 5], 3600_000);
@@ -113,6 +127,8 @@ export default function IndexValuationChart() {
   const pb = stats(rows.map((r) => r.pb).filter((v): v is number => v != null));
   const lastIdx = [...rows].reverse().find((r) => r.c != null);
   const lastVal = [...rows].reverse().find((r) => r.pe != null);
+  const firstIdx = rows.find((r) => r.c != null);
+  const chgPct = firstIdx?.c && lastIdx?.c ? (lastIdx.c / firstIdx.c - 1) * 100 : null;
 
   useEffect(() => {
     if (!box.current || rows.length === 0) return;
@@ -126,7 +142,7 @@ export default function IndexValuationChart() {
       crosshair: { mode: CrosshairMode.Magnet },
       localization: { locale: "vi-VN", priceFormatter: (p: number) => vn(p, Math.abs(p) < 100 ? 2 : 0) },
       width: box.current.clientWidth,
-      height: 460,
+      height: 520,
     });
 
     const candles = chart.addSeries(
@@ -136,11 +152,9 @@ export default function IndexValuationChart() {
     );
     candles.setData(rows.filter((r) => r.c != null).map((r) => ({ time: ts(r.d), open: r.o!, high: r.h!, low: r.l!, close: r.c! })));
 
-    const band = (s: ReturnType<typeof stats>, series: ReturnType<IChartApi["addSeries"]>, color: string, d: number) => {
+    const band = (s: ReturnType<typeof stats>, series: ReturnType<IChartApi["addSeries"]>, _color: string, d: number) => {
       if (!s) return;
-      series.createPriceLine({ price: s.mean, color, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "TB" });
-      series.createPriceLine({ price: s.mean + s.sd, color, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "+1σ" });
-      series.createPriceLine({ price: s.mean - s.sd, color, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "−1σ" });
+      series.createPriceLine({ price: s.mean, color: dark ? "#8fa89c" : "#94a3b8", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "TB kỳ" });
       void d;
     };
     const peS = chart.addSeries(LineSeries, { color: C_PE, lineWidth: 2, priceLineVisible: false, priceFormat: { type: "price", precision: 1, minMove: 0.1 } }, 1);
@@ -151,25 +165,35 @@ export default function IndexValuationChart() {
     band(pb, pbS, C_PB, 2);
 
     const panes = chart.panes();
-    panes[0]?.setStretchFactor(0.5);
-    panes[1]?.setStretchFactor(0.25);
-    panes[2]?.setStretchFactor(0.25);
+    panes[0]?.setStretchFactor(0.56);
+    panes[1]?.setStretchFactor(0.22);
+    panes[2]?.setStretchFactor(0.22);
     chart.timeScale().fitContent();
+
+    // nhãn từng khung (tên + giá trị tại đường dóng) gắn thẳng vào khung của biểu đồ
+    const tags: HTMLSpanElement[] = [];
+    requestAnimationFrame(() => {
+      chart.panes().forEach((pane, i) => {
+        const el = pane.getHTMLElement();
+        if (!el) return;
+        if (getComputedStyle(el).position === "static") el.style.position = "relative";
+        const tag = document.createElement("span");
+        tag.style.cssText = `position:absolute;left:8px;top:6px;z-index:3;pointer-events:none;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:${dark ? "rgba(17,24,22,.85)" : "rgba(255,255,255,.9)"};box-shadow:0 0 0 1px ${dark ? "#24332d" : "#e2e8f0"};color:${dark ? "#d7e2dc" : "#334155"}`;
+        el.appendChild(tag);
+        tags[i] = tag;
+      });
+      setLegend(rows[rows.length - 1]);
+    });
 
     // chú thích theo đường dóng: ngày, OHLC, P/E, P/B
     const byTime = new Map(rows.map((r) => [ts(r.d), r] as const));
     const setLegend = (r: Row | undefined) => {
-      if (!legend.current || !r) return;
-      const chg = r.c != null && r.o != null ? r.c - r.o : 0;
-      legend.current.innerHTML =
-        `<b>${dmy(r.d)}</b>` +
-        (r.c != null
-          ? ` · VN-Index <span style="color:${chg >= 0 ? UP : DOWN}">M ${vn(r.o!, 2)} · C ${vn(r.h!, 2)} · T ${vn(r.l!, 2)} · Đ ${vn(r.c, 2)}</span>`
-          : "") +
-        (r.pe != null ? ` · <span style="color:${C_PE}">P/E ${vn(r.pe, 2)}</span>` : "") +
-        (r.pb != null ? ` · <span style="color:${C_PB}">P/B ${vn(r.pb, 2)}</span>` : "");
+      if (!r) return;
+      const up = r.c != null && r.o != null && r.c >= r.o;
+      if (tags[0]) tags[0].innerHTML = `VN-Index <span style="color:${r.c != null ? (up ? UP : DOWN) : "inherit"}">${r.c != null ? vn(r.c, 2) : "—"}</span> <span style="font-weight:400;opacity:.7">${dmy(r.d)}${r.c != null ? ` · M ${vn(r.o!, 2)} · C ${vn(r.h!, 2)} · T ${vn(r.l!, 2)}` : ""}</span>`;
+      if (tags[1]) tags[1].innerHTML = `P/E <span style="color:${C_PE}">${r.pe != null ? vn(r.pe, 2) : "—"}</span>`;
+      if (tags[2]) tags[2].innerHTML = `P/B <span style="color:${C_PB}">${r.pb != null ? vn(r.pb, 2) : "—"}</span>`;
     };
-    setLegend(rows[rows.length - 1]);
     chart.subscribeCrosshairMove((p) => setLegend(p.time ? byTime.get(p.time as UTCTimestamp) : rows[rows.length - 1]));
 
     const ro = new ResizeObserver(() => box.current && chart.applyOptions({ width: box.current.clientWidth }));
@@ -188,46 +212,39 @@ export default function IndexValuationChart() {
         <div>
           <h2 className="text-[1.2rem] text-[var(--sm-egg)]">Định giá VN-Index</h2>
           <p className="mt-0.5 text-[0.8rem] text-[var(--sm-mut)]">
-            Nến ngày VN-Index, P/E và P/B toàn chỉ số{lastVal ? ` đến ${dmy(lastVal.d)}` : ""}. Nét đứt là trung bình của kỳ, chấm là ±1 độ lệch chuẩn.
+            Nến ngày VN-Index cùng P/E, P/B toàn chỉ số{lastVal ? ` đến ${dmy(lastVal.d)}` : ""}. Nét đứt là mức trung bình của kỳ đang xem.
           </p>
         </div>
         <Seg value={range} onChange={setRange} />
       </div>
 
       {val.error && !val.data ? (
-        <p className="grid h-[460px] place-items-center text-[0.9rem] text-[var(--sm-mut)]">Chưa tải được số liệu định giá</p>
+        <p className="grid h-[620px] place-items-center text-[0.9rem] text-[var(--sm-mut)]">Chưa tải được số liệu định giá</p>
       ) : loading ? (
-        <div className="mt-4 h-[460px] animate-pulse rounded-xl bg-[var(--ab-skel)]" />
+        <div className="mt-4 h-[620px] animate-pulse rounded-xl bg-[var(--ab-skel)]" />
       ) : (
-        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <div className="min-w-0">
-            <div ref={legend} className="mb-2 min-h-[1.25rem] text-[0.8rem] text-[var(--sm-egg2)] tabular-nums" />
-            <div className="relative">
-              <div ref={box} className="w-full" />
-              <span className="pointer-events-none absolute top-1 left-1 text-[0.75rem] font-semibold text-[var(--sm-mut)]">VN-Index</span>
-              <span className="pointer-events-none absolute left-1 text-[0.75rem] font-semibold" style={{ top: 220, color: C_PE }}>
-                P/E
-              </span>
-              <span className="pointer-events-none absolute left-1 text-[0.75rem] font-semibold" style={{ top: 328, color: C_PB }}>
-                P/B
-              </span>
+        <>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            <div className="rounded-xl border border-[var(--sm-line)] p-4">
+              <p className="text-[0.8rem] text-[var(--sm-egg2)]">VN-Index</p>
+              <p className="mt-0.5 flex items-baseline gap-2">
+                <span className="text-[1.5rem] leading-tight font-semibold text-[var(--sm-egg)] tabular-nums">{lastIdx?.c != null ? vn(lastIdx.c, 2) : "—"}</span>
+                {chgPct != null && (
+                  <span className="text-[0.9rem] font-semibold tabular-nums" style={{ color: chgPct >= 0 ? UP : DOWN }}>
+                    {chgPct >= 0 ? "+" : "−"}
+                    {vn(Math.abs(chgPct), 1)}%
+                  </span>
+                )}
+              </p>
+              <p className="mt-1 text-[0.78rem] text-[var(--sm-mut)]">
+                {RANGES.find((r) => r.id === range)!.label.replace("N", " năm")} qua{lastIdx ? ` · đến ${dmy(lastIdx.d)}` : ""}
+              </p>
             </div>
+            <Gauge label="P/E" color={C_PE} s={pe} d={1} />
+            <Gauge label="P/B" color={C_PB} s={pb} d={2} />
           </div>
-          <div className="flex flex-row flex-wrap gap-6 lg:flex-col lg:border-l lg:border-[var(--sm-line)] lg:pl-6">
-            {lastIdx?.c != null && (
-              <div className="min-w-[10rem]">
-                <p className="flex items-center gap-1.5 text-[0.8rem] text-[var(--sm-egg2)]">
-                  <i className="w-3 border-t-2" style={{ borderColor: C_IDX }} />
-                  VN-Index
-                </p>
-                <p className="text-[1.35rem] leading-tight font-semibold text-[var(--sm-egg)] tabular-nums">{vn(lastIdx.c, 2)}</p>
-                <p className="text-[0.78rem] text-[var(--sm-mut)] tabular-nums">ngày {dmy(lastIdx.d)}</p>
-              </div>
-            )}
-            <Kpi label="P/E" color={C_PE} s={pe} d={1} />
-            <Kpi label="P/B" color={C_PB} s={pb} d={2} />
-          </div>
-        </div>
+          <div ref={box} className="mt-4 w-full" />
+        </>
       )}
       <p className="mt-3 text-[0.75rem] text-[var(--sm-mut)]">Nguồn: Vietcap (P/E, P/B toàn chỉ số), KBS (nến VN-Index). Chỉ mô tả số liệu lịch sử, không phải khuyến nghị mua bán.</p>
     </section>
