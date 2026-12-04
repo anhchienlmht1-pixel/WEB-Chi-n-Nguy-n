@@ -13,6 +13,7 @@ import { fetchNewsForSymbol } from "../news/cafefNews.js";
 import { getCompanyProfileWithFallback } from "../providers/companyProfileFallback.js";
 import { getCompanyDossier } from "../providers/companyDossier.js";
 import { searchListed, listedName } from "../providers/listedStocks.js";
+import { getIndexValuation } from "../providers/indexValuation.js";
 import { scanBuySignalsWithSession, type TrendScanResult } from "../signals/trendScanner.js";
 import { getMarketBacktest, getMarketOOS, getSectorWaves, getSectorWavesLive, isComplete, type SectorWavesResult } from "../signals/sectorWaves.js";
 import { isSettlingWindow, lastClosedSessionDate } from "../signals/sessionClose.js";
@@ -267,6 +268,21 @@ router.get(
     });
     edgeCache(res, 3600, 86400);
     res.json({ results: data });
+  })
+);
+
+router.get(
+  "/index-valuation",
+  asyncHandler(async (req, res) => {
+    // P/E, P/B của chỉ số theo ngày từ 2009 (Vietcap). Số liệu chốt cuối ngày nên giữ 6 giờ.
+    const group = String(req.query.group || "VNINDEX").toUpperCase();
+    if (!["VNINDEX", "VN30", "HNXINDEX", "HNX30", "UPCOMINDEX"].includes(group)) {
+      res.status(400).json({ error: "Chỉ số không hỗ trợ" });
+      return;
+    }
+    const data = await cached(`index-valuation:${group}`, 6 * 3600, () => getIndexValuation(group), { staleOnError: true });
+    edgeCache(res, 3 * 3600, 86400);
+    res.json({ group, points: data });
   })
 );
 
