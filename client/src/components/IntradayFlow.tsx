@@ -16,7 +16,8 @@ const DN = "var(--heat-down)";
 
 const vn = (n: number, d = 0) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 
-// trục thời gian bỏ giờ nghỉ trưa: 09:00 → 0, 11:30 → 150, 13:00 → 150, 15:00 → 270
+// trục thời gian bỏ giờ nghỉ trưa: 09:00 → 0, 11:30 → 150, 13:00 → 150, 14:45 (hết ATC) → 255.
+// Sau 14:45 chỉ còn giao dịch thỏa thuận nên không vẽ.
 const toX = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
   const t = h * 60 + m;
@@ -27,8 +28,9 @@ const fromX = (x: number) => {
   const t = x <= 150 ? 9 * 60 + x : 13 * 60 + (x - 150);
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 };
-const TICKS = [0, 60, 120, 150, 210, 270];
-const tickFmt = (x: number) => (x === 150 ? "11:30 | 13:00" : fromX(x));
+const XMAX = 255;
+const TICKS = [0, 60, 120, 150, 210, XMAX];
+const tickFmt = (x: number) => (x === 150 ? "11:30 | 13:00" : x === XMAX ? "14:45 (ATC)" : fromX(x));
 const dmy = (d: string) => d.split("-").reverse().join("/");
 
 interface Bar {
@@ -56,7 +58,7 @@ async function fetchIndexSessions() {
     const bars = await dayBars(d);
     if (bars.length > 0) found.push({ date: bars[0].t.slice(0, 10), bars });
   }
-  const pick = (x?: { bars: Bar[] }) => (x ? x.bars.map((b) => ({ x: toX(b.t.slice(11, 16)), c: b.c, v: b.v })) : []);
+  const pick = (x?: { bars: Bar[] }) => (x ? x.bars.map((b) => ({ x: toX(b.t.slice(11, 16)), c: b.c, v: b.v })).filter((b) => b.x <= XMAX) : []);
   return { today: found[0]?.date, prev: found[1]?.date, cur: pick(found[0]), old: pick(found[1]) };
 }
 
@@ -201,7 +203,7 @@ function VolumeVsPrev() {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={rows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
-              <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} tickFormatter={tickFmt} {...AXIS} />
+              <XAxis dataKey="x" type="number" domain={[0, XMAX]} ticks={TICKS} tickFormatter={tickFmt} {...AXIS} />
               <YAxis width={YW} tickFormatter={(v) => vn(v)} {...AXIS} />
               <Tooltip
                 labelFormatter={(x) => fromX(Number(x))}
@@ -277,7 +279,7 @@ function ActiveFlow() {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={line} margin={{ top: 10, right: 4, bottom: 10, left: 0 }} syncId="vn30flow" syncMethod="value">
                 <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
-                <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} hide />
+                <XAxis dataKey="x" type="number" domain={[0, XMAX]} ticks={TICKS} hide />
                 <YAxis width={YW} domain={[iLo, iHi]} ticks={iTicks} interval={0} tickFormatter={(v) => vn(v)} {...AXIS} />
                 <Tooltip labelFormatter={(x) => fromX(Number(x))} formatter={(v) => [vn(Number(v), 2), "VN-Index"]} />
                 <Line type="monotone" dataKey="c" stroke="var(--chart-2)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
@@ -288,7 +290,7 @@ function ActiveFlow() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={bars} margin={{ top: 14, right: 4, bottom: 0, left: 0 }} syncId="vn30flow" syncMethod="value" stackOffset="sign" barCategoryGap={1}>
                 <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
-                <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} tickFormatter={tickFmt} {...AXIS} />
+                <XAxis dataKey="x" type="number" domain={[0, XMAX]} ticks={TICKS} tickFormatter={tickFmt} {...AXIS} />
                 <YAxis width={YW} domain={[-bBot, bTop]} ticks={bTicks} interval={0} allowDataOverflow tickFormatter={(v) => vn(Math.abs(v))} {...AXIS} />
                 <ReferenceLine y={0} stroke="var(--sm-mut)" strokeOpacity={0.5} />
                 <Tooltip
