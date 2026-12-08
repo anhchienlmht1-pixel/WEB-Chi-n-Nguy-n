@@ -123,6 +123,8 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shown = useMemo(() => (off.size ? build(off) : rows), [rows, off]);
   const vis = series.filter((x) => !off.has(x.key));
+  // nhãn trục quý: cách đều 2 quý, tính lùi từ quý mới nhất (Q3/26, Q1/26, Q3/25, …) để không quý nào bị nhảy cóc
+  const xTicks = rows.filter((_, i) => (rows.length - 1 - i) % 2 === 0).map((r) => r.q as string);
 
   const lastOf = (k: string): [number | null, string | null] => {
     for (let i = rows.length - 1; i >= 0; i--) if (typeof rows[i][k] === "number") return [rows[i][k] as number, i === rows.length - 1 ? null : (rows[i].q as string)];
@@ -167,9 +169,9 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
           </div>
           <div className="mt-2 min-h-52 flex-1">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={shown} margin={{ top: 6, right: 0, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
+              <ComposedChart data={shown} margin={{ top: 6, right: rightAxis ? 0 : 16, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
                 <CartesianGrid vertical={false} stroke={GRID} />
-                <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" minTickGap={18} />
+                <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={{ stroke: GRID }} ticks={xTicks} interval={0} />
                 <YAxis yAxisId="a" tick={tick} tickLine={false} axisLine={false} width={44} tickFormatter={axisFmt(leftUnit)} domain={leftUnit === "pct" && (spec.barMode === "percent" || spec.areaMode === "percent") ? [0, 1] : spec.clip ? [(m: number) => Math.max(m, spec.clip![0]), (m: number) => Math.min(m, spec.clip![1])] : hasBars || hasArea ? [(m: number) => Math.min(0, m), (m: number) => Math.max(0, m)] : ["auto", "auto"]} allowDataOverflow={!!spec.clip} />
                 {rightAxis && <YAxis yAxisId="p" orientation="right" tick={tick} tickLine={false} axisLine={false} width={42} tickFormatter={axisFmt(spec.lineUnit ?? "pct")} />}
                 <ReferenceLine yAxisId="a" y={0} stroke={AXIS} strokeOpacity={0.45} />
