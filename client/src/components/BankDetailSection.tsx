@@ -165,7 +165,7 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
               );
             })}
           </div>
-          <div className="mt-2 h-52">
+          <div className="mt-2 min-h-52 flex-1">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={shown} margin={{ top: 6, right: 0, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
                 <CartesianGrid vertical={false} stroke={GRID} />
@@ -379,7 +379,9 @@ function buildGroups(d: Doc): { title: string; guide?: string; charts: Spec[] }[
   };
   const otherSector: Getter = (i) => {
     const xs = ["Cho vay Thương mại (%)", "Cho vay Sản xuất (%)", "Cho vay Xây dựng (%)", "Cho vay Dịch vụ cộng đồng và cá nhân (%)", "Cho vay Bất động sản và tư vấn (%)"].map((n) => C(n)(i));
-    return xs.every((x) => x == null) ? null : 1 - xs.reduce<number>((a, x) => a + (x ?? 0), 0);
+    const tot = xs.reduce<number>((a, x) => a + (x ?? 0), 0);
+    // quý file gốc không có số theo ngành (để 0) thì bỏ trống, không tính thành 100% "ngành khác"
+    return tot <= 0 ? null : 1 - tot;
   };
 
   return [
