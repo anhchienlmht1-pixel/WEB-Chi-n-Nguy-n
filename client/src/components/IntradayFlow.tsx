@@ -250,8 +250,9 @@ function ActiveFlow() {
       kpis={
         d ? (
           <>
-            <Kpi label="Mua · Bán" value={`${vn(d.bu)} · ${vn(d.sd)}`} sub="tỷ đồng" />
-            <Kpi label="Ròng chủ động" value={tyTxt(net)} color={net >= 0 ? UP : DN} />
+            <Kpi label="Mua chủ động" value={`${vn(d.bu)} tỷ`} color={UP} />
+            <Kpi label="Bán chủ động" value={`${vn(d.sd)} tỷ`} color={DN} />
+            <Kpi label="Ròng" value={tyTxt(net)} color={net >= 0 ? UP : DN} />
           </>
         ) : null
       }
