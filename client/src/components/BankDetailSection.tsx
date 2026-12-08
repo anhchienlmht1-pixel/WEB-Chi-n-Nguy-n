@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import ChartDownload from "./ChartDownload";
+import { fetchFinancials } from "../api/client";
 import {
   Bar,
   CartesianGrid,
@@ -91,6 +92,27 @@ const pctAxis = (v: number) => `${vn(v * 100, 0)}%`;
 export default function BankDetailSection({ symbol }: { symbol: string }) {
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState(false);
+  // KQKD theo quý (thu nhập lãi thuần, chi phí lãi, LNST) để tính tăng trưởng cùng kỳ
+  const [kq, setKq] = useState<Map<string, { nii: number | null; ie: number | null; pat: number | null }> | null>(null);
+  useEffect(() => {
+    let off = false;
+    setKq(null);
+    fetchFinancials(symbol, "KQKD", "quarter")
+      .then((r) => {
+        if (off) return;
+        const find = (re: RegExp) => r.items.find((it) => re.test(it.name))?.values ?? [];
+        const nii = find(/^Thu nhập lãi thuần/i);
+        const ie = find(/^Chi phí lãi và các chi phí tương tự/i);
+        const pat = find(/^Lợi nhuận sau thuế/i);
+        const m = new Map<string, { nii: number | null; ie: number | null; pat: number | null }>();
+        r.periods.forEach((p, i) => m.set(p, { nii: nii[i] ?? null, ie: ie[i] != null ? Math.abs(ie[i] as number) : null, pat: pat[i] ?? null }));
+        setKq(m);
+      })
+      .catch(() => !off && setKq(new Map()));
+    return () => {
+      off = true;
+    };
+  }, [symbol]);
   useEffect(() => {
     let off = false;
     setD(null);
@@ -125,6 +147,29 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
     const non = at(s.nonii, i);
     r.niiShare = nii != null && non != null && nii + non !== 0 ? nii / (nii + non) : null;
     r.nonShare = nii != null && non != null && nii + non !== 0 ? non / (nii + non) : null;
+    // cho vay theo thời hạn: tỷ trọng × dư nợ → giá trị; tăng trưởng cùng kỳ (YoY) và từ đầu năm (YTD)
+    const [qn, yy] = q.split(" ");
+    const iPrevYear = d.quarters.indexOf(`${qn} ${Number(yy) - 1}`);
+    const iLastQ4 = d.quarters.indexOf(`Q4 ${Number(yy) - 1}`);
+    const termAmt = (k: string, j: number) => {
+      const sh = at(s[k], j);
+      const ln = at(s.loans, j);
+      return sh != null && ln != null && sh > 0 ? sh * ln : null;
+    };
+    for (const k of ["loanShort", "loanMid", "loanLong"]) {
+      const now = termAmt(k, i);
+      const py = iPrevYear >= 0 ? termAmt(k, iPrevYear) : null;
+      const q4 = iLastQ4 >= 0 ? termAmt(k, iLastQ4) : null;
+      r[`${k}Yoy`] = now != null && py ? now / py - 1 : null;
+      r[`${k}Ytd`] = now != null && q4 ? now / q4 - 1 : null;
+    }
+    // KQKD: tăng trưởng cùng kỳ thu nhập lãi thuần, chi phí lãi, LNST
+    const cur = kq?.get(q);
+    const old = kq?.get(`${qn} ${Number(yy) - 1}`);
+    const g = (a: number | null | undefined, b: number | null | undefined) => (a != null && b != null && b > 0 ? a / b - 1 : null);
+    r.niiYoy = g(cur?.nii, old?.nii);
+    r.ieYoy = g(cur?.ie, old?.ie);
+    r.patYoy = g(cur?.pat, old?.pat);
     return r;
   });
   const pct = (v: number) => pctV(v);
@@ -241,6 +286,69 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
                 <Tooltip cursor={cursor} content={<Tip fmts={{ gap: amt }} />} />
                 {legend}
                 <Bar dataKey="gap" name="Cho vay − tiền gửi (nghìn tỷ)" fill={C.moss} radius={[2, 2, 0, 0]} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </Card>
+        </>
+      )}
+
+      {group(
+        "Biên lãi và tăng trưởng theo thời hạn",
+        "YOEA là lợi suất tài sản sinh lãi, COF là chi phí vốn, NIM là biên lãi thuần — khoảng cách YOEA − COF càng rộng thì biên lãi càng tốt. Tăng trưởng YoY so với cùng quý năm trước; YTD so với cuối năm trước. Cho vay theo thời hạn tính bằng tỷ trọng công bố × dư nợ.",
+        <>
+          <Card title="Biên lãi ròng" note="NIM, lợi suất tài sản sinh lãi (YOEA) và chi phí vốn (COF), theo quý">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart {...common}>
+                {grid}
+                {xAxis}
+                {yPct(40, 0)}
+                <Tooltip cursor={lineCursor} content={<Tip fmts={{ nim: pct2, yoea: pct2, cof: pct2 }} />} />
+                {legend}
+                <Line type="monotone" dataKey="nim" name="NIM" stroke={C.moss} strokeWidth={2.25} dot={false} connectNulls />
+                <Line type="monotone" dataKey="yoea" name="YOEA" stroke="#1e3a5f" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="cof" name="COF" stroke="#f5b100" strokeWidth={2} dot={false} connectNulls />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </Card>
+          <Card title="Tăng trưởng thu nhập lãi thuần" note="So với cùng quý năm trước · nguồn: báo cáo KQKD theo quý">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart {...common}>
+                {grid}
+                {xAxis}
+                {yPct(44, 0)}
+                <Tooltip cursor={lineCursor} content={<Tip fmts={{ niiYoy: pct, ieYoy: pct, patYoy: pct }} />} />
+                {legend}
+                <Line type="monotone" dataKey="niiYoy" name="TN lãi thuần YoY" stroke={C.moss} strokeWidth={2.25} dot={false} connectNulls />
+                <Line type="monotone" dataKey="ieYoy" name="Chi phí lãi YoY" stroke="#1e3a5f" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="patYoy" name="LNST YoY" stroke="#f5b100" strokeWidth={2} dot={false} connectNulls />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </Card>
+          <Card title="Cho vay theo thời hạn YoY" note="Tăng trưởng dư nợ từng kỳ hạn so với cùng quý năm trước">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart {...common}>
+                {grid}
+                {xAxis}
+                {yPct(44, 0)}
+                <Tooltip cursor={lineCursor} content={<Tip fmts={{ loanShortYoy: pct, loanMidYoy: pct, loanLongYoy: pct }} />} />
+                {legend}
+                <Line type="monotone" dataKey="loanShortYoy" name="Ngắn hạn" stroke={C.moss} strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="loanMidYoy" name="Trung hạn" stroke="#1e3a5f" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="loanLongYoy" name="Dài hạn" stroke="#f5b100" strokeWidth={2} dot={false} connectNulls />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </Card>
+          <Card title="Cho vay theo thời hạn YTD" note="Tăng trưởng dư nợ từng kỳ hạn so với cuối năm trước">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart {...common}>
+                {grid}
+                {xAxis}
+                {yPct(44, 0)}
+                <Tooltip cursor={lineCursor} content={<Tip fmts={{ loanShortYtd: pct, loanMidYtd: pct, loanLongYtd: pct }} />} />
+                {legend}
+                <Line type="monotone" dataKey="loanShortYtd" name="Ngắn hạn" stroke={C.moss} strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="loanMidYtd" name="Trung hạn" stroke="#1e3a5f" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="loanLongYtd" name="Dài hạn" stroke="#f5b100" strokeWidth={2} dot={false} connectNulls />
               </ComposedChart>
             </ResponsiveContainer>
           </Card>
