@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import ChartDownload from "./ChartDownload";
-import { fetchFinancials } from "../api/client";
 import {
   Bar,
   CartesianGrid,
@@ -182,27 +181,6 @@ const pctAxis = (v: number) => `${vn(v * 100, 0)}%`;
 export default function BankDetailSection({ symbol }: { symbol: string }) {
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState(false);
-  // KQKD theo quý (thu nhập lãi thuần, chi phí lãi, LNST) để tính tăng trưởng cùng kỳ
-  const [kq, setKq] = useState<Map<string, { nii: number | null; ie: number | null; pat: number | null }> | null>(null);
-  useEffect(() => {
-    let off = false;
-    setKq(null);
-    fetchFinancials(symbol, "KQKD", "quarter")
-      .then((r) => {
-        if (off) return;
-        const find = (re: RegExp) => r.items.find((it) => re.test(it.name))?.values ?? [];
-        const nii = find(/^Thu nhập lãi thuần/i);
-        const ie = find(/^Chi phí lãi và các chi phí tương tự/i);
-        const pat = find(/^Lợi nhuận sau thuế/i);
-        const m = new Map<string, { nii: number | null; ie: number | null; pat: number | null }>();
-        r.periods.forEach((p, i) => m.set(p, { nii: nii[i] ?? null, ie: ie[i] != null ? Math.abs(ie[i] as number) : null, pat: pat[i] ?? null }));
-        setKq(m);
-      })
-      .catch(() => !off && setKq(new Map()));
-    return () => {
-      off = true;
-    };
-  }, [symbol]);
   useEffect(() => {
     let off = false;
     setD(null);
@@ -237,29 +215,29 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
     const non = at(s.nonii, i);
     r.niiShare = nii != null && non != null && nii + non !== 0 ? nii / (nii + non) : null;
     r.nonShare = nii != null && non != null && nii + non !== 0 ? non / (nii + non) : null;
-    // cho vay theo thời hạn: tỷ trọng × dư nợ → giá trị; tăng trưởng cùng kỳ (YoY) và từ đầu năm (YTD)
+    // Nhóm tăng trưởng: đúng công thức sheet "Dữ liệu Biểu đồ Ngân hàng" trong file Excel —
+    // (giá trị quý này − cùng quý năm trước) / cùng quý năm trước; YTD so với quý 4 năm trước.
+    // Số gốc: dòng 95 (thu nhập lãi), 96 (chi phí lãi), 115 (LNST), 194–196 (cho vay theo thời hạn) của sheet ngân hàng.
+    const ext = (s._extQuarters as unknown as string[] | undefined) ?? d.quarters;
     const [qn, yy] = q.split(" ");
-    const iPrevYear = d.quarters.indexOf(`${qn} ${Number(yy) - 1}`);
-    const iLastQ4 = d.quarters.indexOf(`Q4 ${Number(yy) - 1}`);
-    const termAmt = (k: string, j: number) => {
-      const sh = at(s[k], j);
-      const ln = at(s.loans, j);
-      return sh != null && ln != null && sh > 0 ? sh * ln : null;
+    const val = (k: string, label: string) => {
+      const j = ext.indexOf(label);
+      return j >= 0 ? at(s[k], j) : null;
     };
-    for (const k of ["loanShort", "loanMid", "loanLong"]) {
-      const now = termAmt(k, i);
-      const py = iPrevYear >= 0 ? termAmt(k, iPrevYear) : null;
-      const q4 = iLastQ4 >= 0 ? termAmt(k, iLastQ4) : null;
-      r[`${k}Yoy`] = now != null && py ? now / py - 1 : null;
-      r[`${k}Ytd`] = now != null && q4 ? now / q4 - 1 : null;
+    const g = (k: string, base: string) => {
+      const now = val(k, q);
+      const old = val(k, base);
+      return now != null && old != null && old !== 0 ? (now - old) / old : null;
+    };
+    const lastYearSameQ = `${qn} ${Number(yy) - 1}`;
+    const lastQ4 = `Q4 ${Number(yy) - 1}`;
+    r.niiYoy = g("intInc", lastYearSameQ);
+    r.ieYoy = g("intExp", lastYearSameQ);
+    r.patYoy = g("patQ", lastYearSameQ);
+    for (const [k, amt] of [["loanShort", "loanShortAmt"], ["loanMid", "loanMidAmt"], ["loanLong", "loanLongAmt"]]) {
+      r[`${k}Yoy`] = g(amt, lastYearSameQ);
+      r[`${k}Ytd`] = g(amt, lastQ4);
     }
-    // KQKD: tăng trưởng cùng kỳ thu nhập lãi thuần, chi phí lãi, LNST
-    const cur = kq?.get(q);
-    const old = kq?.get(`${qn} ${Number(yy) - 1}`);
-    const g = (a: number | null | undefined, b: number | null | undefined) => (a != null && b != null && b > 0 ? a / b - 1 : null);
-    r.niiYoy = g(cur?.nii, old?.nii);
-    r.ieYoy = g(cur?.ie, old?.ie);
-    r.patYoy = g(cur?.pat, old?.pat);
     return r;
   });
   const pct = (v: number) => pctV(v);
@@ -384,10 +362,10 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
 
       {group(
         "Biên lãi và tăng trưởng theo thời hạn",
-        "YOEA là lợi suất tài sản sinh lãi, COF là chi phí vốn, NIM là biên lãi thuần — khoảng cách YOEA − COF càng rộng thì biên lãi càng tốt. Tăng trưởng YoY so với cùng quý năm trước; YTD so với cuối năm trước. Cho vay theo thời hạn tính bằng tỷ trọng công bố × dư nợ.",
+        "YOEA là lợi suất tài sản sinh lãi, COF là chi phí vốn, NIM là biên lãi thuần — khoảng cách YOEA − COF càng rộng thì biên lãi càng tốt. Tăng trưởng YoY so với cùng quý năm trước; YTD so với cuối năm trước. Số liệu và công thức lấy đúng từ file Excel ngân hàng.",
         <>
           <TrendCard title="Biên lãi ròng" note="NIM, lợi suất tài sản sinh lãi (YOEA), chi phí vốn (COF)" rows={rows} digits={2} series={[{ key: "nim", name: "NIM" }, { key: "yoea", name: "YOEA" }, { key: "cof", name: "COF" }]} />
-          <TrendCard title="Tăng trưởng thu nhập lãi thuần" note="So với cùng quý năm trước · báo cáo KQKD quý" rows={rows} zero series={[{ key: "niiYoy", name: "TN lãi thuần" }, { key: "ieYoy", name: "Chi phí lãi" }, { key: "patYoy", name: "LNST" }]} />
+          <TrendCard title="Tăng trưởng thu nhập lãi thuần" note="So với cùng quý năm trước" rows={rows} zero series={[{ key: "niiYoy", name: "Thu nhập lãi" }, { key: "ieYoy", name: "Chi phí lãi" }, { key: "patYoy", name: "LNST" }]} />
           <TrendCard title="Cho vay theo thời hạn YoY" note="Dư nợ từng kỳ hạn so với cùng quý năm trước" rows={rows} zero series={[{ key: "loanShortYoy", name: "Ngắn hạn" }, { key: "loanMidYoy", name: "Trung hạn" }, { key: "loanLongYoy", name: "Dài hạn" }]} />
           <TrendCard title="Cho vay theo thời hạn YTD" note="Dư nợ từng kỳ hạn so với cuối năm trước" rows={rows} zero series={[{ key: "loanShortYtd", name: "Ngắn hạn" }, { key: "loanMidYtd", name: "Trung hạn" }, { key: "loanLongYtd", name: "Dài hạn" }]} />
         </>

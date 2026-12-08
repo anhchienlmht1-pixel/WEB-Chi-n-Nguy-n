@@ -61,6 +61,18 @@ ITEMS = {
     "assets": ("TỔNG TÀI SẢN", 1),
 }
 
+# Dòng cố định trong sheet từng ngân hàng — đúng các dòng mà sheet "Dữ liệu Biểu đồ Ngân hàng"
+# dùng (hàm Indexs) cho nhóm "Tổng quan tăng trưởng": TT thu nhập lãi / chi phí lãi / LNST YoY,
+# TT cho vay ngắn / trung / dài hạn YoY và YTD.
+ROW_ITEMS = {
+    "intInc": 95,  # Thu nhập lãi và các khoản thu nhập tương tự
+    "intExp": 96,  # Chi phí lãi và các chi phí tương tự (số âm)
+    "patQ": 115,  # Lợi nhuận sau thuế
+    "loanShortAmt": 194,  # Cho vay ngắn hạn
+    "loanMidAmt": 195,  # Cho vay trung hạn
+    "loanLongAmt": 196,  # Cho vay dài hạn
+}
+
 
 def num(v):
     if isinstance(v, (int, float)) and not (isinstance(v, float) and (math.isnan(v) or math.isinf(v))):
@@ -116,6 +128,13 @@ def main(path):
             for key, (label, nth) in ITEMS.items():
                 if r[0] == label and seen[r[0]] == nth:
                     series[b][key] = [num(r[col[q]]) if q in col else None for q in qs]
+        # lấy thêm 4 quý trước FROM để tính được YoY / YTD ngay từ quý đầu
+        allq = [h for h in header if isinstance(h, str) and h.startswith("Q")]
+        ext = allq[max(0, allq.index(qs[0]) - 4) : allq.index(qs[0])] + qs
+        for key, n in ROW_ITEMS.items():
+            r = brows[n - 1]
+            series[b][key] = [num(r[col[q]]) if q in col else None for q in ext]
+        series[b]["_extQuarters"] = ext
 
     for b in BANKS:
         doc = {"symbol": b, "quarters": qs, "series": series[b], "industry": industry}
