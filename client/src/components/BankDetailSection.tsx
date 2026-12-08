@@ -52,7 +52,7 @@ const qShort = (q: string) => q.replace(/^Q(\d) 20(\d\d)$/, "Q$1/$2");
 const BAR_COLORS = ["#10b981", "#1e3a5f", "#f5a300", "#38bdf8", "#a78bfa", "#94a3b8"];
 const LINE_COLORS = ["#e11d48", "#f5a300", "#38bdf8"];
 const MULTI_LINE = ["#10b981", "#1e3a5f", "#f5a300", "#38bdf8"];
-const IND = "#94a3b8";
+const IND = "#e11d48"; // trung bình ngành: đường đỏ nét đứt
 const AXIS = "#82958c";
 const GRID = "var(--sm-chart-grid)";
 const tick = { fontSize: 10, fill: AXIS };
@@ -145,7 +145,7 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
                   <p className="truncate text-[0.72rem] text-[var(--sm-mut)]" title={x.s.name}>
                     {x.s.name}
                   </p>
-                  <p className="text-[0.92rem] font-semibold tabular-nums" style={{ color: x.kind === "line" && !x.s.dashed ? x.color : "var(--sm-egg)" }}>
+                  <p className="text-[0.92rem] font-semibold tabular-nums" style={{ color: x.kind === "line" ? x.color : "var(--sm-egg)" }}>
                     {v != null ? x.f(v) : "—"}
                     {at && <span className="ml-1 text-[0.68rem] font-normal text-[var(--sm-mut)]">({at})</span>}
                   </p>
