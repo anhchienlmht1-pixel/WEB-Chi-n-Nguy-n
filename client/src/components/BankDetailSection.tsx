@@ -11,6 +11,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  ReferenceLine,
 } from "recharts";
 
 // Trang "Chi tiết ngân hàng" — dựng lại sheet "Chi tiết" trong file Excel ngân
@@ -80,6 +81,95 @@ function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { n
             <b className="text-[var(--sm-egg)]">{(fmts[p.dataKey] ?? ((v: number) => vn(v, 0)))(p.value)}</b>
           </div>
         ))}
+    </div>
+  );
+}
+
+// Thẻ đường xu hướng chuẩn cho nhóm "Biên lãi và tăng trưởng theo thời hạn": tối đa 3 đường,
+// màu cố định theo thứ tự (lục bảo, xanh than, vàng), đường thẳng giữa các quý (không uốn cong
+// vượt số thật), nhãn giá trị quý mới nhất ở cuối mỗi đường, trục chia tròn, chú thích theo đúng thứ tự.
+const TREND_COLORS = ["#10b981", "#1e3a5f", "#f5a300"];
+function niceDomain(vals: number[], zero: boolean): { domain: [number, number]; ticks: number[] } {
+  let lo = Math.min(...vals, zero ? 0 : Infinity);
+  let hi = Math.max(...vals, zero ? 0 : -Infinity);
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return { domain: [0, 1], ticks: [0, 0.5, 1] };
+  if (hi === lo) hi = lo + 0.01;
+  const raw = (hi - lo) / 4;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  const step = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+  lo = Math.floor(lo / step) * step;
+  hi = Math.ceil(hi / step) * step;
+  const ticks: number[] = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+  return { domain: [lo, hi], ticks };
+}
+function TrendCard({
+  title,
+  note,
+  rows,
+  series,
+  digits = 1,
+  zero = false,
+}: {
+  title: string;
+  note: string;
+  rows: Record<string, number | string | null>[];
+  series: { key: string; name: string }[];
+  digits?: number;
+  zero?: boolean;
+}) {
+  const vals = rows.flatMap((r) => series.map((s) => r[s.key])).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  if (vals.length === 0) return null;
+  const { domain, ticks } = niceDomain(vals, zero);
+  const lastIdx = (k: string) => {
+    for (let i = rows.length - 1; i >= 0; i--) if (typeof rows[i][k] === "number") return i;
+    return -1;
+  };
+  const f = (v: number) => `${vn(v * 100, digits)}%`;
+  const fAxis = (v: number) => `${vn(v * 100, Math.abs(ticks[1] - ticks[0]) < 0.01 ? 1 : 0)}%`;
+  const latest = rows[Math.max(...series.map((s) => lastIdx(s.key)))]?.q as string | undefined;
+  return (
+    <div data-chart-card className="flex min-w-0 flex-col rounded-[14px] border border-[var(--sm-line)] bg-[var(--sm-chart)] p-4" title={note}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h5 className="text-[0.95rem] font-semibold text-[var(--sm-egg)]">{title}</h5>
+          <p className="mt-0.5 truncate text-[0.75rem] text-[var(--sm-mut)]">{note}</p>
+        </div>
+        <ChartDownload name={title} className="-mt-1 -mr-1" />
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {series.map((s, i) => {
+          const li = lastIdx(s.key);
+          const v = li >= 0 ? (rows[li][s.key] as number) : null;
+          return (
+            <div key={s.key} className="min-w-0">
+              <p className="flex items-center gap-1.5 truncate text-[0.72rem] text-[var(--sm-egg2)]">
+                <i className="inline-block h-[3px] w-3 shrink-0 rounded-full" style={{ background: TREND_COLORS[i] }} />
+                {s.name}
+              </p>
+              <p className="text-[0.95rem] font-semibold tabular-nums" style={{ color: TREND_COLORS[i] }}>
+                {v != null ? f(v) : "—"}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 h-52">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={rows} margin={{ top: 6, right: 6, bottom: 0, left: -4 }}>
+            <CartesianGrid vertical={false} stroke={C.grid} />
+            <XAxis dataKey="q" tick={axisTick} tickLine={false} axisLine={{ stroke: C.grid }} interval="preserveStartEnd" minTickGap={18} />
+            <YAxis tick={axisTick} tickLine={false} axisLine={false} width={42} domain={domain} ticks={ticks} tickFormatter={fAxis} />
+            {zero && <ReferenceLine y={0} stroke={C.axis} strokeOpacity={0.6} />}
+            <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)" }} content={<Tip fmts={Object.fromEntries(series.map((s) => [s.key, f]))} />} />
+            {series.map((s, i) => (
+              <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={TREND_COLORS[i]} strokeWidth={i === 0 ? 2.25 : 1.75} dot={false} activeDot={{ r: 3.5 }} connectNulls isAnimationActive={false} />
+            ))}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+      {latest && <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">Số ở trên: quý {latest}</p>}
     </div>
   );
 }
@@ -296,62 +386,10 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
         "Biên lãi và tăng trưởng theo thời hạn",
         "YOEA là lợi suất tài sản sinh lãi, COF là chi phí vốn, NIM là biên lãi thuần — khoảng cách YOEA − COF càng rộng thì biên lãi càng tốt. Tăng trưởng YoY so với cùng quý năm trước; YTD so với cuối năm trước. Cho vay theo thời hạn tính bằng tỷ trọng công bố × dư nợ.",
         <>
-          <Card title="Biên lãi ròng" note="NIM, lợi suất tài sản sinh lãi (YOEA) và chi phí vốn (COF), theo quý">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                {yPct(40, 0)}
-                <Tooltip cursor={lineCursor} content={<Tip fmts={{ nim: pct2, yoea: pct2, cof: pct2 }} />} />
-                {legend}
-                <Line type="monotone" dataKey="nim" name="NIM" stroke={C.moss} strokeWidth={2.25} dot={false} connectNulls />
-                <Line type="monotone" dataKey="yoea" name="YOEA" stroke="#1e3a5f" strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="cof" name="COF" stroke="#f5b100" strokeWidth={2} dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Tăng trưởng thu nhập lãi thuần" note="So với cùng quý năm trước · nguồn: báo cáo KQKD theo quý">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                {yPct(44, 0)}
-                <Tooltip cursor={lineCursor} content={<Tip fmts={{ niiYoy: pct, ieYoy: pct, patYoy: pct }} />} />
-                {legend}
-                <Line type="monotone" dataKey="niiYoy" name="TN lãi thuần YoY" stroke={C.moss} strokeWidth={2.25} dot={false} connectNulls />
-                <Line type="monotone" dataKey="ieYoy" name="Chi phí lãi YoY" stroke="#1e3a5f" strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="patYoy" name="LNST YoY" stroke="#f5b100" strokeWidth={2} dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Cho vay theo thời hạn YoY" note="Tăng trưởng dư nợ từng kỳ hạn so với cùng quý năm trước">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                {yPct(44, 0)}
-                <Tooltip cursor={lineCursor} content={<Tip fmts={{ loanShortYoy: pct, loanMidYoy: pct, loanLongYoy: pct }} />} />
-                {legend}
-                <Line type="monotone" dataKey="loanShortYoy" name="Ngắn hạn" stroke={C.moss} strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="loanMidYoy" name="Trung hạn" stroke="#1e3a5f" strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="loanLongYoy" name="Dài hạn" stroke="#f5b100" strokeWidth={2} dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Cho vay theo thời hạn YTD" note="Tăng trưởng dư nợ từng kỳ hạn so với cuối năm trước">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                {yPct(44, 0)}
-                <Tooltip cursor={lineCursor} content={<Tip fmts={{ loanShortYtd: pct, loanMidYtd: pct, loanLongYtd: pct }} />} />
-                {legend}
-                <Line type="monotone" dataKey="loanShortYtd" name="Ngắn hạn" stroke={C.moss} strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="loanMidYtd" name="Trung hạn" stroke="#1e3a5f" strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="loanLongYtd" name="Dài hạn" stroke="#f5b100" strokeWidth={2} dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
+          <TrendCard title="Biên lãi ròng" note="NIM, lợi suất tài sản sinh lãi (YOEA), chi phí vốn (COF)" rows={rows} digits={2} series={[{ key: "nim", name: "NIM" }, { key: "yoea", name: "YOEA" }, { key: "cof", name: "COF" }]} />
+          <TrendCard title="Tăng trưởng thu nhập lãi thuần" note="So với cùng quý năm trước · báo cáo KQKD quý" rows={rows} zero series={[{ key: "niiYoy", name: "TN lãi thuần" }, { key: "ieYoy", name: "Chi phí lãi" }, { key: "patYoy", name: "LNST" }]} />
+          <TrendCard title="Cho vay theo thời hạn YoY" note="Dư nợ từng kỳ hạn so với cùng quý năm trước" rows={rows} zero series={[{ key: "loanShortYoy", name: "Ngắn hạn" }, { key: "loanMidYoy", name: "Trung hạn" }, { key: "loanLongYoy", name: "Dài hạn" }]} />
+          <TrendCard title="Cho vay theo thời hạn YTD" note="Dư nợ từng kỳ hạn so với cuối năm trước" rows={rows} zero series={[{ key: "loanShortYtd", name: "Ngắn hạn" }, { key: "loanMidYtd", name: "Trung hạn" }, { key: "loanLongYtd", name: "Dài hạn" }]} />
         </>
       )}
 

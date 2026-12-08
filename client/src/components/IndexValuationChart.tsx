@@ -173,7 +173,7 @@ export default function IndexValuationChart() {
           </span>
         ))}
       </div>
-      <p className="mt-3 text-[0.75rem] text-[var(--sm-mut)]">Nguồn: Vietcap (P/E, P/B toàn chỉ số), KBS (điểm VN-Index). Chỉ mô tả số liệu lịch sử, không phải khuyến nghị mua bán.</p>
+      <p className="mt-3 text-[0.75rem] text-[var(--sm-mut)]">Nguồn: VNDirect (P/E, P/B toàn chỉ số, từ 12/2017), KBS (điểm VN-Index). Chỉ mô tả số liệu lịch sử, không phải khuyến nghị mua bán.</p>
     </section>
   );
 }
