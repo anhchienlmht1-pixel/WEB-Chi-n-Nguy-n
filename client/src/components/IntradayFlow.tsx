@@ -144,6 +144,12 @@ const Key = ({ color, line, dashed, children }: { color: string; line?: boolean;
 
 const Empty = ({ text }: { text: string }) => <p className="grid place-items-center text-[0.9rem] text-[var(--sm-mut)]" style={{ height: CH }}>{text}</p>;
 const Skel = () => <div className="animate-pulse rounded-xl bg-[var(--ab-skel)]" style={{ height: CH }} />;
+// bước tròn số 1–2–2,5–5 × 10ⁿ gần nhất ≥ x
+function niceStep(x: number) {
+  const e = Math.pow(10, Math.floor(Math.log10(x)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * e >= x) return m * e;
+  return 10 * e;
+}
 const pctTxt = (p: number) => `${p >= 0 ? "+" : "−"}${vn(Math.abs(p), 1)}%`;
 const tyTxt = (v: number) => `${v >= 0 ? "+" : "−"}${vn(Math.abs(v))} tỷ`;
 
@@ -219,11 +225,21 @@ function ActiveFlow() {
   const line = (idx.data?.cur ?? []).map((b) => ({ x: b.x, c: b.c }));
   const cs = line.map((p) => p.c);
   const lo = cs.length ? Math.min(...cs) : 0, hi = cs.length ? Math.max(...cs) : 1;
-  const pad = Math.max(1, (hi - lo) * 0.1);
+  // trục VN-Index: 3 vạch tròn số (bước 1/2/5/10…), không để nhãn sát mép bị cắt
+  const iStep = niceStep((hi - lo) / 2 || 1);
+  const iLo = Math.floor(lo / iStep) * iStep, iHi = Math.ceil(hi / iStep) * iStep;
+  const iTicks: number[] = [];
+  for (let v = iLo; v <= iHi + 1e-9; v += iStep) iTicks.push(Math.round(v * 100) / 100);
   const net = d ? d.bu - d.sd : 0;
   // bán chủ động vẽ xuống dưới trục 0 (giá trị âm) để không chồng màu lên mua chủ động
   const bars = (d?.rows ?? []).map((r) => ({ x: r.x + 2.5, bu: r.bu, sd: -r.sd }));
-  const IH = 72;
+  // trục cột: cùng một bước tròn số cho phần mua (trên) và bán (dưới), vạch 0 nằm đúng trên lưới
+  const maxBu = Math.max(0, ...bars.map((b) => b.bu)), maxSd = Math.max(0, ...bars.map((b) => -b.sd));
+  const bStep = niceStep(Math.max(maxBu, maxSd, 1) / 3);
+  const bTop = Math.max(1, Math.ceil(maxBu / bStep)) * bStep, bBot = Math.max(1, Math.ceil(maxSd / bStep)) * bStep;
+  const bTicks: number[] = [];
+  for (let v = -bBot; v <= bTop + 1e-9; v += bStep) bTicks.push(v);
+  const IH = 92;
   return (
     <Shell
       label="Mua bán chủ động nhóm VN30"
@@ -259,21 +275,21 @@ function ActiveFlow() {
           {/* VN-Index: biểu đồ riêng phía trên, cùng trục giờ (không dùng hai trục y) */}
           <div style={{ height: IH }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={line} margin={{ top: 6, right: 4, bottom: 2, left: 0 }} syncId="vn30flow">
+              <LineChart data={line} margin={{ top: 10, right: 4, bottom: 10, left: 0 }} syncId="vn30flow" syncMethod="value">
                 <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
                 <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} hide />
-                <YAxis width={YW} domain={[Math.floor(lo - pad), Math.ceil(hi + pad)]} ticks={[Math.round(lo), Math.round(hi)]} tickFormatter={(v) => vn(v)} {...AXIS} />
+                <YAxis width={YW} domain={[iLo, iHi]} ticks={iTicks} interval={0} tickFormatter={(v) => vn(v)} {...AXIS} />
                 <Tooltip labelFormatter={(x) => fromX(Number(x))} formatter={(v) => [vn(Number(v), 2), "VN-Index"]} />
                 <Line type="monotone" dataKey="c" stroke="var(--chart-2)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <div style={{ height: CH - IH }}>
+          <div className="border-t border-dashed border-[var(--sm-line)]" style={{ height: CH - IH }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={bars} margin={{ top: 6, right: 4, bottom: 0, left: 0 }} syncId="vn30flow" stackOffset="sign" barCategoryGap={1}>
+              <BarChart data={bars} margin={{ top: 14, right: 4, bottom: 0, left: 0 }} syncId="vn30flow" syncMethod="value" stackOffset="sign" barCategoryGap={1}>
                 <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
                 <XAxis dataKey="x" type="number" domain={[0, 270]} ticks={TICKS} tickFormatter={tickFmt} {...AXIS} />
-                <YAxis width={YW} tickFormatter={(v) => vn(Math.abs(v))} {...AXIS} />
+                <YAxis width={YW} domain={[-bBot, bTop]} ticks={bTicks} interval={0} allowDataOverflow tickFormatter={(v) => vn(Math.abs(v))} {...AXIS} />
                 <ReferenceLine y={0} stroke="var(--sm-mut)" strokeOpacity={0.5} />
                 <Tooltip
                   labelFormatter={(x) => `${fromX(Number(x) - 2.5)}–${fromX(Number(x) + 2.5)}`}
