@@ -163,7 +163,7 @@ function TrendCard({
             {zero && <ReferenceLine y={0} stroke={C.axis} strokeOpacity={0.6} />}
             <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)" }} content={<Tip fmts={Object.fromEntries(series.map((s) => [s.key, f]))} />} />
             {series.map((s, i) => (
-              <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={TREND_COLORS[i]} strokeWidth={i === 0 ? 2.25 : 1.75} dot={false} activeDot={{ r: 3.5 }} connectNulls isAnimationActive={false} />
+              <Line key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={TREND_COLORS[i]} strokeWidth={i === 0 ? 2.25 : 1.75} dot={false} activeDot={{ r: 3.5 }} connectNulls isAnimationActive={false} />
             ))}
           </ComposedChart>
         </ResponsiveContainer>
