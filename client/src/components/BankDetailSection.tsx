@@ -58,7 +58,7 @@ const GRID = "var(--sm-chart-grid)";
 const tick = { fontSize: 10, fill: AXIS };
 
 const fmt = (u: Unit, d = 1) => (v: number) => (u === "pct" ? `${vn(v * 100, d)}%` : vn(v, 0));
-const axisFmt = (u: Unit) => (v: number) => (u === "pct" ? `${vn(v * 100, 0)}%` : Math.abs(v) >= 1000 ? `${vn(v / 1000, 0)}k` : vn(v, 0));
+const axisFmt = (u: Unit) => (v: number) => (u === "pct" ? `${vn(v * 100, Math.abs(v) < 0.1 && v !== 0 ? 1 : 0).replace(/,0$/, "")}%` : Math.abs(v) >= 1000 ? `${vn(v / 1000, 0)}k` : vn(v, 0));
 
 function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { name: string; value: number; color: string; dataKey: string }[]; label?: string; fmts: Record<string, (v: number) => string> }) {
   if (!active || !payload?.length) return null;
@@ -142,11 +142,7 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
               const [v, at] = lastOf(x.key);
               return (
                 <div key={x.key} className="min-w-0">
-                  <p className="flex items-center gap-1.5 truncate text-[0.72rem] text-[var(--sm-egg2)]" title={x.s.name}>
-                    <i
-                      className={`inline-block shrink-0 ${x.kind === "line" ? "h-[3px] w-3 rounded-full" : "size-2.5 rounded-[3px]"}`}
-                      style={{ background: x.color, ...(x.s.dashed ? { background: `repeating-linear-gradient(90deg, ${x.color} 0 3px, transparent 3px 5px)` } : {}) }}
-                    />
+                  <p className="truncate text-[0.72rem] text-[var(--sm-mut)]" title={x.s.name}>
                     {x.s.name}
                   </p>
                   <p className="text-[0.92rem] font-semibold tabular-nums" style={{ color: x.kind === "line" && !x.s.dashed ? x.color : "var(--sm-egg)" }}>
@@ -196,6 +192,18 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
                   ))}
               </ComposedChart>
             </ResponsiveContainer>
+          </div>
+          {/* chú thích cấu phần biểu đồ, đặt dưới trục giờ */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[0.75rem] text-[var(--sm-egg2)]">
+            {series.map((x) => (
+              <span key={x.key} className="flex items-center gap-1.5">
+                <i
+                  className={`inline-block shrink-0 ${x.kind === "line" ? "h-[3px] w-3.5 rounded-full" : "size-2.5 rounded-[3px]"}`}
+                  style={{ background: x.color, ...(x.s.dashed ? { background: `repeating-linear-gradient(90deg, ${x.color} 0 3px, transparent 3px 5px)` } : {}) }}
+                />
+                {x.s.name}
+              </span>
+            ))}
           </div>
           <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">
             {spec.clip ? "Trục cắt ở −100% / 200% · " : ""}
