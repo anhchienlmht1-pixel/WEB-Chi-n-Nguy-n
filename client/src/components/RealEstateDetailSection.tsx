@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import ChartDownload from "./ChartDownload";
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CRIT_LABEL, median, useReSector, type ReCrit, type ReDetail } from "../data/realestate";
 
@@ -29,10 +30,13 @@ const legendStyle = { fontSize: 11, color: C.axis, paddingTop: 2, lineHeight: "1
 
 function Card({ title, children, note, span }: { title: string; children: ReactNode; note?: string; span?: string }) {
   return (
-    <div className={`flex min-w-0 flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-chart)] px-3 pt-2.5 pb-2 ${span ?? ""}`} title={note}>
-      <h4 className="text-[0.88rem] font-semibold text-[var(--sm-egg)]" style={{ fontFamily: "var(--font-sans)" }}>
-        {title}
-      </h4>
+    <div data-chart-card className={`flex min-w-0 flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-chart)] px-3 pt-2.5 pb-2 ${span ?? ""}`} title={note}>
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="text-[0.88rem] font-semibold text-[var(--sm-egg)]" style={{ fontFamily: "var(--font-sans)" }}>
+          {title}
+        </h4>
+        <ChartDownload name={title} className="-mt-1 -mr-1" />
+      </div>
       <div className={`mt-1 ${span ? "h-72" : "h-56"}`}>{children}</div>
     </div>
   );

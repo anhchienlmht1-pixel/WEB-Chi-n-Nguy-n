@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import ChartDownload from "./ChartDownload";
 import {
   Bar,
   CartesianGrid,
@@ -49,10 +50,13 @@ const at = (arr: (number | null)[] | undefined, i: number) => (arr && i >= 0 && 
 
 function Card({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-chart)] px-3 pt-2.5 pb-2" title={note}>
-      <h4 className="text-[0.88rem] font-semibold text-[var(--sm-egg)]" style={{ fontFamily: "var(--font-sans)" }}>
-        {title}
-      </h4>
+    <div data-chart-card className="flex min-w-0 flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-chart)] px-3 pt-2.5 pb-2" title={note}>
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="text-[0.88rem] font-semibold text-[var(--sm-egg)]" style={{ fontFamily: "var(--font-sans)" }}>
+          {title}
+        </h4>
+        <ChartDownload name={title} className="-mt-1 -mr-1" />
+      </div>
       <div className="mt-1 h-56">{children}</div>
     </div>
   );

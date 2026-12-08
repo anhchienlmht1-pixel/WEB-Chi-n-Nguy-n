@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import ChartDownload from "./ChartDownload";
 import {
   Area,
   AreaChart,
@@ -102,14 +103,17 @@ function ChartCard({
   caption: string;
 }) {
   return (
-    <div className="flex flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-5">
+    <div data-chart-card className="flex flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h4 className="font-display text-[1.08rem] font-bold text-[var(--sm-egg)]">{title}</h4>
-        {latestLabel && (
-          <span className="text-[0.78rem] text-[var(--sm-mut)]">
-            {latestLabel} <span className="font-semibold text-[var(--sm-egg2)]">{latestBadge}</span>
-          </span>
-        )}
+        <span className="flex items-center gap-2">
+          {latestLabel && (
+            <span className="text-[0.78rem] text-[var(--sm-mut)]">
+              {latestLabel} <span className="font-semibold text-[var(--sm-egg2)]">{latestBadge}</span>
+            </span>
+          )}
+          <ChartDownload name={title} />
+        </span>
       </div>
       <div className="mt-2 flex flex-wrap gap-4 text-[0.78rem] text-[var(--sm-mut)]">
         {legend.map((l) => (
