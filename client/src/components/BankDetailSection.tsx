@@ -137,7 +137,7 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
         <PieBlock items={spec.pie} />
       ) : (
         <>
-          <div className="mt-3 grid grid-cols-3 gap-x-3 sm:grid-cols-4 xl:grid-cols-5 gap-y-1.5">
+          <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-1.5">
             {series.map((x) => {
               const [v, at] = lastOf(x.key);
               return (
@@ -157,7 +157,7 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
               );
             })}
           </div>
-          <div className="mt-2 h-64">
+          <div className="mt-2 h-52">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={rows} margin={{ top: 6, right: 0, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
                 <CartesianGrid vertical={false} stroke={GRID} />
@@ -212,8 +212,8 @@ function PieBlock({ items }: { items: { name: string; pct: number | null }[] }) 
   const data = items.filter((x) => x.pct != null && x.pct > 0).map((x) => ({ name: x.name, value: x.pct as number }));
   if (data.length === 0) return <p className="grid h-60 place-items-center text-[0.85rem] text-[var(--sm-mut)]">File gốc chưa có số liệu</p>;
   return (
-    <div className="mt-2 flex flex-1 flex-col items-center gap-6 sm:flex-row">
-      <div className="h-56 w-full sm:w-1/2">
+    <div className="mt-2 flex flex-1 flex-col">
+      <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={data} dataKey="value" nameKey="name" innerRadius="45%" outerRadius="85%" paddingAngle={1.5} stroke="none" isAnimationActive={false}>
@@ -225,7 +225,7 @@ function PieBlock({ items }: { items: { name: string; pct: number | null }[] }) 
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <ul className="w-full space-y-2 text-[0.85rem] sm:w-1/2">
+      <ul className="mt-2 space-y-1 text-[0.8rem]">
         {data.map((x, i) => (
           <li key={x.name} className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-1.5 text-[var(--sm-egg2)]">
@@ -252,7 +252,7 @@ function Group({ title, guide, children }: { title: string; guide?: string; chil
         </h4>
         {guide && <p className="text-[0.8rem] leading-relaxed text-[var(--sm-mut)]">{guide}</p>}
       </div>
-      <div className="grid gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">{children}</div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{children}</div>
     </div>
   );
 }
@@ -275,7 +275,7 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
 
   const groups = useMemo(() => (d ? buildGroups(d) : []), [d]);
   if (err) return null;
-  if (!d) return <div aria-busy="true" className="h-[3400px] animate-pulse rounded-md bg-[var(--ab-skel)] md:h-[6000px]" />;
+  if (!d) return <div aria-busy="true" className="h-[3400px] animate-pulse rounded-md bg-[var(--ab-skel)] md:h-[2400px] xl:h-[1800px]" />;
 
   return (
     <section aria-label="Chi tiết ngân hàng" className="mt-2">
