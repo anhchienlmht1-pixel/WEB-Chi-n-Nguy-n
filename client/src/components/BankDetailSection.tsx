@@ -93,8 +93,16 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
     return out;
   }, [spec]);
 
-  const rows = useMemo(
-    () =>
+  // cấu phần đang tắt (bấm vào chú thích để bật/tắt)
+  const [off, setOff] = useState<Set<string>>(() => new Set());
+  const toggle = (k: string) =>
+    setOff((o) => {
+      const n = new Set(o);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+  const build = (hidden: Set<string>) =>
       quarters.map((q, i) => {
         const r: Record<string, number | string | null> = { q: qShort(q) };
         for (const x of series) {
@@ -103,14 +111,18 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
         }
         // % chồng 100: quy về tỷ trọng (Excel vẽ percentStacked từ số tuyệt đối hoặc %)
         if (spec.areaMode === "percent" || spec.barMode === "percent") {
-          const ks = series.filter((x) => x.kind === (spec.areaMode === "percent" ? "area" : "bar")).map((x) => x.key);
+          const ks = series.filter((x) => x.kind === (spec.areaMode === "percent" ? "area" : "bar") && !hidden.has(x.key)).map((x) => x.key);
           const tot = ks.reduce((a, k) => a + Math.max(0, (r[k] as number) ?? 0), 0);
           for (const k of ks) r[k] = tot > 0 && r[k] != null ? Math.max(0, r[k] as number) / tot : null;
         }
         return r;
-      }),
-    [quarters, series, spec.areaMode, spec.barMode]
-  );
+      });
+  // số ở đầu thẻ luôn tính đủ cấu phần; dữ liệu vẽ tính lại tỷ trọng theo các cấu phần đang bật
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => build(new Set()), [quarters, series, spec.areaMode, spec.barMode]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => (off.size ? build(off) : rows), [rows, off]);
+  const vis = series.filter((x) => !off.has(x.key));
 
   const lastOf = (k: string): [number | null, string | null] => {
     for (let i = rows.length - 1; i >= 0; i--) if (typeof rows[i][k] === "number") return [rows[i][k] as number, i === rows.length - 1 ? null : (rows[i].q as string)];
@@ -155,24 +167,24 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
           </div>
           <div className="mt-2 h-52">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={rows} margin={{ top: 6, right: 0, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
+              <ComposedChart data={shown} margin={{ top: 6, right: 0, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
                 <CartesianGrid vertical={false} stroke={GRID} />
                 <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" minTickGap={18} />
                 <YAxis yAxisId="a" tick={tick} tickLine={false} axisLine={false} width={44} tickFormatter={axisFmt(leftUnit)} domain={leftUnit === "pct" && (spec.barMode === "percent" || spec.areaMode === "percent") ? [0, 1] : spec.clip ? [(m: number) => Math.max(m, spec.clip![0]), (m: number) => Math.min(m, spec.clip![1])] : hasBars || hasArea ? [(m: number) => Math.min(0, m), (m: number) => Math.max(0, m)] : ["auto", "auto"]} allowDataOverflow={!!spec.clip} />
                 {rightAxis && <YAxis yAxisId="p" orientation="right" tick={tick} tickLine={false} axisLine={false} width={42} tickFormatter={axisFmt(spec.lineUnit ?? "pct")} />}
                 <ReferenceLine yAxisId="a" y={0} stroke={AXIS} strokeOpacity={0.45} />
                 <Tooltip cursor={{ fill: "rgba(16,185,129,0.06)", stroke: "rgba(16,185,129,0.35)" }} content={<Tip fmts={fmts} />} />
-                {series
+                {vis
                   .filter((x) => x.kind === "area")
                   .map((x) => (
                     <Area key={x.key} yAxisId="a" type="monotone" dataKey={x.key} name={x.s.name} stackId="ar" stroke={x.color} fill={x.color} fillOpacity={0.85} connectNulls isAnimationActive={false} />
                   ))}
-                {series
+                {vis
                   .filter((x) => x.kind === "bar")
                   .map((x) => (
                     <Bar key={x.key} yAxisId="a" dataKey={x.key} name={x.s.name} stackId={spec.barMode === "clustered" ? undefined : "st"} fill={x.color} maxBarSize={18} isAnimationActive={false} />
                   ))}
-                {series
+                {vis
                   .filter((x) => x.kind === "line")
                   .map((x) => (
                     <Line
@@ -196,13 +208,20 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
           {/* chú thích cấu phần biểu đồ, đặt dưới trục giờ */}
           <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[0.75rem] text-[var(--sm-egg2)]">
             {series.map((x) => (
-              <span key={x.key} className="flex items-center gap-1.5">
+              <button
+                key={x.key}
+                type="button"
+                onClick={() => toggle(x.key)}
+                aria-pressed={!off.has(x.key)}
+                title={off.has(x.key) ? "Bấm để hiện" : "Bấm để ẩn"}
+                className={`flex cursor-pointer items-center gap-1.5 rounded px-1 -mx-1 !shadow-none transition-opacity hover:bg-[rgba(16,185,129,0.08)] focus-visible:outline-2 focus-visible:outline-[var(--sm-gold)] ${off.has(x.key) ? "opacity-40 line-through" : ""}`}
+              >
                 <i
                   className={`inline-block shrink-0 ${x.kind === "line" ? "h-[3px] w-3.5 rounded-full" : "size-2.5 rounded-[3px]"}`}
                   style={{ background: x.color, ...(x.s.dashed ? { background: `repeating-linear-gradient(90deg, ${x.color} 0 3px, transparent 3px 5px)` } : {}) }}
                 />
                 {x.s.name}
-              </span>
+              </button>
             ))}
           </div>
           <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">
