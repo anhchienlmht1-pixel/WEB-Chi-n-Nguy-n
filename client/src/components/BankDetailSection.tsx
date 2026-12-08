@@ -279,7 +279,7 @@ function Group({ title, guide, children }: { title: string; guide?: string; chil
         </h4>
         {guide && <p className="text-[0.8rem] leading-relaxed text-[var(--sm-mut)]">{guide}</p>}
       </div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{children}</div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div>
     </div>
   );
 }
