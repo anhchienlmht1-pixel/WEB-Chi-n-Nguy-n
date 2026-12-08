@@ -280,7 +280,17 @@ router.get(
       res.status(400).json({ error: "Chỉ số không hỗ trợ" });
       return;
     }
-    const data = await cached(`index-valuation:${group}`, 6 * 3600, () => getIndexValuation(group), { staleOnError: true });
+    const data = await cached(
+      `index-valuation:${group}`,
+      6 * 3600,
+      async () => {
+        // bản tính sẵn mỗi chiều (GitHub Actions) trước; không có thì gọi thẳng Vietcap
+        const pre = group === "VNINDEX" ? await readPrecomputed<{ points: Awaited<ReturnType<typeof getIndexValuation>> }>("index-valuation").catch(() => null) : null;
+        if (pre?.points?.length) return pre.points;
+        return getIndexValuation(group);
+      },
+      { staleOnError: true }
+    );
     edgeCache(res, 3 * 3600, 86400);
     res.json({ group, points: data });
   })

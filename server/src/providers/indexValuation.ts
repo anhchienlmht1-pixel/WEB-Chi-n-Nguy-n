@@ -2,7 +2,8 @@ import { fetchWithTimeout } from "./http.js";
 
 // P/E và P/B của cả chỉ số (VN-Index, VN30, HNX…) theo ngày, từ Vietcap (cùng nguồn biểu đồ "Định giá" trên các web chứng khoán).
 // Công khai, không có cấp phép; có thể đổi bất cứ lúc nào.
-const BASE = "https://trading.vietcap.com.vn/api/iq-insight-service/v1/market-watch/index-valuation";
+const HOSTS = ["https://trading.vietcap.com.vn", "https://iq.vietcap.com.vn"];
+const PATH = "/api/iq-insight-service/v1/market-watch/index-valuation";
 
 export interface IndexValuationPoint {
   d: string; // YYYY-MM-DD
@@ -11,8 +12,21 @@ export interface IndexValuationPoint {
 }
 
 async function series(type: "pe" | "pb", group: string): Promise<Map<string, number>> {
+  let last: unknown = null;
+  for (const host of HOSTS) {
+    try {
+      const m = await seriesFrom(host, type, group);
+      if (m.size > 0) return m;
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last ?? new Error(`Vietcap ${type}: không có số liệu`);
+}
+
+async function seriesFrom(host: string, type: "pe" | "pb", group: string): Promise<Map<string, number>> {
   const r = await fetchWithTimeout(
-    `${BASE}?type=${type}&comGroupCode=${encodeURIComponent(group)}&timeFrame=ALL`,
+    `${host}${PATH}?type=${type}&comGroupCode=${encodeURIComponent(group)}&timeFrame=ALL`,
     { headers: { Accept: "application/json", Referer: "https://trading.vietcap.com.vn/", Origin: "https://trading.vietcap.com.vn", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36" } },
     12000,
   );

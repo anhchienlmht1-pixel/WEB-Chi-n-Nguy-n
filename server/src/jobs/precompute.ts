@@ -11,6 +11,7 @@ import { scanMovingAverages } from "../signals/maScanner.js";
 import { buildFundInsight } from "../signals/fundInsight.js";
 import { buildHoseBreadth } from "../signals/hoseBreadth.js";
 import { buildForeignFlows } from "../signals/foreignFlows.js";
+import { getIndexValuation } from "../providers/indexValuation.js";
 import { lastClosedSessionDate } from "../signals/sessionClose.js";
 import { readPrecomputed, writePrecomputed as writeBlob, type PrecomputeMeta, type PrecomputedName } from "../signals/precomputed.js";
 
@@ -68,6 +69,11 @@ await run("ma-scan", () => scanMovingAverages());
 await run("fund-insight", () => buildFundInsight());
 await run("hose-breadth", () => buildHoseBreadth());
 await run("foreign-flows", () => buildForeignFlows());
+// P/E, P/B VN-Index: Vietcap trả rỗng khi gọi từ Cloudflare nên tính sẵn ở đây, máy chủ web chỉ đọc
+await run("index-valuation", async () => {
+  const points = await getIndexValuation("VNINDEX");
+  return { sessionDate: points[points.length - 1].d, group: "VNINDEX", points };
+});
 
 const meta: PrecomputeMeta = { generatedAt: new Date().toISOString(), sessionDate: closed, durations, errors };
 await writePrecomputed("meta", meta);
