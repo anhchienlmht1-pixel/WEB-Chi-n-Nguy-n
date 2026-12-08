@@ -1,70 +1,66 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartDownload from "./ChartDownload";
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Legend,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  ReferenceLine,
-} from "recharts";
 
-// Trang "Chi tiết ngân hàng" — dựng lại sheet "Chi tiết" trong file Excel ngân
-// hàng của anh Chiến: các biểu đồ theo quý. Dữ liệu: client/public/data/banks/detail/<MÃ>.json, xuất
-// từ file Excel bằng scripts/export_bank_detail.py (không gọi API).
-
-type Series = Record<string, (number | null)[]>;
-interface Detail {
-  symbol: string;
-  quarters: string[];
-  series: Series;
-  industry: Series;
-}
+// Trang "Chi tiết ngân hàng" — dựng lại đúng 50 biểu đồ của sheet "Chi tiết" trong file Excel ngân hàng
+// của anh Chiến, theo đúng 4 nhóm, tên biểu đồ, chuỗi số và công thức của sheet "Dữ liệu Biểu đồ Ngân hàng".
+// Số gốc: client/public/data/banks/detail2/<MÃ>.json, xuất bằng scripts/export_bank_detail_v2.py:
+//   chung  = khối chỉ số trong "Dữ liệu Chung" (ngân hàng), tb = dòng "TB Nganh"
+//   raw[n] = dòng n của sheet riêng ngân hàng (đúng số dòng mà công thức Excel tham chiếu)
+// Không gọi API; chỉ là số liệu báo cáo tài chính, không phải khuyến nghị.
 
 export const DETAIL_BANKS = new Set(["VCB", "BID", "CTG", "TCB", "VPB", "MBB", "ACB", "HDB", "STB", "SHB", "LPB", "VIB", "TPB", "EIB", "MSB", "OCB"]);
 
-const C = {
-  stock: "var(--sm-stock)",
-  stock2: "var(--sm-stock2)",
-  ind: "var(--sm-ind)",
-  gold: "var(--chart-1)",
-  egg: "#9aa8a3",
-  moss: "var(--chart-2)",
-  mossDark: "#0f1a17",
-  sky: "#7fb3c8",
-  rose: "#e08a7a",
-  grid: "var(--sm-chart-grid)",
-  axis: "#82958c",
-};
-
-const vn = (n: number, d = 1) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
-const pctV = (v: number, d = 1) => `${vn(v * 100, d)}%`;
-const qShort = (q: string) => q.replace(/^Q(\d) 20(\d\d)$/, "Q$1/$2");
-
-const at = (arr: (number | null)[] | undefined, i: number) => (arr && i >= 0 && i < arr.length ? arr[i] : null);
-
-/* --------------------------------------------------------------- biểu đồ */
-
-function Card({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
-  return (
-    <div data-chart-card className="flex min-w-0 flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-chart)] px-3 pt-2.5 pb-2" title={note}>
-      <div className="flex items-start justify-between gap-2">
-        <h4 className="text-[0.88rem] font-semibold text-[var(--sm-egg)]" style={{ fontFamily: "var(--font-sans)" }}>
-          {title}
-        </h4>
-        <ChartDownload name={title} className="-mt-1 -mr-1" />
-      </div>
-      <div className="mt-1 h-56">{children}</div>
-    </div>
-  );
+interface Doc {
+  symbol: string;
+  quarters: string[];
+  ext: string[];
+  chung: Record<string, (number | null)[]>;
+  tb: Record<string, (number | null)[]>;
+  raw: Record<string, { label: string; v: (number | null)[] }>;
+  pie: { main: { name: string; pct: number | null }[]; detail: { name: string; pct: number | null }[] };
 }
 
-type Fmt = (v: number) => string;
-function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { name: string; value: number; color: string; dataKey: string }[]; label?: string; fmts: Record<string, Fmt> }) {
+type Num = number | null;
+type Getter = (i: number) => Num;
+type Unit = "amt" | "pct";
+interface S {
+  name: string;
+  get: Getter;
+  dashed?: boolean;
+  color?: string;
+}
+interface Spec {
+  title: string;
+  note?: string;
+  bars?: S[];
+  barMode?: "stacked" | "clustered" | "percent";
+  barUnit?: Unit;
+  lines?: S[];
+  lineUnit?: Unit;
+  /** đường vẽ cùng trục với cột (không có trục phải) */
+  lineSameAxis?: boolean;
+  areas?: S[];
+  areaMode?: "percent" | "value";
+  /** giới hạn trục % (tăng trưởng trên nền gần 0 cho số rất lớn) */
+  clip?: [number, number];
+  pie?: { name: string; pct: number | null }[];
+}
+
+const vn = (n: number, d = 0) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const qShort = (q: string) => q.replace(/^Q(\d) 20(\d\d)$/, "Q$1/$2");
+const BAR_COLORS = ["#10b981", "#1e3a5f", "#f5a300", "#38bdf8", "#a78bfa", "#94a3b8"];
+const LINE_COLORS = ["#e11d48", "#f5a300", "#38bdf8"];
+const MULTI_LINE = ["#10b981", "#1e3a5f", "#f5a300", "#38bdf8"];
+const IND = "#94a3b8";
+const AXIS = "#82958c";
+const GRID = "var(--sm-chart-grid)";
+const tick = { fontSize: 10, fill: AXIS };
+
+const fmt = (u: Unit, d = 1) => (v: number) => (u === "pct" ? `${vn(v * 100, d)}%` : vn(v, 0));
+const axisFmt = (u: Unit) => (v: number) => (u === "pct" ? `${vn(v * 100, 0)}%` : Math.abs(v) >= 1000 ? `${vn(v / 1000, 0)}k` : vn(v, 0));
+
+function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { name: string; value: number; color: string; dataKey: string }[]; label?: string; fmts: Record<string, (v: number) => string> }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
@@ -84,208 +80,202 @@ function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { n
   );
 }
 
-// Thẻ đường xu hướng chuẩn cho nhóm "Biên lãi và tăng trưởng theo thời hạn": tối đa 3 đường,
-// màu cố định theo thứ tự (lục bảo, xanh than, vàng), đường thẳng giữa các quý (không uốn cong
-// vượt số thật), nhãn giá trị quý mới nhất ở cuối mỗi đường, trục chia tròn, chú thích theo đúng thứ tự.
-const TREND_COLORS = ["#10b981", "#1e3a5f", "#f5a300"];
-function niceDomain(vals: number[], zero: boolean): { domain: [number, number]; ticks: number[] } {
-  let lo = Math.min(...vals, zero ? 0 : Infinity);
-  let hi = Math.max(...vals, zero ? 0 : -Infinity);
-  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return { domain: [0, 1], ticks: [0, 0.5, 1] };
-  if (hi === lo) hi = lo + 0.01;
-  const raw = (hi - lo) / 4;
-  const p = 10 ** Math.floor(Math.log10(raw));
-  const m = raw / p;
-  const step = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
-  lo = Math.floor(lo / step) * step;
-  hi = Math.ceil(hi / step) * step;
-  const ticks: number[] = [];
-  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
-  return { domain: [lo, hi], ticks };
-}
-function TrendCard({
-  title,
-  note,
-  rows,
-  series,
-  digits = 1,
-  zero = false,
-}: {
-  title: string;
-  note: string;
-  rows: Record<string, number | string | null>[];
-  series: { key: string; name: string }[];
-  digits?: number;
-  zero?: boolean;
-}) {
-  const vals = rows.flatMap((r) => series.map((s) => r[s.key])).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-  if (vals.length === 0) return null;
-  const { domain, ticks } = niceDomain(vals, zero);
-  const lastIdx = (k: string) => {
-    for (let i = rows.length - 1; i >= 0; i--) if (typeof rows[i][k] === "number") return i;
-    return -1;
+// Một thẻ biểu đồ chuẩn: tiêu đề + nút tải ảnh, hàng số quý mới nhất của từng chuỗi, biểu đồ, chân thẻ.
+function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
+  const series = useMemo(() => {
+    const out: { key: string; s: S; kind: "bar" | "line" | "area"; color: string; f: (v: number) => string }[] = [];
+    const bu = spec.barUnit ?? "amt";
+    const lu = spec.lineUnit ?? "pct";
+    (spec.bars ?? []).forEach((s, i) => out.push({ key: `b${i}`, s, kind: "bar", color: s.color ?? BAR_COLORS[i % BAR_COLORS.length], f: spec.barMode === "percent" ? fmt("pct") : fmt(bu, 2) }));
+    const lineCols = spec.bars?.length || spec.areas?.length ? LINE_COLORS : MULTI_LINE;
+    (spec.lines ?? []).forEach((s, i) => out.push({ key: `l${i}`, s, kind: "line", color: s.color ?? (s.dashed ? IND : lineCols[i % lineCols.length]), f: fmt(lu, 2) }));
+    (spec.areas ?? []).forEach((s, i) => out.push({ key: `a${i}`, s, kind: "area", color: s.color ?? BAR_COLORS[i % BAR_COLORS.length], f: spec.areaMode === "percent" ? fmt("pct") : fmt("amt") }));
+    return out;
+  }, [spec]);
+
+  const rows = useMemo(
+    () =>
+      quarters.map((q, i) => {
+        const r: Record<string, number | string | null> = { q: qShort(q) };
+        for (const x of series) {
+          const v = x.s.get(i);
+          r[x.key] = v != null && Number.isFinite(v) ? v : null;
+        }
+        // % chồng 100: quy về tỷ trọng (Excel vẽ percentStacked từ số tuyệt đối hoặc %)
+        if (spec.areaMode === "percent" || spec.barMode === "percent") {
+          const ks = series.filter((x) => x.kind === (spec.areaMode === "percent" ? "area" : "bar")).map((x) => x.key);
+          const tot = ks.reduce((a, k) => a + Math.max(0, (r[k] as number) ?? 0), 0);
+          for (const k of ks) r[k] = tot > 0 && r[k] != null ? Math.max(0, r[k] as number) / tot : null;
+        }
+        return r;
+      }),
+    [quarters, series, spec.areaMode, spec.barMode]
+  );
+
+  const lastOf = (k: string): [number | null, string | null] => {
+    for (let i = rows.length - 1; i >= 0; i--) if (typeof rows[i][k] === "number") return [rows[i][k] as number, i === rows.length - 1 ? null : (rows[i].q as string)];
+    return [null, null];
   };
-  const f = (v: number) => `${vn(v * 100, digits)}%`;
-  const fAxis = (v: number) => `${vn(v * 100, Math.abs(ticks[1] - ticks[0]) < 0.01 ? 1 : 0)}%`;
-  const latest = rows[Math.max(...series.map((s) => lastIdx(s.key)))]?.q as string | undefined;
+  const fmts = Object.fromEntries(series.map((x) => [x.key, x.f]));
+  const hasBars = series.some((x) => x.kind === "bar");
+  const hasArea = series.some((x) => x.kind === "area");
+  const hasLines = series.some((x) => x.kind === "line");
+  const rightAxis = (hasBars || hasArea) && hasLines && !spec.lineSameAxis;
+  const leftUnit: Unit = hasBars ? (spec.barMode === "percent" ? "pct" : spec.barUnit ?? "amt") : hasArea ? (spec.areaMode === "percent" ? "pct" : "amt") : spec.lineUnit ?? "pct";
+
   return (
-    <div data-chart-card className="flex min-w-0 flex-col rounded-[14px] border border-[var(--sm-line)] bg-[var(--sm-chart)] p-4" title={note}>
+    <div data-chart-card className="flex min-w-0 flex-col rounded-[14px] border border-[var(--sm-line)] bg-[var(--sm-chart)] p-4" title={spec.note}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h5 className="text-[0.95rem] font-semibold text-[var(--sm-egg)]">{title}</h5>
-          <p className="mt-0.5 truncate text-[0.75rem] text-[var(--sm-mut)]">{note}</p>
+          <h5 className="text-[0.95rem] font-semibold text-[var(--sm-egg)]">{spec.title}</h5>
+          {spec.note && <p className="mt-0.5 truncate text-[0.75rem] text-[var(--sm-mut)]">{spec.note}</p>}
         </div>
-        <ChartDownload name={title} className="-mt-1 -mr-1" />
+        <ChartDownload name={spec.title} className="-mt-1 -mr-1" />
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {series.map((s, i) => {
-          const li = lastIdx(s.key);
-          const v = li >= 0 ? (rows[li][s.key] as number) : null;
-          return (
-            <div key={s.key} className="min-w-0">
-              <p className="flex items-center gap-1.5 truncate text-[0.72rem] text-[var(--sm-egg2)]">
-                <i className="inline-block h-[3px] w-3 shrink-0 rounded-full" style={{ background: TREND_COLORS[i] }} />
-                {s.name}
-              </p>
-              <p className="text-[0.95rem] font-semibold tabular-nums" style={{ color: TREND_COLORS[i] }}>
-                {v != null ? f(v) : "—"}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-2 h-52">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 6, right: 6, bottom: 0, left: -4 }}>
-            <CartesianGrid vertical={false} stroke={C.grid} />
-            <XAxis dataKey="q" tick={axisTick} tickLine={false} axisLine={{ stroke: C.grid }} interval="preserveStartEnd" minTickGap={18} />
-            <YAxis tick={axisTick} tickLine={false} axisLine={false} width={42} domain={domain} ticks={ticks} tickFormatter={fAxis} />
-            {zero && <ReferenceLine y={0} stroke={C.axis} strokeOpacity={0.6} />}
-            <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)" }} content={<Tip fmts={Object.fromEntries(series.map((s) => [s.key, f]))} />} />
-            {series.map((s, i) => (
-              <Line key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={TREND_COLORS[i]} strokeWidth={i === 0 ? 2.25 : 1.75} dot={false} activeDot={{ r: 3.5 }} connectNulls isAnimationActive={false} />
-            ))}
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-      {latest && <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">Số ở trên: quý {latest}</p>}
+
+      {spec.pie ? (
+        <PieBlock items={spec.pie} />
+      ) : (
+        <>
+          <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-1.5">
+            {series.map((x) => {
+              const [v, at] = lastOf(x.key);
+              return (
+                <div key={x.key} className="min-w-0">
+                  <p className="flex items-center gap-1.5 truncate text-[0.72rem] text-[var(--sm-egg2)]" title={x.s.name}>
+                    <i
+                      className={`inline-block shrink-0 ${x.kind === "line" ? "h-[3px] w-3 rounded-full" : "size-2.5 rounded-[3px]"}`}
+                      style={{ background: x.color, ...(x.s.dashed ? { background: `repeating-linear-gradient(90deg, ${x.color} 0 3px, transparent 3px 5px)` } : {}) }}
+                    />
+                    {x.s.name}
+                  </p>
+                  <p className="text-[0.92rem] font-semibold tabular-nums" style={{ color: x.kind === "line" && !x.s.dashed ? x.color : "var(--sm-egg)" }}>
+                    {v != null ? x.f(v) : "—"}
+                    {at && <span className="ml-1 text-[0.68rem] font-normal text-[var(--sm-mut)]">({at})</span>}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-2 h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={rows} margin={{ top: 6, right: 0, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
+                <CartesianGrid vertical={false} stroke={GRID} />
+                <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" minTickGap={18} />
+                <YAxis yAxisId="a" tick={tick} tickLine={false} axisLine={false} width={44} tickFormatter={axisFmt(leftUnit)} domain={leftUnit === "pct" && (spec.barMode === "percent" || spec.areaMode === "percent") ? [0, 1] : spec.clip ? [(m: number) => Math.max(m, spec.clip![0]), (m: number) => Math.min(m, spec.clip![1])] : hasBars || hasArea ? [(m: number) => Math.min(0, m), (m: number) => Math.max(0, m)] : ["auto", "auto"]} allowDataOverflow={!!spec.clip} />
+                {rightAxis && <YAxis yAxisId="p" orientation="right" tick={tick} tickLine={false} axisLine={false} width={42} tickFormatter={axisFmt(spec.lineUnit ?? "pct")} />}
+                <ReferenceLine yAxisId="a" y={0} stroke={AXIS} strokeOpacity={0.45} />
+                <Tooltip cursor={{ fill: "rgba(16,185,129,0.06)", stroke: "rgba(16,185,129,0.35)" }} content={<Tip fmts={fmts} />} />
+                {series
+                  .filter((x) => x.kind === "area")
+                  .map((x) => (
+                    <Area key={x.key} yAxisId="a" type="monotone" dataKey={x.key} name={x.s.name} stackId="ar" stroke={x.color} fill={x.color} fillOpacity={0.85} connectNulls isAnimationActive={false} />
+                  ))}
+                {series
+                  .filter((x) => x.kind === "bar")
+                  .map((x) => (
+                    <Bar key={x.key} yAxisId="a" dataKey={x.key} name={x.s.name} stackId={spec.barMode === "clustered" ? undefined : "st"} fill={x.color} maxBarSize={18} isAnimationActive={false} />
+                  ))}
+                {series
+                  .filter((x) => x.kind === "line")
+                  .map((x) => (
+                    <Line
+                      key={x.key}
+                      yAxisId={rightAxis ? "p" : "a"}
+                      type="monotone"
+                      dataKey={x.key}
+                      name={x.s.name}
+                      stroke={x.color}
+                      strokeWidth={x.s.dashed ? 1.5 : 2.25}
+                      strokeDasharray={x.s.dashed ? "5 4" : undefined}
+                      dot={false}
+                      activeDot={{ r: 3.5 }}
+                      connectNulls
+                      isAnimationActive={false}
+                    />
+                  ))}
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">
+            {spec.clip ? "Trục cắt ở −100% / 200% · " : ""}
+            {hasBars || hasArea ? (leftUnit === "pct" ? "Trục trái: %" : "Trục trái: tỷ đồng") : "%"}
+            {rightAxis ? " · trục phải: %" : ""} · số ở trên: {quarters[quarters.length - 1]}
+          </p>
+        </>
+      )}
     </div>
   );
 }
 
-const axisTick = { fontSize: 10, fill: C.axis };
-const legendStyle = { fontSize: 11, color: C.axis, paddingTop: 2, lineHeight: "14px" };
-const thousands = (v: number) => vn(v / 1000, 0);
-const pctAxis = (v: number) => `${vn(v * 100, 0)}%`;
+function PieBlock({ items }: { items: { name: string; pct: number | null }[] }) {
+  const data = items.filter((x) => x.pct != null && x.pct > 0).map((x) => ({ name: x.name, value: x.pct as number }));
+  if (data.length === 0) return <p className="grid h-60 place-items-center text-[0.85rem] text-[var(--sm-mut)]">File gốc chưa có số liệu</p>;
+  return (
+    <div className="mt-2 flex flex-1 flex-col">
+      <div className="h-48">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={data} dataKey="value" nameKey="name" innerRadius="45%" outerRadius="85%" paddingAngle={1.5} stroke="none" isAnimationActive={false}>
+              {data.map((_, i) => (
+                <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
+              ))}
+            </Pie>
+            <Tooltip formatter={(v) => `${vn(Number(v) * 100, 1)}%`} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="mt-2 space-y-1 text-[0.8rem]">
+        {data.map((x, i) => (
+          <li key={x.name} className="flex items-center justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-1.5 text-[var(--sm-egg2)]">
+              <i className="size-2.5 shrink-0 rounded-[3px]" style={{ background: BAR_COLORS[i % BAR_COLORS.length] }} />
+              <span className="truncate" title={x.name}>
+                {x.name}
+              </span>
+            </span>
+            <b className="tabular-nums text-[var(--sm-egg)]">{vn(x.value * 100, 1)}%</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Group({ title, guide, children }: { title: string; guide?: string; children: ReactNode }) {
+  return (
+    <div className="mt-7">
+      <div className="mb-3 flex flex-col gap-1.5 lg:flex-row lg:items-baseline lg:gap-5">
+        <h4 className="flex shrink-0 items-center gap-2 text-[1rem] font-semibold text-[var(--sm-gold2)]">
+          <span className="h-3.5 w-[3px] rounded-full bg-[var(--sm-gold)]" aria-hidden="true" />
+          {title}
+        </h4>
+        {guide && <p className="text-[0.8rem] leading-relaxed text-[var(--sm-mut)]">{guide}</p>}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{children}</div>
+    </div>
+  );
+}
 
 export default function BankDetailSection({ symbol }: { symbol: string }) {
-  const [d, setD] = useState<Detail | null>(null);
+  const [d, setD] = useState<Doc | null>(null);
   const [err, setErr] = useState(false);
   useEffect(() => {
     let off = false;
     setD(null);
     setErr(false);
-    fetch(`/data/banks/detail/${symbol.toUpperCase()}.json`)
+    fetch(`/data/banks/detail2/${symbol.toUpperCase()}.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j: Detail) => !off && setD(j))
+      .then((j: Doc) => !off && setD(j))
       .catch(() => !off && setErr(true));
     return () => {
       off = true;
     };
   }, [symbol]);
 
+  const groups = useMemo(() => (d ? buildGroups(d) : []), [d]);
   if (err) return null;
-  if (!d) return <div aria-busy="true" className="h-[3400px] animate-pulse rounded-md bg-[var(--ab-skel)] md:h-[1800px] xl:h-[1100px]" />;
-
-  const s = d.series;
-  const ind = d.industry;
-  const keys = ["deposits", "interbank", "papers", "depositYtd", "loans", "creditYtd", "loanRetail", "loanCorp", "loanOther", "loanShort", "loanMid", "loanLong",
-    "secRealEstate", "secTrade", "secManufacturing", "secConstruction", "secPersonal", "secOther", "nim", "casa", "cof", "cir", "roe", "roa", "npl", "g2", "llr", "ldr",
-    "yoea", "pbt", "pat", "toi", "nii", "nonii"];
-  const rows = d.quarters.map((q, i) => {
-    const r: Record<string, number | string | null> = { q: qShort(q) };
-    for (const k of keys) {
-      r[k] = at(s[k], i);
-      r[`${k}Ind`] = at(ind[k], i);
-    }
-    const loans = at(s.loans, i);
-    const dep = at(s.deposits, i);
-    r.gap = loans != null && dep != null ? loans - dep : null;
-    const nii = at(s.nii, i);
-    const non = at(s.nonii, i);
-    r.niiShare = nii != null && non != null && nii + non !== 0 ? nii / (nii + non) : null;
-    r.nonShare = nii != null && non != null && nii + non !== 0 ? non / (nii + non) : null;
-    // Nhóm tăng trưởng: đúng công thức sheet "Dữ liệu Biểu đồ Ngân hàng" trong file Excel —
-    // (giá trị quý này − cùng quý năm trước) / cùng quý năm trước; YTD so với quý 4 năm trước.
-    // Số gốc: dòng 95 (thu nhập lãi), 96 (chi phí lãi), 115 (LNST), 194–196 (cho vay theo thời hạn) của sheet ngân hàng.
-    const ext = (s._extQuarters as unknown as string[] | undefined) ?? d.quarters;
-    const [qn, yy] = q.split(" ");
-    const val = (k: string, label: string) => {
-      const j = ext.indexOf(label);
-      return j >= 0 ? at(s[k], j) : null;
-    };
-    const g = (k: string, base: string) => {
-      const now = val(k, q);
-      const old = val(k, base);
-      return now != null && old != null && old !== 0 ? (now - old) / old : null;
-    };
-    const lastYearSameQ = `${qn} ${Number(yy) - 1}`;
-    const lastQ4 = `Q4 ${Number(yy) - 1}`;
-    r.niiYoy = g("intInc", lastYearSameQ);
-    r.ieYoy = g("intExp", lastYearSameQ);
-    r.patYoy = g("patQ", lastYearSameQ);
-    for (const [k, amt] of [["loanShort", "loanShortAmt"], ["loanMid", "loanMidAmt"], ["loanLong", "loanLongAmt"]]) {
-      r[`${k}Yoy`] = g(amt, lastYearSameQ);
-      r[`${k}Ytd`] = g(amt, lastQ4);
-    }
-    return r;
-  });
-  const pct = (v: number) => pctV(v);
-  const pct2 = (v: number) => pctV(v, 2);
-  const amt = (v: number) => `${vn(v, 0)} tỷ`;
-  const common = { data: rows, margin: { top: 4, right: 2, bottom: 0, left: -6 } };
-  const xAxis = <XAxis dataKey="q" tick={axisTick} tickLine={false} axisLine={{ stroke: C.grid }} interval="preserveStartEnd" minTickGap={14} />;
-  const grid = <CartesianGrid vertical={false} stroke={C.grid} />;
-  const cursor = { fill: "rgba(16,185,129,0.06)" };
-  const lineCursor = { stroke: "rgba(16,185,129,0.35)" };
-  const yPct = (w = 40, d1 = 0) => (
-    <YAxis tick={axisTick} tickLine={false} axisLine={false} width={w} tickFormatter={(v) => `${vn(v * 100, d1)}%`} domain={["auto", "auto"]} />
-  );
-  const legend = <Legend wrapperStyle={legendStyle} iconSize={9} />;
-
-  // Chỉ số của ngân hàng (vàng) so với trung bình ngành (vỏ trứng, nét đứt).
-  const vsInd = (title: string, k: string, digits = 1) => (
-    <Card title={`${title} so với ngành`}>
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart {...common}>
-          {grid}
-          {xAxis}
-          {yPct(44, digits)}
-          <Tooltip cursor={lineCursor} content={<Tip fmts={{ [k]: digits > 1 ? pct2 : pct, [`${k}Ind`]: digits > 1 ? pct2 : pct }} />} />
-          {legend}
-          <Line type="monotone" dataKey={k} name={symbol} stroke={C.stock} strokeWidth={2.25} dot={false} connectNulls />
-          <Line type="monotone" dataKey={`${k}Ind`} name="TB ngành" stroke={C.ind} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls />
-        </ComposedChart>
-      </ResponsiveContainer>
-    </Card>
-  );
-  const mixRows = (ks: string[]) => rows.filter((r) => ks.reduce((a, k) => a + ((r[k] as number) ?? 0), 0) > 0);
-  // Tiêu đề nhóm, bên cạnh là ghi chú "Cách đọc" ngắn cho người mới.
-  const group = (title: string, guide: string, children: ReactNode) => (
-    <div className="mt-6">
-      <div className="mb-2.5 flex flex-col gap-1.5 lg:flex-row lg:items-baseline lg:gap-5">
-        <h4 className="flex shrink-0 items-center gap-2 text-[0.95rem] font-semibold text-[var(--sm-gold2)]">
-          <span className="h-3 w-[3px] rounded-full bg-[var(--sm-gold)]" aria-hidden="true" />
-          {title}
-        </h4>
-        <p className="text-[0.8rem] leading-relaxed text-[var(--sm-mut)]">
-          <b className="font-semibold text-[var(--sm-egg2)]">Cách đọc: </b>
-          {guide}
-        </p>
-      </div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{children}</div>
-    </div>
-  );
+  if (!d) return <div aria-busy="true" className="h-[3400px] animate-pulse rounded-md bg-[var(--ab-skel)] md:h-[2400px] xl:h-[1800px]" />;
 
   return (
     <section aria-label="Chi tiết ngân hàng" className="mt-2">
@@ -293,225 +283,162 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
         <div>
           <h3 className="font-display text-[1.2rem] leading-tight text-[var(--sm-egg)]">Chi tiết ngân hàng {symbol}</h3>
           <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">
-            Theo quý, {d.quarters[0]} – {d.quarters[d.quarters.length - 1]} · nguồn: tổng hợp báo cáo tài chính (file phân tích ngành ngân hàng)
+            Theo quý, {d.quarters[0]} – {d.quarters[d.quarters.length - 1]} · số liệu và công thức theo file phân tích ngành ngân hàng (sheet Chi tiết) · đường nét đứt là trung bình 16 ngân hàng
           </p>
         </div>
       </div>
-
-      {group(
-        "Tổng quan tăng trưởng",
-        "cột là quy mô (nghìn tỷ đồng), đường vàng là tăng trưởng từ đầu năm (YTD). Tín dụng tăng nhanh hơn tiền gửi thì chênh lệch cho vay − tiền gửi nới rộng, ngân hàng phải dựa nhiều hơn vào vốn liên ngân hàng và giấy tờ có giá.",
-        <>
-          <Card title="Tăng trưởng huy động" note="Cột: nghìn tỷ đồng · đường: tăng trưởng tiền gửi từ đầu năm">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                <YAxis yAxisId="a" tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={thousands} />
-                <YAxis yAxisId="p" orientation="right" tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={pctAxis} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ deposits: amt, interbank: amt, papers: amt, depositYtd: pct }} />} />
-                {legend}
-                <Bar yAxisId="a" dataKey="deposits" name="Tiền gửi KH" stackId="h" fill={C.moss} />
-                <Bar yAxisId="a" dataKey="interbank" name="Tiền gửi TCTD khác" stackId="h" fill={C.mossDark} />
-                <Bar yAxisId="a" dataKey="papers" name="Giấy tờ có giá" stackId="h" fill={C.egg} fillOpacity={0.7} radius={[2, 2, 0, 0]} />
-                <Line type="monotone" yAxisId="p" dataKey="depositYtd" name="Tăng trưởng YTD" stroke={C.gold} strokeWidth={2} dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Tăng trưởng tín dụng" note="Cột: dư nợ cho vay khách hàng (nghìn tỷ) · đường: tăng trưởng từ đầu năm">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                <YAxis yAxisId="a" tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={thousands} />
-                <YAxis yAxisId="p" orientation="right" tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={pctAxis} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ loans: amt, creditYtd: pct }} />} />
-                {legend}
-                <Bar yAxisId="a" dataKey="loans" name="Cho vay KH" fill={C.moss} radius={[2, 2, 0, 0]} />
-                <Line type="monotone" yAxisId="p" dataKey="creditYtd" name="Tăng trưởng YTD" stroke={C.gold} strokeWidth={2} dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Tăng trưởng tín dụng và huy động (YTD)">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                {yPct()}
-                <Tooltip cursor={lineCursor} content={<Tip fmts={{ creditYtd: pct, depositYtd: pct }} />} />
-                {legend}
-                <Line type="monotone" dataKey="creditYtd" name="Tín dụng" stroke={C.gold} strokeWidth={2.25} dot={false} connectNulls />
-                <Line type="monotone" dataKey="depositYtd" name="Tiền gửi" stroke={C.egg} strokeWidth={1.75} dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Chênh lệch cho vay và tiền gửi KH" note="Cho vay khách hàng trừ tiền gửi khách hàng, tỷ đồng">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={thousands} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ gap: amt }} />} />
-                {legend}
-                <Bar dataKey="gap" name="Cho vay − tiền gửi (nghìn tỷ)" fill={C.moss} radius={[2, 2, 0, 0]} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-        </>
-      )}
-
-      {group(
-        "Biên lãi và tăng trưởng theo thời hạn",
-        "YOEA là lợi suất tài sản sinh lãi, COF là chi phí vốn, NIM là biên lãi thuần — khoảng cách YOEA − COF càng rộng thì biên lãi càng tốt. Tăng trưởng YoY so với cùng quý năm trước; YTD so với cuối năm trước. Số liệu và công thức lấy đúng từ file Excel ngân hàng.",
-        <>
-          <TrendCard title="Biên lãi ròng" note="NIM, lợi suất tài sản sinh lãi (YOEA), chi phí vốn (COF)" rows={rows} digits={2} series={[{ key: "nim", name: "NIM" }, { key: "yoea", name: "YOEA" }, { key: "cof", name: "COF" }]} />
-          <TrendCard title="Tăng trưởng thu nhập lãi thuần" note="So với cùng quý năm trước" rows={rows} zero series={[{ key: "niiYoy", name: "Thu nhập lãi" }, { key: "ieYoy", name: "Chi phí lãi" }, { key: "patYoy", name: "LNST" }]} />
-          <TrendCard title="Cho vay theo thời hạn YoY" note="Dư nợ từng kỳ hạn so với cùng quý năm trước" rows={rows} zero series={[{ key: "loanShortYoy", name: "Ngắn hạn" }, { key: "loanMidYoy", name: "Trung hạn" }, { key: "loanLongYoy", name: "Dài hạn" }]} />
-          <TrendCard title="Cho vay theo thời hạn YTD" note="Dư nợ từng kỳ hạn so với cuối năm trước" rows={rows} zero series={[{ key: "loanShortYtd", name: "Ngắn hạn" }, { key: "loanMidYtd", name: "Trung hạn" }, { key: "loanLongYtd", name: "Dài hạn" }]} />
-        </>
-      )}
-
-      {group(
-        "Cơ cấu cho vay",
-        "mỗi cột là 100% dư nợ, chia theo nhóm. Tỷ trọng cá nhân, BĐS, dài hạn cao thường cho lợi suất cao hơn nhưng rủi ro và kỳ hạn dài hơn. Khoảng cách giữa YOEA (lợi suất) và COF (chi phí vốn) càng rộng thì biên lãi càng tốt.",
-        <>
-          <Card title="Theo nhóm khách hàng" note="Chỉ các quý ngân hàng công bố cơ cấu">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common} data={mixRows(["loanRetail", "loanCorp"])} stackOffset="expand">
-                {grid}
-                {xAxis}
-                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={pctAxis} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ loanRetail: pct, loanCorp: pct, loanOther: pct }} />} />
-                {legend}
-                <Bar dataKey="loanRetail" name="Cá nhân" stackId="m" fill={C.gold} />
-                <Bar dataKey="loanCorp" name="Doanh nghiệp" stackId="m" fill={C.moss} />
-                <Bar dataKey="loanOther" name="Khác" stackId="m" fill={C.egg} fillOpacity={0.6} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Theo kỳ hạn">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common} data={mixRows(["loanShort", "loanMid", "loanLong"])} stackOffset="expand">
-                {grid}
-                {xAxis}
-                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={pctAxis} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ loanShort: pct, loanMid: pct, loanLong: pct }} />} />
-                {legend}
-                <Bar dataKey="loanShort" name="Ngắn hạn" stackId="t" fill={C.egg} fillOpacity={0.7} />
-                <Bar dataKey="loanMid" name="Trung hạn" stackId="t" fill={C.moss} />
-                <Bar dataKey="loanLong" name="Dài hạn" stackId="t" fill={C.gold} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Theo ngành kinh tế">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common} data={mixRows(["secRealEstate", "secTrade", "secManufacturing", "secPersonal", "secOther"])} stackOffset="expand">
-                {grid}
-                {xAxis}
-                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={pctAxis} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ secRealEstate: pct, secTrade: pct, secManufacturing: pct, secConstruction: pct, secPersonal: pct, secOther: pct }} />} />
-                {legend}
-                <Bar dataKey="secRealEstate" name="BĐS" stackId="s" fill={C.gold} />
-                <Bar dataKey="secTrade" name="Thương mại" stackId="s" fill={C.moss} />
-                <Bar dataKey="secManufacturing" name="Sản xuất" stackId="s" fill={C.mossDark} />
-                <Bar dataKey="secConstruction" name="Xây dựng" stackId="s" fill={C.sky} />
-                <Bar dataKey="secPersonal" name="Cá nhân" stackId="s" fill={C.rose} />
-                <Bar dataKey="secOther" name="Khác" stackId="s" fill={C.egg} fillOpacity={0.5} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Lợi suất tài sản sinh lãi (YOEA)">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                {yPct(44, 1)}
-                <Tooltip cursor={lineCursor} content={<Tip fmts={{ yoea: pct, yoeaInd: pct, cof: pct }} />} />
-                {legend}
-                <Line type="monotone" dataKey="yoea" name={`YOEA ${symbol}`} stroke={C.stock} strokeWidth={2.25} dot={false} connectNulls />
-                <Line type="monotone" dataKey="cof" name={`COF ${symbol}`} stroke={C.stock2} strokeWidth={1.75} dot={false} connectNulls />
-                <Line type="monotone" dataKey="yoeaInd" name="YOEA ngành" stroke={C.ind} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-        </>
-      )}
-
-      {group(
-        "Nhóm chỉ số hiệu quả so với ngành",
-        "đường vàng là ngân hàng, nét đứt là trung bình 16 ngân hàng. ROE, ROA, NIM, CASA nằm trên đường ngành là tốt; COF, CIR nằm dưới đường ngành là tốt. ROE, ROA tính trên 4 quý gần nhất.",
-        <>
-          <Card title="Thu nhập hoạt động" note="Tỷ đồng theo quý">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={thousands} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ nii: amt, nonii: amt, pbt: amt }} />} />
-                {legend}
-                <Bar dataKey="nii" name="Thu nhập lãi thuần" stackId="i" fill={C.moss} />
-                <Bar dataKey="nonii" name="Ngoài lãi" stackId="i" fill={C.egg} fillOpacity={0.7} radius={[2, 2, 0, 0]} />
-                <Line type="monotone" dataKey="pbt" name="LNTT" stroke={C.gold} strokeWidth={2} dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          <Card title="Cơ cấu thu nhập hoạt động">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common} stackOffset="expand">
-                {grid}
-                {xAxis}
-                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={pctAxis} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ niiShare: pct, nonShare: pct }} />} />
-                {legend}
-                <Bar dataKey="niiShare" name="Lãi thuần" stackId="c" fill={C.moss} />
-                <Bar dataKey="nonShare" name="Ngoài lãi" stackId="c" fill={C.gold} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          {vsInd("ROE 4 quý", "roe")}
-          {vsInd("NIM", "nim")}
-          {vsInd("CASA", "casa")}
-          {vsInd("COF", "cof")}
-          {vsInd("CIR", "cir")}
-          {vsInd("ROA 4 quý", "roa", 2)}
-        </>
-      )}
-
-      {group(
-        "Chất lượng tài sản, thanh khoản & cân đối",
-        "NPL và nợ nhóm 2 càng thấp càng tốt; nợ nhóm 2 tăng thường báo trước nợ xấu tăng. LLR cao là đệm dự phòng dày. LDR cao nghĩa là đã dùng phần lớn tiền gửi để cho vay, dư địa thanh khoản hẹp hơn.",
-        <>
-          <Card title="Nợ xấu và nợ nhóm 2">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                {yPct(44, 1)}
-                <Tooltip cursor={cursor} content={<Tip fmts={{ g2: pct2, npl: pct2, nplInd: pct2 }} />} />
-                {legend}
-                <Bar dataKey="g2" name="Nợ nhóm 2" fill={C.egg} fillOpacity={0.35} radius={[2, 2, 0, 0]} />
-                <Line type="monotone" dataKey="npl" name={`NPL ${symbol}`} stroke={C.stock} strokeWidth={2.25} dot={false} connectNulls />
-                <Line type="monotone" dataKey="nplInd" name="NPL ngành" stroke={C.ind} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-          {vsInd("Bao phủ nợ xấu (LLR)", "llr")}
-          {vsInd("Cho vay / tiền gửi (LDR)", "ldr")}
-          <Card title="Lợi nhuận sau thuế" note="Tỷ đồng theo quý">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart {...common}>
-                {grid}
-                {xAxis}
-                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} tickFormatter={thousands} />
-                <Tooltip cursor={cursor} content={<Tip fmts={{ pat: amt, patInd: amt }} />} />
-                {legend}
-                <Bar dataKey="pat" name={`LNST ${symbol}`} fill={C.gold} radius={[2, 2, 0, 0]} />
-                <Line type="monotone" dataKey="patInd" name="TB ngành" stroke={C.ind} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
-        </>
-      )}
+      {groups.map((g) => (
+        <Group key={g.title} title={g.title} guide={g.guide}>
+          {g.charts.map((c) => (
+            <ChartCard key={c.title} spec={c} quarters={d.quarters} />
+          ))}
+        </Group>
+      ))}
     </section>
   );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Danh sách biểu đồ — theo đúng sheet "Chi tiết" (tên, chuỗi, kiểu) và công thức của sheet
+// "Dữ liệu Biểu đồ Ngân hàng" (số dòng ghi trong chú thích là dòng của sheet đó).
+function buildGroups(d: Doc): { title: string; guide?: string; charts: Spec[] }[] {
+  const off = Math.max(0, d.ext.indexOf(d.quarters[0]));
+  const R = (n: number): Getter => (i) => d.raw[String(n)]?.v[i + off] ?? null;
+  const Rk = (n: number, k: number): Num => d.raw[String(n)]?.v[k] ?? null; // theo chỉ số trong ext
+  const NZ = (g: Getter): Getter => (i) => (g(i) === 0 ? null : g(i));
+  const C = (name: string): Getter => (i) => d.chung[name]?.[i] ?? null;
+  const T = (name: string): Getter => (i) => d.tb[name]?.[i] ?? null;
+  const sum = (...gs: Getter[]): Getter => (i) => {
+    const v = gs.map((g) => g(i));
+    return v.every((x) => x == null) ? null : v.reduce<number>((a, x) => a + (x ?? 0), 0);
+  };
+  const neg = (g: Getter): Getter => (i) => {
+    const v = g(i);
+    return v == null ? null : -v;
+  };
+  const diff = (a: Getter, b: Getter): Getter => (i) => {
+    const x = a(i),
+      y = b(i);
+    return x == null || y == null ? null : x - y;
+  };
+  // tăng trưởng của dòng gốc: (kỳ này − kỳ so sánh) / kỳ so sánh; k = số quý lùi (1 = QoQ, 4 = YoY), "q4" = cuối năm trước
+  const growthRaw = (rows: number[], back: number | "q4"): Getter => (i) => {
+    const k = i + off;
+    const q = d.ext[k];
+    const kb = back === "q4" ? d.ext.indexOf(`Q4 ${Number(q?.slice(3)) - 1}`) : k - back;
+    if (kb < 0) return null;
+    const now = rows.reduce<number | null>((a, n) => (Rk(n, k) == null ? a : (a ?? 0) + (Rk(n, k) as number)), null);
+    const old = rows.reduce<number | null>((a, n) => (Rk(n, kb) == null ? a : (a ?? 0) + (Rk(n, kb) as number)), null);
+    return now == null || old == null || old === 0 ? null : (now - old) / old;
+  };
+  const vsTb = (title: string, name: string, note?: string): Spec => ({
+    title,
+    note: note ?? `${title} của ngân hàng so với trung bình ngành`,
+    lines: [
+      { name: d.symbol, get: C(name), color: "#10b981" },
+      { name: "TB ngành", get: T(name), dashed: true },
+    ],
+  });
+
+  const otherDeposit: Getter = (i) => {
+    const t = R(242)(i);
+    if (t == null) return null;
+    const v = t - ((R(243)(i) ?? 0) + (R(244)(i) ?? 0) + (R(246)(i) ?? 0));
+    return Math.abs(v) < 1 ? 0 : v;
+  };
+  const otherLiab: Getter = (i) => {
+    const a = R(3)(i);
+    return a == null ? null : a - (R(57)(i) ?? 0) - (R(66)(i) ?? 0);
+  };
+  const otherSector: Getter = (i) => {
+    const xs = ["Cho vay Thương mại (%)", "Cho vay Sản xuất (%)", "Cho vay Xây dựng (%)", "Cho vay Dịch vụ cộng đồng và cá nhân (%)", "Cho vay Bất động sản và tư vấn (%)"].map((n) => C(n)(i));
+    return xs.every((x) => x == null) ? null : 1 - xs.reduce<number>((a, x) => a + (x ?? 0), 0);
+  };
+
+  return [
+    {
+      title: "Tổng quan tăng trưởng",
+      guide: "Huy động, tín dụng, cơ cấu cho vay và các chỉ số chính so với trung bình 16 ngân hàng.",
+      charts: [
+        { title: "Tăng trưởng huy động", note: "Tiền gửi KH, tiền gửi TCTD, giấy tờ có giá; đường: tăng trưởng tổng huy động so với quý trước", bars: [{ name: "Tiền gửi KH", get: R(57) }, { name: "Tiền gửi TCTD khác", get: R(55) }, { name: "Giấy tờ có giá", get: R(60) }], barMode: "stacked", lines: [{ name: "Tăng trưởng huy động", get: growthRaw([57, 55, 60], 1) }] },
+        { title: "Tăng trưởng huy động từng mảng", clip: [-1, 2], note: "So với quý trước", lines: [{ name: "Tiền gửi KH", get: growthRaw([57], 1) }, { name: "Tiền gửi TCTD khác", get: growthRaw([55], 1) }, { name: "Giấy tờ có giá", get: growthRaw([60], 1) }] },
+        { title: "Tăng trưởng huy động & tín dụng", note: "Từ đầu năm (YTD)", lines: [{ name: "Tín dụng YTD", get: C("Tăng trưởng tín dụng YTD (%)") }, { name: "Tiền gửi YTD", get: C("Tăng trưởng tiền gửi YTD (%)") }] },
+        { title: "Chênh lệch cho vay và tiền gửi KH", note: "Cho vay khách hàng − tiền gửi khách hàng, tỷ đồng", areas: [{ name: "Chênh lệch", get: diff(R(14), R(57)) }], areaMode: "value" },
+        { title: "Tăng trưởng tín dụng", note: "Dư nợ cá nhân và doanh nghiệp; đường: tăng trưởng tín dụng YTD", bars: [{ name: "KH cá nhân", get: NZ(R(211)) }, { name: "KH doanh nghiệp", get: NZ(diff(R(206), R(211))) }], barMode: "stacked", lines: [{ name: "Tín dụng YTD", get: C("Tăng trưởng tín dụng YTD (%)") }] },
+        { title: "Tỷ trọng cho vay theo nhóm KH", areas: [{ name: "KHCN", get: C("Cho vay KHCN (%)") }, { name: "KHDN", get: C("Cho vay KHDN (%)") }, { name: "KH khác", get: C("Cho vay KH khác (%)") }], areaMode: "percent" },
+        { title: "Tỷ trọng cho vay theo thời gian", areas: [{ name: "Ngắn hạn", get: C("Cho vay Ngắn hạn (%)") }, { name: "Trung hạn", get: C("Cho vay Trung hạn (%)") }, { name: "Dài hạn", get: C("Cho vay Dài hạn (%)") }], areaMode: "percent" },
+        {
+          title: "Tỷ trọng cho vay theo ngành",
+          areas: [
+            { name: "Ngành khác", get: otherSector },
+            { name: "Thương mại", get: C("Cho vay Thương mại (%)") },
+            { name: "Sản xuất", get: C("Cho vay Sản xuất (%)") },
+            { name: "Xây dựng", get: C("Cho vay Xây dựng (%)") },
+            { name: "DV cộng đồng & cá nhân", get: C("Cho vay Dịch vụ cộng đồng và cá nhân (%)") },
+            { name: "BĐS & tư vấn", get: C("Cho vay Bất động sản và tư vấn (%)") },
+          ],
+          areaMode: "percent",
+        },
+        { title: "Cơ cấu cho vay theo thời hạn", note: "Dư nợ ngắn, trung, dài hạn; đường: LDR", bars: [{ name: "Ngắn hạn", get: R(194) }, { name: "Trung hạn", get: R(195) }, { name: "Dài hạn", get: R(196) }], barMode: "stacked", lines: [{ name: "LDR", get: C("LDR (%)") }] },
+        vsTb("LLR", "LLR (%)", "Tỷ lệ bao phủ nợ xấu"),
+        vsTb("NPL", "NPL (%)", "Tỷ lệ nợ xấu"),
+        vsTb("NIM", "NIM (%)", "Biên lãi thuần"),
+        vsTb("CASA", "CASA (%)", "Tỷ lệ tiền gửi không kỳ hạn"),
+        vsTb("COF", "COF (%)", "Chi phí vốn"),
+        vsTb("CIR", "CIR (%)", "Chi phí hoạt động / tổng thu nhập hoạt động"),
+        vsTb("Tăng trưởng tiền gửi", "Tăng trưởng tiền gửi YTD (%)", "Từ đầu năm (YTD)"),
+        vsTb("ROA", "ROA (%)"),
+        vsTb("ROE", "ROE (%)"),
+        vsTb("Tăng trưởng tín dụng", "Tăng trưởng tín dụng YTD (%)", "Từ đầu năm (YTD)"),
+        { title: "Biên lãi ròng", note: "NIM, lợi suất tài sản sinh lãi (YOEA), chi phí vốn (COF)", lines: [{ name: "NIM", get: C("NIM (%)") }, { name: "YOEA", get: C("YOEA (%)") }, { name: "COF", get: C("COF (%)") }] },
+        { title: "Tăng trưởng thu nhập lãi thuần", clip: [-1, 2], note: "So với cùng quý năm trước", lines: [{ name: "Thu nhập lãi", get: growthRaw([95], 4) }, { name: "Chi phí lãi", get: growthRaw([96], 4) }, { name: "LNST", get: growthRaw([115], 4) }] },
+        { title: "Tăng trưởng cho vay theo thời hạn YoY", clip: [-1, 2], note: "So với cùng quý năm trước", lines: [{ name: "Ngắn hạn", get: growthRaw([194], 4) }, { name: "Trung hạn", get: growthRaw([195], 4) }, { name: "Dài hạn", get: growthRaw([196], 4) }] },
+        { title: "Tăng trưởng cho vay theo thời hạn YTD", clip: [-1, 2], note: "So với cuối năm trước", lines: [{ name: "Ngắn hạn", get: growthRaw([194], "q4") }, { name: "Trung hạn", get: growthRaw([195], "q4") }, { name: "Dài hạn", get: growthRaw([196], "q4") }] },
+      ],
+    },
+    {
+      title: "Nhóm chỉ số hiệu quả so với ngành",
+      guide: "Thu nhập, lợi nhuận, chi phí dự phòng và chất lượng nợ.",
+      charts: [
+        { title: "Thu nhập hoạt động", note: "NII, NonII; đường: tăng trưởng so với cùng kỳ", bars: [{ name: "Lãi thuần (NII)", get: C("Thu nhập lãi thuần (NII)") }, { name: "Ngoài lãi (NonII)", get: C("Thu nhập ngoài lãi (NonII)") }], barMode: "stacked", lines: [{ name: "NII YoY", get: C("Tăng trưởng NII YoY (%)") }, { name: "NonII YoY", get: C("Tăng trưởng NonII YoY (%)") }, { name: "TOI YoY", get: C("Tăng trưởng TOI YoY (%)") }] },
+        { title: "Cơ cấu thu nhập hoạt động", note: "Tỷ trọng NII và NonII trong TOI", bars: [{ name: "Lãi thuần (NII)", get: C("Thu nhập lãi thuần (NII)") }, { name: "Ngoài lãi (NonII)", get: C("Thu nhập ngoài lãi (NonII)") }], barMode: "percent" },
+        { title: "Thu nhập ngoài lãi", note: "Theo nguồn; đường: tăng trưởng NonII so với cùng kỳ", bars: [{ name: "Dịch vụ", get: R(97) }, { name: "Ngoại hối", get: R(100) }, { name: "Chứng khoán", get: sum(R(101), R(102)) }, { name: "Khác", get: R(103) }], barMode: "stacked", lines: [{ name: "NonII YoY", get: C("Tăng trưởng NonII YoY (%)") }] },
+        { title: "Lợi nhuận trước thuế", note: "Chi phí dự phòng, chi phí hoạt động (âm), LNTT, TOI; đường: dự phòng / TOI", bars: [{ name: "Dự phòng", get: R(110) }, { name: "Chi phí HĐ", get: neg(R(325)) }, { name: "LNTT", get: C("Lợi nhuận trước thuế (PBT)") }, { name: "TOI", get: C("Tổng thu nhập hoạt động (TOI)") }], barMode: "clustered", lines: [{ name: "Dự phòng / TOI", get: C("Chi phí dự phòng / TOI (%)") }] },
+        { title: "Tăng trưởng thu nhập ngoài lãi", clip: [-1, 2], note: "Từng nguồn, so với cùng quý năm trước", lines: [{ name: "Dịch vụ", get: growthRaw([97], 4) }, { name: "Ngoại hối", get: growthRaw([100], 4) }, { name: "Chứng khoán", get: growthRaw([101, 102], 4) }, { name: "Khác", get: growthRaw([103], 4) }] },
+        { title: "Nợ xấu - NPL", note: "Cột: nợ nhóm 2 và NPL (%); đường: LLR", bars: [{ name: "Nợ nhóm 2", get: C("Nợ nhóm 2 (%)") }, { name: "NPL", get: C("NPL (%)") }], barMode: "stacked", barUnit: "pct", lines: [{ name: "LLR", get: C("LLR (%)") }] },
+        { title: "Tỷ lệ nợ xấu hình thành mới", note: "Cột: nợ xấu hình thành mới, trích lập / cho vay; đường: LLR", bars: [{ name: "Nợ xấu mới", get: C("Nợ xấu hình thành mới (%)") }, { name: "Trích lập / cho vay", get: C("Trích lập/Cho vay (%)") }], barMode: "clustered", barUnit: "pct", lines: [{ name: "LLR", get: C("LLR (%)") }] },
+        { title: "Cơ cấu nợ", note: "Nợ nhóm 2–5, tỷ đồng", bars: [{ name: "Cần chú ý", get: R(189) }, { name: "Dưới tiêu chuẩn", get: R(190) }, { name: "Nghi ngờ", get: R(191) }, { name: "Có khả năng mất vốn", get: R(192) }], barMode: "stacked" },
+        { title: "Tỷ trọng nợ", note: "Nợ nhóm 2–5 trên tổng dư nợ", bars: [{ name: "Nhóm 2", get: C("Nợ nhóm 2 (%)") }, { name: "Dưới tiêu chuẩn", get: C("Nợ dưới tiêu chuẩn (%)") }, { name: "Nghi ngờ", get: C("Nợ nghi ngờ (%)") }, { name: "Có khả năng mất vốn", get: C("Nợ có khả năng mất vốn (%)") }], barMode: "stacked", barUnit: "pct" },
+      ],
+    },
+    {
+      title: "Thanh khoản & cân đối bảng cân đối",
+      guide: "LDR, cơ cấu tiền gửi, dự phòng, nguồn vốn và tài sản sinh lãi, danh mục đầu tư.",
+      charts: [
+        vsTb("LDR", "LDR (%)", "Cho vay / tiền gửi"),
+        { title: "Tỷ lệ thanh khoản LDR", note: "LDR và SMLR (vốn ngắn hạn cho vay trung dài hạn)", lines: [{ name: "LDR", get: C("LDR (%)") }, { name: "SMLR", get: C("SMLR (%)") }] },
+        { title: "Cơ cấu tiền gửi", note: "Theo loại tiền gửi; đường: CASA", bars: [{ name: "Không kỳ hạn", get: R(243) }, { name: "Có kỳ hạn", get: R(244) }, { name: "Ký quỹ", get: R(246) }, { name: "Khác", get: otherDeposit }], barMode: "stacked", lines: [{ name: "CASA", get: C("CASA (%)") }] },
+        { title: "Các khoản dự phòng", note: "Số dư dự phòng, tỷ đồng", bars: [{ name: "Cho vay TCTD khác", get: neg(R(9)) }, { name: "CK kinh doanh", get: neg(R(12)) }, { name: "Cho vay KH", get: neg(R(16)) }, { name: "CK đầu tư", get: neg(R(23)) }, { name: "Đầu tư dài hạn", get: neg(R(30)) }], barMode: "stacked" },
+        { title: "Cơ cấu nợ phải trả có lãi", note: "Tỷ trọng", areas: [{ name: "Tiền gửi KH", get: R(57) }, { name: "Tiền gửi liên NH", get: R(55) }, { name: "Giấy tờ có giá", get: R(60) }], areaMode: "percent" },
+        { title: "Cơ cấu tài sản có lãi", note: "Tỷ trọng", areas: [{ name: "Cho vay KH", get: R(15) }, { name: "Cho vay liên NH", get: R(8) }, { name: "DM đầu tư", get: R(20) }, { name: "TS sinh lãi khác", get: R(7) }], areaMode: "percent" },
+        { title: "Cơ cấu danh mục đầu tư", note: "Tỷ trọng trái phiếu", areas: [{ name: "TPCP", get: sum(R(216), R(217)) }, { name: "TCTD", get: R(218) }, { name: "TPDN", get: R(219) }], areaMode: "percent" },
+        { title: "Nợ phải trả có lãi", note: "Tỷ đồng", bars: [{ name: "Tiền gửi KH", get: R(57) }, { name: "Tiền gửi liên NH", get: R(55) }, { name: "Giấy tờ có giá", get: R(60) }], barMode: "stacked" },
+        { title: "Tài sản có lãi", note: "Tỷ đồng", bars: [{ name: "Cho vay KH", get: R(15) }, { name: "Cho vay liên NH", get: R(8) }, { name: "DM đầu tư", get: R(20) }, { name: "TS sinh lãi khác", get: R(7) }], barMode: "stacked" },
+        { title: "Danh mục đầu tư", note: "Tỷ đồng", bars: [{ name: "TPCP", get: sum(R(216), R(217)) }, { name: "TCTD", get: R(218) }, { name: "TPDN", get: R(219) }], barMode: "stacked" },
+      ],
+    },
+    {
+      title: "Vốn chủ, nợ phải trả và cơ cấu ngành",
+      guide: "Cấu trúc nguồn vốn, cơ cấu cho vay theo ngành (quý gần nhất), trái phiếu đầu tư và vốn cấp 1.",
+      charts: [
+        { title: "Vốn chủ và nợ phải trả", note: "Tỷ đồng", bars: [{ name: "Tiền gửi KH", get: R(57) }, { name: "Nghĩa vụ phải trả khác", get: otherLiab }, { name: "Vốn chủ sở hữu", get: R(66) }], barMode: "stacked" },
+        { title: "Cơ cấu vốn chủ và nợ phải trả", note: "Tỷ trọng", areas: [{ name: "Tiền gửi KH", get: R(57) }, { name: "Nghĩa vụ phải trả khác", get: otherLiab }, { name: "Vốn chủ sở hữu", get: R(66) }], areaMode: "percent" },
+        { title: `Cơ cấu ngành chi tiết của ${d.symbol}`, note: "Quý gần nhất, top 3 ngành theo thuyết minh", pie: d.pie.detail },
+        { title: `Cơ cấu ngành của ${d.symbol}`, note: "Quý gần nhất, top 3 nhóm ngành", pie: d.pie.main },
+        { title: "Dư nợ đầu tư trái phiếu", note: "Tỷ đồng", bars: [{ name: "Trái phiếu", get: C("Dư nợ đầu tư Trái phiếu") }], barMode: "clustered" },
+        { title: "Cấu phần vốn cấp 1", note: "Tỷ đồng", bars: [{ name: "Vốn cấp 1", get: C("Cấu phần vốn cấp 1") }], barMode: "clustered" },
+        { title: "Tiền gửi của TCTD khác / nợ phải trả", note: "%", bars: [{ name: "TG TCTD / NPT", get: C("Tiền gửi của TCTD khác / Nợ phải trả") }], barMode: "clustered", barUnit: "pct" },
+      ],
+    },
+  ];
 }

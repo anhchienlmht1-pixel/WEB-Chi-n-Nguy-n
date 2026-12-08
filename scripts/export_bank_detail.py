@@ -37,6 +37,10 @@ METRICS = {
     "Thu nhập lãi thuần (NII)": "nii",
     "Thu nhập ngoài lãi (NonII)": "nonii",
     "Tổng thu nhập hoạt động (TOI)": "toi",
+    "Tăng trưởng NII YoY (%)": "niiGrowth",
+    "Tăng trưởng NonII YoY (%)": "noniiGrowth",
+    "Tăng trưởng TOI YoY (%)": "toiGrowth",
+    "Chi phí dự phòng / TOI (%)": "provToi",
     "Cho vay KHCN (%)": "loanRetail",
     "Cho vay KHDN (%)": "loanCorp",
     "Cho vay KH khác (%)": "loanOther",
@@ -71,6 +75,14 @@ ROW_ITEMS = {
     "loanShortAmt": 194,  # Cho vay ngắn hạn
     "loanMidAmt": 195,  # Cho vay trung hạn
     "loanLongAmt": 196,  # Cho vay dài hạn
+    # biểu đồ Thu nhập ngoài lãi / Lợi nhuận trước thuế
+    "feeInc": 97,  # Lãi/lỗ thuần từ hoạt động dịch vụ
+    "fxInc": 100,  # Lãi/lỗ thuần từ kinh doanh ngoại hối và vàng
+    "secTradeInc": 101,  # Lãi/lỗ thuần từ mua bán chứng khoán kinh doanh
+    "secInvInc": 102,  # Lãi/lỗ thuần từ mua bán chứng khoán đầu tư
+    "otherInc": 103,  # Lãi/lỗ thuần từ hoạt động khác
+    "provExp": 110,  # Trích lập dự phòng tổn thất tín dụng (số âm)
+    "opex": 325,  # Chi phí hoạt động (số dương; biểu đồ đảo dấu)
 }
 
 
