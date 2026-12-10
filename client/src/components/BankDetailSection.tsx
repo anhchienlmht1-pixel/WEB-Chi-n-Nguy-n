@@ -517,8 +517,7 @@ function buildGroups(d: Doc): { title: string; guide?: string; charts: Spec[] }[
         { title: "Lợi nhuận trước thuế", note: "Chi phí dự phòng, chi phí hoạt động (âm), LNTT, TOI; đường: dự phòng / TOI", bars: [{ name: "Dự phòng", get: R(110) }, { name: "Chi phí HĐ", get: neg(R(325)) }, { name: "LNTT", get: C("Lợi nhuận trước thuế (PBT)") }, { name: "TOI", get: C("Tổng thu nhập hoạt động (TOI)") }], barMode: "clustered", lines: [{ name: "Dự phòng / TOI", get: C("Chi phí dự phòng / TOI (%)") }] },
         {
           title: "Tăng trưởng thu nhập ngoài lãi",
-          multiples: true,
-          footNote: "Bỏ trống quý có kỳ gốc ≤ 0 hoặc vượt ±300%",
+          footNote: "Quý có kỳ gốc ≤ 0 hoặc vượt ±300% được nối thẳng qua",
           note: "Từng nguồn, so với cùng quý năm trước",
           lines: [{ name: "Dịch vụ", get: growthOk([97], 4) }, { name: "Ngoại hối", get: growthOk([100], 4) }, { name: "Chứng khoán", get: growthOk([101, 102], 4) }, { name: "Khác", get: growthOk([103], 4) }],
         },
