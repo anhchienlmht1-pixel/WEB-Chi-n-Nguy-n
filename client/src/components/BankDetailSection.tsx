@@ -259,7 +259,10 @@ function MultiBlock({ lines, quarters, foot }: { lines: S[]; quarters: string[];
     <div className="mt-3 flex flex-1 flex-col">
       <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-3">
         {lines.map((l) => {
-          const data = quarters.map((q, i) => ({ q: qShort(q), v: l.get(i) }));
+          const data = quarters.map((q, i) => {
+            const v = l.get(i);
+            return { q: qShort(q), v, na: v == null ? 0 : null };
+          });
           let last: { v: number; q: string } | null = null;
           for (let i = data.length - 1; i >= 0 && !last; i--) if (data[i].v != null) last = { v: data[i].v as number, q: data[i].q };
           // thang tròn số: đỉnh và đáy làm tròn lên bậc 1–2–5, kèm vạch 0
@@ -279,10 +282,11 @@ function MultiBlock({ lines, quarters, foot }: { lines: S[]; quarters: string[];
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={data} margin={{ top: 6, right: 14, bottom: 0, left: 0 }} barCategoryGap="18%">
                     <CartesianGrid vertical={false} stroke={GRID} />
-                    <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={false} ticks={[data[0]?.q, data[data.length - 1]?.q]} interval={0} />
+                    <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={false} ticks={data.filter((_, i) => (data.length - 1 - i) % 4 === 0).map((x) => x.q)} interval={0} />
                     <YAxis tick={tick} tickLine={false} axisLine={false} width={42} ticks={yt} interval={0} tickFormatter={(v: number) => `${vn(v * 100, 0)}%`} domain={[bot, top]} />
                     <ReferenceLine y={0} stroke={AXIS} strokeOpacity={0.5} />
                     <Tooltip cursor={{ fill: "rgba(16,185,129,0.06)" }} formatter={(v) => [f(Number(v)), l.name]} />
+                    <Line dataKey="na" stroke="none" dot={{ r: 2, fill: AXIS, strokeWidth: 0 }} activeDot={false} isAnimationActive={false} legendType="none" tooltipType="none" />
                     <Bar dataKey="v" name={l.name} maxBarSize={10} isAnimationActive={false}>
                       {data.map((x, i) => (
                         <Cell key={i} fill={(x.v ?? 0) >= 0 ? "#10b981" : "#e11d48"} />
@@ -296,6 +300,7 @@ function MultiBlock({ lines, quarters, foot }: { lines: S[]; quarters: string[];
         })}
       </div>
       <p className="mt-2 text-right text-[0.7rem] text-[var(--sm-mut)]">
+        <i className="mr-1 inline-block size-1.5 rounded-full align-middle" style={{ background: AXIS }} />
         {foot ?? ""} · mỗi ô một thang riêng
       </p>
     </div>
