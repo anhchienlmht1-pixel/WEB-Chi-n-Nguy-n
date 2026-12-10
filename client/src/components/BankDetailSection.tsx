@@ -44,6 +44,12 @@ interface Spec {
   areaMode?: "percent" | "value";
   /** giới hạn trục % (tăng trưởng trên nền gần 0 cho số rất lớn) */
   clip?: [number, number];
+  /** đường gãy khúc có điểm, không nối qua quý trống (dùng cho tăng trưởng dao động mạnh) */
+  jagged?: boolean;
+  /** mỗi chuỗi một ô nhỏ riêng (cột xanh/đỏ theo dấu) thay vì chồng nhiều đường lên một biểu đồ */
+  multiples?: boolean;
+  /** ghi chú chân thẻ thay cho dòng "Trục cắt ở…" mặc định */
+  footNote?: string;
   pie?: { name: string; pct: number | null }[];
 }
 
@@ -149,6 +155,8 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
 
       {spec.pie ? (
         <PieBlock items={spec.pie} />
+      ) : spec.multiples ? (
+        <MultiBlock lines={spec.lines ?? []} quarters={quarters} foot={spec.footNote} />
       ) : (
         <>
           <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-1.5">
@@ -192,15 +200,15 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
                     <Line
                       key={x.key}
                       yAxisId={rightAxis ? "p" : "a"}
-                      type="monotone"
+                      type={spec.jagged ? "linear" : "monotone"}
                       dataKey={x.key}
                       name={x.s.name}
                       stroke={x.color}
-                      strokeWidth={x.s.dashed ? 1.5 : 2.25}
+                      strokeWidth={x.s.dashed ? 1.5 : spec.jagged ? 1.75 : 2.25}
                       strokeDasharray={x.s.dashed ? "5 4" : undefined}
-                      dot={false}
+                      dot={spec.jagged ? { r: 2.5, strokeWidth: 0, fill: x.color } : false}
                       activeDot={{ r: 3.5 }}
-                      connectNulls
+                      connectNulls={!spec.jagged}
                       isAnimationActive={false}
                     />
                   ))}
@@ -227,12 +235,69 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
             ))}
           </div>
           <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">
-            {spec.clip ? "Trục cắt ở −100% / 200% · " : ""}
+            {spec.footNote ? `${spec.footNote} · ` : spec.clip ? "Trục cắt ở −100% / 200% · " : ""}
             {hasBars || hasArea ? (leftUnit === "pct" ? "Trục trái: %" : "Trục trái: tỷ đồng") : "%"}
             {rightAxis ? " · trục phải: %" : ""} · số ở trên: {quarters[quarters.length - 1]}
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+// Ô nhỏ cho từng chuỗi tăng trưởng: cột xanh khi tăng, đỏ khi giảm, mỗi ô một thang riêng
+function niceUp(x: number) {
+  if (x <= 0) return 0;
+  const e = Math.pow(10, Math.floor(Math.log10(x)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * e >= x - 1e-12) return m * e;
+  return 10 * e;
+}
+
+function MultiBlock({ lines, quarters, foot }: { lines: S[]; quarters: string[]; foot?: string }) {
+  const f = fmt("pct", 1);
+  return (
+    <div className="mt-3 flex flex-1 flex-col">
+      <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-3">
+        {lines.map((l) => {
+          const data = quarters.map((q, i) => ({ q: qShort(q), v: l.get(i) }));
+          let last: { v: number; q: string } | null = null;
+          for (let i = data.length - 1; i >= 0 && !last; i--) if (data[i].v != null) last = { v: data[i].v as number, q: data[i].q };
+          // thang tròn số: đỉnh và đáy làm tròn lên bậc 1–2–5, kèm vạch 0
+          const vals = data.map((x) => x.v).filter((v): v is number => v != null);
+          const top = niceUp(Math.max(0, ...vals)), bot = -niceUp(-Math.min(0, ...vals));
+          const yt = [bot, 0, top].filter((v, i, a) => a.indexOf(v) === i);
+          return (
+            <div key={l.name} className="flex min-w-0 flex-col">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="truncate text-[0.78rem] text-[var(--sm-egg2)]">{l.name}</span>
+                <span className="shrink-0 text-[0.85rem] font-semibold tabular-nums" style={{ color: last == null ? "var(--sm-mut)" : last.v >= 0 ? "#10b981" : "#e11d48" }}>
+                  {last ? f(last.v) : "—"}
+                  {last && last.q !== qShort(quarters[quarters.length - 1]) && <span className="ml-1 text-[0.66rem] font-normal text-[var(--sm-mut)]">({last.q})</span>}
+                </span>
+              </div>
+              <div className="mt-1 min-h-24 flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={data} margin={{ top: 6, right: 14, bottom: 0, left: 0 }} barCategoryGap="18%">
+                    <CartesianGrid vertical={false} stroke={GRID} />
+                    <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={false} ticks={[data[0]?.q, data[data.length - 1]?.q]} interval={0} />
+                    <YAxis tick={tick} tickLine={false} axisLine={false} width={42} ticks={yt} interval={0} tickFormatter={(v: number) => `${vn(v * 100, 0)}%`} domain={[bot, top]} />
+                    <ReferenceLine y={0} stroke={AXIS} strokeOpacity={0.5} />
+                    <Tooltip cursor={{ fill: "rgba(16,185,129,0.06)" }} formatter={(v) => [f(Number(v)), l.name]} />
+                    <Bar dataKey="v" name={l.name} maxBarSize={10} isAnimationActive={false}>
+                      {data.map((x, i) => (
+                        <Cell key={i} fill={(x.v ?? 0) >= 0 ? "#10b981" : "#e11d48"} />
+                      ))}
+                    </Bar>
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-right text-[0.7rem] text-[var(--sm-mut)]">
+        {foot ?? ""} · mỗi ô một thang riêng
+      </p>
     </div>
   );
 }
@@ -360,6 +425,16 @@ function buildGroups(d: Doc): { title: string; guide?: string; charts: Spec[] }[
     const old = rows.reduce<number | null>((a, n) => (Rk(n, kb) == null ? a : (a ?? 0) + (Rk(n, kb) as number)), null);
     return now == null || old == null || old === 0 ? null : (now - old) / old;
   };
+  // tăng trưởng chỉ khi có ý nghĩa: quý gốc dương và mức tăng trong ±300% (quý gốc ≤ 0 hoặc quá nhỏ thì bỏ trống)
+  const growthOk = (rows: number[], back: number): Getter => {
+    const g = growthRaw(rows, back);
+    return (i) => {
+      const k = i + off;
+      const old = rows.reduce<number | null>((a, n) => (Rk(n, k - back) == null ? a : (a ?? 0) + (Rk(n, k - back) as number)), null);
+      const v = g(i);
+      return v == null || old == null || old <= 0 || Math.abs(v) > 3 ? null : v;
+    };
+  };
   const vsTb = (title: string, name: string, note?: string): Spec => ({
     title,
     note: note ?? `${title} của ngân hàng so với trung bình ngành`,
@@ -435,7 +510,13 @@ function buildGroups(d: Doc): { title: string; guide?: string; charts: Spec[] }[
         { title: "Cơ cấu thu nhập hoạt động", note: "Tỷ trọng NII và NonII trong TOI", bars: [{ name: "Lãi thuần (NII)", get: C("Thu nhập lãi thuần (NII)") }, { name: "Ngoài lãi (NonII)", get: C("Thu nhập ngoài lãi (NonII)") }], barMode: "percent" },
         { title: "Thu nhập ngoài lãi", note: "Theo nguồn; đường: tăng trưởng NonII so với cùng kỳ", bars: [{ name: "Dịch vụ", get: R(97) }, { name: "Ngoại hối", get: R(100) }, { name: "Chứng khoán", get: sum(R(101), R(102)) }, { name: "Khác", get: R(103) }], barMode: "stacked", lines: [{ name: "NonII YoY", get: C("Tăng trưởng NonII YoY (%)") }] },
         { title: "Lợi nhuận trước thuế", note: "Chi phí dự phòng, chi phí hoạt động (âm), LNTT, TOI; đường: dự phòng / TOI", bars: [{ name: "Dự phòng", get: R(110) }, { name: "Chi phí HĐ", get: neg(R(325)) }, { name: "LNTT", get: C("Lợi nhuận trước thuế (PBT)") }, { name: "TOI", get: C("Tổng thu nhập hoạt động (TOI)") }], barMode: "clustered", lines: [{ name: "Dự phòng / TOI", get: C("Chi phí dự phòng / TOI (%)") }] },
-        { title: "Tăng trưởng thu nhập ngoài lãi", clip: [-1, 2], note: "Từng nguồn, so với cùng quý năm trước", lines: [{ name: "Dịch vụ", get: growthRaw([97], 4) }, { name: "Ngoại hối", get: growthRaw([100], 4) }, { name: "Chứng khoán", get: growthRaw([101, 102], 4) }, { name: "Khác", get: growthRaw([103], 4) }] },
+        {
+          title: "Tăng trưởng thu nhập ngoài lãi",
+          multiples: true,
+          footNote: "Bỏ trống quý có kỳ gốc ≤ 0 hoặc vượt ±300%",
+          note: "Từng nguồn, so với cùng quý năm trước",
+          lines: [{ name: "Dịch vụ", get: growthOk([97], 4) }, { name: "Ngoại hối", get: growthOk([100], 4) }, { name: "Chứng khoán", get: growthOk([101, 102], 4) }, { name: "Khác", get: growthOk([103], 4) }],
+        },
         { title: "Nợ xấu - NPL", note: "Cột: nợ nhóm 2 và NPL (%); đường: LLR", bars: [{ name: "Nợ nhóm 2", get: C("Nợ nhóm 2 (%)") }, { name: "NPL", get: C("NPL (%)") }], barMode: "stacked", barUnit: "pct", lines: [{ name: "LLR", get: C("LLR (%)") }] },
         { title: "Tỷ lệ nợ xấu hình thành mới", note: "Cột: nợ xấu hình thành mới, trích lập / cho vay; đường: LLR", bars: [{ name: "Nợ xấu mới", get: C("Nợ xấu hình thành mới (%)") }, { name: "Trích lập / cho vay", get: C("Trích lập/Cho vay (%)") }], barMode: "clustered", barUnit: "pct", lines: [{ name: "LLR", get: C("LLR (%)") }] },
         { title: "Cơ cấu nợ", note: "Nợ nhóm 2–5, tỷ đồng", bars: [{ name: "Cần chú ý", get: R(189) }, { name: "Dưới tiêu chuẩn", get: R(190) }, { name: "Nghi ngờ", get: R(191) }, { name: "Có khả năng mất vốn", get: R(192) }], barMode: "stacked" },
