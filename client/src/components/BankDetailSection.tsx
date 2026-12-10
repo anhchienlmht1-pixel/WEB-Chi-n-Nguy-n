@@ -159,23 +159,7 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
         <MultiBlock lines={spec.lines ?? []} quarters={quarters} foot={spec.footNote} />
       ) : (
         <>
-          <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-1.5">
-            {series.map((x) => {
-              const [v, at] = lastOf(x.key);
-              return (
-                <div key={x.key} className="min-w-0">
-                  <p className="truncate text-[0.72rem] text-[var(--sm-mut)]" title={x.s.name}>
-                    {x.s.name}
-                  </p>
-                  <p className="text-[0.92rem] font-semibold tabular-nums" style={{ color: x.kind === "line" ? x.color : "var(--sm-egg)" }}>
-                    {v != null ? x.f(v) : "—"}
-                    {at && <span className="ml-1 text-[0.68rem] font-normal text-[var(--sm-mut)]">({at})</span>}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-2 min-h-52 flex-1">
+          <div className="mt-3 min-h-52 flex-1">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={shown} margin={{ top: 6, right: rightAxis ? 0 : 16, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
                 <CartesianGrid vertical={false} stroke={GRID} />
@@ -216,7 +200,7 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
             </ResponsiveContainer>
           </div>
           {/* chú thích cấu phần biểu đồ, đặt dưới trục giờ */}
-          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[0.75rem] text-[var(--sm-egg2)]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.78rem] text-[var(--sm-egg2)]">
             {series.map((x) => (
               <button
                 key={x.key}
@@ -231,13 +215,22 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
                   style={{ background: x.color, ...(x.s.dashed ? { background: `repeating-linear-gradient(90deg, ${x.color} 0 3px, transparent 3px 5px)` } : {}) }}
                 />
                 {x.s.name}
+                {(() => {
+                  const [v, at] = lastOf(x.key);
+                  return (
+                    <b className="font-semibold tabular-nums" style={{ color: x.kind === "line" ? x.color : "var(--sm-egg)" }}>
+                      {v != null ? x.f(v) : "—"}
+                      {at && <span className="ml-0.5 text-[0.66rem] font-normal text-[var(--sm-mut)]">({at})</span>}
+                    </b>
+                  );
+                })()}
               </button>
             ))}
           </div>
           <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">
             {spec.footNote ? `${spec.footNote} · ` : spec.clip ? "Trục cắt ở −100% / 200% · " : ""}
             {hasBars || hasArea ? (leftUnit === "pct" ? "Trục trái: %" : "Trục trái: tỷ đồng") : "%"}
-            {rightAxis ? " · trục phải: %" : ""} · số ở trên: {quarters[quarters.length - 1]}
+            {rightAxis ? " · trục phải: %" : ""} · số cạnh tên: {quarters[quarters.length - 1]}
           </p>
         </>
       )}
