@@ -132,10 +132,6 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
   // nhãn trục quý: cách đều 2 quý, tính lùi từ quý mới nhất (Q3/26, Q1/26, Q3/25, …) để không quý nào bị nhảy cóc
   const xTicks = rows.filter((_, i) => (rows.length - 1 - i) % 2 === 0).map((r) => r.q as string);
 
-  const lastOf = (k: string): [number | null, string | null] => {
-    for (let i = rows.length - 1; i >= 0; i--) if (typeof rows[i][k] === "number") return [rows[i][k] as number, i === rows.length - 1 ? null : (rows[i].q as string)];
-    return [null, null];
-  };
   const fmts = Object.fromEntries(series.map((x) => [x.key, x.f]));
   const hasBars = series.some((x) => x.kind === "bar");
   const hasArea = series.some((x) => x.kind === "area");
@@ -215,22 +211,13 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
                   style={{ background: x.color, ...(x.s.dashed ? { background: `repeating-linear-gradient(90deg, ${x.color} 0 3px, transparent 3px 5px)` } : {}) }}
                 />
                 {x.s.name}
-                {(() => {
-                  const [v, at] = lastOf(x.key);
-                  return (
-                    <b className="font-semibold tabular-nums" style={{ color: x.kind === "line" ? x.color : "var(--sm-egg)" }}>
-                      {v != null ? x.f(v) : "—"}
-                      {at && <span className="ml-0.5 text-[0.66rem] font-normal text-[var(--sm-mut)]">({at})</span>}
-                    </b>
-                  );
-                })()}
               </button>
             ))}
           </div>
           <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">
             {spec.footNote ? `${spec.footNote} · ` : spec.clip ? "Trục cắt ở −100% / 200% · " : ""}
             {hasBars || hasArea ? (leftUnit === "pct" ? "Trục trái: %" : "Trục trái: tỷ đồng") : "%"}
-            {rightAxis ? " · trục phải: %" : ""} · số cạnh tên: {quarters[quarters.length - 1]}
+            {rightAxis ? " · trục phải: %" : ""}{" · rê chuột để xem số từng quý"}
           </p>
         </>
       )}
