@@ -18,6 +18,7 @@ const C_POS_BAR = "rgba(56,120,190,0.5)";
 const C_NEG_BAR = "rgba(192,38,45,0.5)";
 const TICK = { fontSize: 12, fill: "var(--sm-egg2)" } as const;
 const GRID = "var(--sm-chart-grid)";
+const RATE_ON = false;
 
 interface Deposit {
   source: string;
@@ -76,6 +77,9 @@ export default function EarningsYieldChart() {
   const [dep, setDep] = useState<Deposit | null>(null);
   const [range, setRange] = useState<R>("all");
   useEffect(() => {
+    // Tạm tắt: lãi suất niêm yết trên SSI đứng yên, thấp hơn nhiều mức thực tế (MBS: ~8,45% cuối 9/2026).
+    // Bật lại khi có chuỗi lãi suất đúng.
+    if (!RATE_ON) return;
     fetch("/data/deposit-rates.json")
       .then((r) => (r.ok ? r.json() : null))
       .then(setDep)
@@ -128,13 +132,15 @@ export default function EarningsYieldChart() {
           </p>
         </div>
         <div className="flex items-start gap-5">
-          <dl className="grid grid-cols-3 gap-x-6 text-[0.82rem]">
+          <dl className={`grid gap-x-6 text-[0.82rem] ${dep ? "grid-cols-3" : "grid-cols-1"}`}>
             <div>
               <dt className="text-[var(--sm-mut)]">E/P VN-Index</dt>
               <dd className="text-[1.2rem] font-semibold tabular-nums" style={{ color: C_EP }}>
                 {last?.ep != null ? `${vn(last.ep, 2)}%` : "—"}
               </dd>
             </div>
+{dep && (
+            <>
             <div>
               <dt className="text-[var(--sm-mut)]">Lãi suất huy động</dt>
               <dd className="text-[1.2rem] font-semibold tabular-nums" style={{ color: C_RATE }}>
@@ -147,6 +153,8 @@ export default function EarningsYieldChart() {
                 {lastRate?.spread != null ? `${lastRate.spread > 0 ? "+" : ""}${vn(lastRate.spread, 2)}` : "—"}
               </dd>
             </div>
+            </>
+          )}
           </dl>
           <ChartDownload name="ep-vs-lai-suat" />
         </div>
@@ -158,15 +166,19 @@ export default function EarningsYieldChart() {
             <i className="inline-block h-[3px] w-4 rounded-full" style={{ background: C_EP }} />
             E/P VN-Index (1 / P/E trượt 4 quý)
           </span>
+{dep && (
           <span className="flex items-center gap-1.5">
             <i className="inline-block h-[3px] w-4 rounded-full" style={{ background: C_RATE }} />
             Lãi suất huy động 6–12 tháng NHTMCP
           </span>
+          )}
+{dep && (
           <span className="flex items-center gap-1.5">
             <i className="inline-block size-3 rounded-[3px]" style={{ background: C_POS_BAR }} />
             <i className="-ml-1 inline-block size-3 rounded-[3px]" style={{ background: C_NEG_BAR }} />
             Chênh lệch E/P − lãi suất (cột, trục phải, điểm %)
           </span>
+          )}
         </div>
         <div role="group" aria-label="Khoảng thời gian" className="inline-flex rounded-full bg-[rgba(127,120,90,0.12)] p-0.5 text-[0.8rem]">
           {RANGES.map((x) => (
@@ -222,7 +234,7 @@ export default function EarningsYieldChart() {
       )}
 
       <p className="mt-3 text-[0.75rem] leading-relaxed text-[var(--sm-mut)]">
-        P/E: P/E trượt 4 quý của VN-Index theo ngày (VNDirect), lấy phiên cuối tháng, không phải P/E dự phóng. Lãi suất: {dep ? `trung bình kỳ hạn 6 và 12 tháng niêm yết của ${dep.banks.join(", ")} trên SSI, có từ ${mY(dep.months[0]?.m ?? "")}, cập nhật ${dep.updated.split("-").reverse().join("/")}` : "chưa tải được"}
+        P/E: P/E trượt 4 quý của VN-Index theo ngày (VNDirect), lấy phiên cuối tháng, không phải P/E dự phóng. Lãi suất: {dep ? `trung bình kỳ hạn 6 và 12 tháng niêm yết của ${dep.banks.join(", ")} trên SSI, có từ ${mY(dep.months[0]?.m ?? "")}, cập nhật ${dep.updated.split("-").reverse().join("/")}` : "đang chờ nguồn số liệu đúng (lãi suất niêm yết trên SSI thấp hơn nhiều mức thực tế nên tạm chưa đưa lên)"}
         . Lãi suất niêm yết có thể thấp hơn mức thực trả. Số liệu tham khảo, không phải khuyến nghị.
       </p>
     </section>
