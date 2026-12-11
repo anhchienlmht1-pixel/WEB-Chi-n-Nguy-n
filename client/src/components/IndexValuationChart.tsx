@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Brush, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fetchHistory, fetchIndexValuation } from "../api/client";
 import { usePolling } from "../hooks/usePolling";
 
@@ -13,14 +13,9 @@ const C_PE = "#16a34a";
 const C_PB = "#f26b2a";
 const TICK = { fontSize: 12, fill: "var(--sm-egg2)" } as const;
 
-const RANGES = [
-  { id: "0.5", label: "6T", years: 0.5 },
-  { id: "1", label: "1N", years: 1 },
-  { id: "3", label: "3N", years: 3 },
-  { id: "5", label: "5N", years: 5 },
-  { id: "10", label: "10N", years: 10 },
-] as const;
-type R = (typeof RANGES)[number]["id"];
+// khung mặc định khi mở: 3 năm gần nhất; kéo thanh trượt bên dưới (hoặc kéo ngang trên biểu đồ) để xem giai đoạn khác
+const DEFAULT_DAYS = 3 * 250;
+const MIN_DAYS = 40;
 
 const vn = (n: number, d = 1) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const mY = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
@@ -76,20 +71,45 @@ function Tip({ active, payload, label }: { active?: boolean; payload?: { payload
 }
 
 export default function IndexValuationChart() {
-  const [range, setRange] = useState<R>("3");
   const val = usePolling(fetchValuation, [], 6 * 3600_000);
-  const years = RANGES.find((r) => r.id === range)!.years;
-  const idx = usePolling(() => fetchHistory("VNINDEX", years > 5 ? "MAX" : "5Y"), [years > 5], 3600_000);
+  const idx = usePolling(() => fetchHistory("VNINDEX", "MAX"), [], 3600_000);
 
-  const rows = useMemo<Row[]>(() => {
-    const from = new Date(Date.now() - years * 365.25 * 86400_000).toISOString().slice(0, 10);
+  // toàn bộ lịch sử từ 12/2017 (ngày có P/E hoặc điểm chỉ số)
+  const all = useMemo<Row[]>(() => {
     const im = new Map<string, number>();
     for (const p of idx.data?.points ?? []) if (p.close > 0) im.set(ictDay(p.time), p.close);
     const vm = new Map((val.data ?? []).map((p) => [p.d, p] as const));
-    const days = [...new Set([...im.keys(), ...vm.keys()])].filter((d) => d >= from).sort();
-    const all = days.map((d) => ({ d, idx: im.get(d) ?? null, pe: vm.get(d)?.pe ?? null, pb: vm.get(d)?.pb ?? null }));
-    return all.length > 1400 ? all.filter((_, i) => i % 3 === 0 || i === all.length - 1) : all;
-  }, [val.data, idx.data, years]);
+    const first = val.data?.[0]?.d ?? "2017-12-01";
+    const days = [...new Set([...im.keys(), ...vm.keys()])].filter((d) => d >= first).sort();
+    return days.map((d) => ({ d, idx: im.get(d) ?? null, pe: vm.get(d)?.pe ?? null, pb: vm.get(d)?.pb ?? null }));
+  }, [val.data, idx.data]);
+
+  // khung đang xem [a, b] theo chỉ số ngày trong `all`
+  const [win, setWin] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    if (all.length && !win) setWin([Math.max(0, all.length - DEFAULT_DAYS), all.length - 1]);
+  }, [all.length, win]);
+  const [a, b] = win ?? [0, Math.max(0, all.length - 1)];
+  const rows = useMemo(() => all.slice(a, b + 1), [all, a, b]);
+
+  // kéo ngang trên biểu đồ để dời khung
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; a: number; b: number } | null>(null);
+  const onDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    drag.current = { x: e.clientX, a, b };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || !box.current) return;
+    const w = box.current.clientWidth - 130;
+    const len = d.b - d.a;
+    let shift = Math.round(((d.x - e.clientX) / Math.max(1, w)) * len);
+    shift = Math.max(-d.a, Math.min(all.length - 1 - d.b, shift));
+    if (shift !== 0 || a !== d.a) setWin([d.a + shift, d.b + shift]);
+  };
+  const onUp = () => (drag.current = null);
 
   // VN-Index chiếm khoảng 60% phía trên, P/E và P/B khoảng 38% phía dưới của cùng một khung
   const axes = useMemo(() => {
@@ -112,31 +132,29 @@ export default function IndexValuationChart() {
     return { idxDomain, idxTicks: iT, pe: lower("pe"), pb: lower("pb") };
   }, [rows]);
 
-  const xTicks = rows.length ? Array.from({ length: 12 }, (_, i) => rows[Math.round(((i + 0.5) / 12) * (rows.length - 1))].d) : [];
-  const last = [...rows].reverse().find((r) => r.pe != null);
+  const xTicks = rows.length ? Array.from({ length: 10 }, (_, i) => rows[Math.round(((i + 0.5) / 10) * (rows.length - 1))].d) : [];
+  const span = rows.length ? `${dmy(rows[0].d)} – ${dmy(rows[rows.length - 1].d)}` : "";
+  const last = [...all].reverse().find((r) => r.pe != null);
   const loading = (val.loading && !val.data) || (idx.loading && !idx.data);
 
   return (
     <section className={`${CARD} p-5`} aria-label="Định giá VN-Index">
       <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
-        <div className="flex gap-1.5">
-          {RANGES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              aria-pressed={r.id === range}
-              onClick={() => setRange(r.id)}
-              className={`rounded-md border px-3 py-1 text-[0.85rem] transition-colors ${r.id === range ? "border-[var(--chart-1)] bg-[var(--chart-1)] font-semibold text-white" : "border-[var(--sm-line)] text-[var(--sm-egg2)] hover:text-[var(--sm-egg)]"}`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <p className="text-[0.8rem] text-[var(--sm-mut)]">
+          Đang xem <b className="font-semibold text-[var(--sm-egg)]">{span}</b>
+        </p>
         <h2 className="text-center text-[1.25rem] font-semibold text-[var(--sm-egg)]">Định giá VN-Index</h2>
         <p className="text-[0.8rem] text-[var(--sm-mut)] md:text-right">{last ? `Đến ${dmy(last.d)} · P/E ${vn(last.pe!, 1)} · P/B ${vn(last.pb ?? 0, 2)}` : ""}</p>
       </div>
 
-      <div className="relative mt-3 h-[480px]">
+      <div
+        ref={box}
+        className="relative mt-3 h-[480px] cursor-grab touch-pan-y select-none outline-none [&_*]:outline-none active:cursor-grabbing"
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+      >
         {val.error && !val.data ? (
           <p className="grid h-full place-items-center text-[0.9rem] text-[var(--sm-mut)]">Chưa tải được số liệu định giá</p>
         ) : loading ? (
@@ -160,6 +178,39 @@ export default function IndexValuationChart() {
           </>
         )}
       </div>
+
+      {/* thanh trượt chọn giai đoạn: kéo cả khung để dời, kéo 2 mép để thu hẹp / mở rộng */}
+      {all.length > 1 && (
+        <div className="mt-2 h-[64px] pr-[72px] pl-[56px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={all} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+              <Brush
+                dataKey="d"
+                height={56}
+                startIndex={a}
+                endIndex={b}
+                travellerWidth={10}
+                stroke={C_IDX}
+                fill="var(--sm-chart)"
+                tickFormatter={(d: string) => mY(d)}
+                onChange={(r: { startIndex?: number; endIndex?: number }) => {
+                  if (r.startIndex == null || r.endIndex == null) return;
+                  const s0 = r.startIndex,
+                    e0 = r.endIndex;
+                  if (e0 - s0 < MIN_DAYS) return;
+                  if (s0 !== a || e0 !== b) setWin([s0, e0]);
+                }}
+              >
+                <LineChart data={all}>
+                  <YAxis hide domain={["dataMin", "dataMax"]} />
+                  <Line type="linear" dataKey="idx" stroke={C_IDX} strokeOpacity={0.55} strokeWidth={1} dot={false} connectNulls isAnimationActive={false} />
+                </LineChart>
+              </Brush>
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      <p className="mt-1 text-center text-[0.75rem] text-[var(--sm-mut)]">Kéo ngang trên biểu đồ hoặc kéo khung ở thanh trượt để xem giai đoạn khác; kéo 2 mép khung để thu hẹp hay mở rộng.</p>
 
       <div className="mt-3 flex justify-center gap-6 text-[0.9rem] text-[var(--sm-egg)]">
         {[
