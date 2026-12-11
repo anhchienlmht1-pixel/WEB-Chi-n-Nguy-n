@@ -8,6 +8,7 @@ import { scanBuySignalsWithSession } from "../signals/trendScanner.js";
 import { getTradeJournal } from "../signals/tradeJournal.js";
 import { getSectorWaves, getWaveTails, isComplete } from "../signals/sectorWaves.js";
 import { scanMovingAverages } from "../signals/maScanner.js";
+import { scanTightBases } from "../signals/baseScanner.js";
 import { buildFundInsight } from "../signals/fundInsight.js";
 import { buildHoseBreadth } from "../signals/hoseBreadth.js";
 import { buildForeignFlows } from "../signals/foreignFlows.js";
@@ -66,6 +67,8 @@ await run("wave-tails", async () => {
   return t;
 });
 await run("ma-scan", () => scanMovingAverages());
+// cổ phiếu siết nền (nền giá co hẹp) cho trang Tín hiệu
+await run("tight-bases", () => scanTightBases());
 await run("fund-insight", () => buildFundInsight());
 await run("hose-breadth", () => buildHoseBreadth());
 await run("foreign-flows", () => buildForeignFlows());

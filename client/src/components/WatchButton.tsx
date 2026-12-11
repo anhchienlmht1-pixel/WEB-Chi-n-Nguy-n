@@ -20,7 +20,7 @@ export default function WatchButton({ symbol }: { symbol: string }) {
       aria-label={label}
       aria-pressed={watched}
       // Bare star, no box: faint until the row is hovered or it's watched.
-      className={`flex h-11 w-8 shrink-0 items-center justify-center transition-colors duration-200 ${
+      className={`flex h-11 w-8 shrink-0 items-center justify-center !border-0 !shadow-none transition-colors duration-200 ${
         watched ? "text-brand-700" : "text-slate-400 hover:text-brand-700 group-hover:text-slate-600"
       }`}
     >

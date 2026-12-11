@@ -385,6 +385,36 @@ export async function fetchMaScan(): Promise<MaScanHit[]> {
   return data.items;
 }
 
+// Cổ phiếu siết nền (tính sẵn sau phiên, xem server/src/signals/baseScanner.ts)
+export interface TightBase {
+  symbol: string;
+  name: string;
+  exchange: string;
+  price: number;
+  changePercent: number;
+  range20: number;
+  range2: number | null;
+  range3: number | null;
+  contracting: boolean;
+  volRatio: number | null;
+  value20: number;
+  ma50: number | null;
+  ma200: number | null;
+  toPivot: number;
+  pivot: number;
+  toHigh52: number | null;
+  spark: number[];
+}
+export interface TightBaseScan {
+  sessionDate: string;
+  scanned: number;
+  items: TightBase[];
+}
+export async function fetchTightBases(): Promise<TightBaseScan> {
+  const { data } = await api.get("/tight-bases", { timeout: 20_000 });
+  return data;
+}
+
 export interface FlowDay {
   date: string;
   buy: number;

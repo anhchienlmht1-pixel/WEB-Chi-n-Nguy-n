@@ -19,6 +19,7 @@ import { getMarketBacktest, getMarketOOS, getSectorWaves, getSectorWavesLive, is
 import { isSettlingWindow, lastClosedSessionDate } from "../signals/sessionClose.js";
 import { getTradeJournal } from "../signals/tradeJournal.js";
 import { scanMovingAverages } from "../signals/maScanner.js";
+import type { TightBaseScan } from "../signals/baseScanner.js";
 import { fetchVndirectLogos, fetchVndirectCompanyProfilesRaw } from "../providers/vndirectLogos.js";
 import { fetchDomainFavicons, debugFaviconForDomain } from "../providers/domainFavicons.js";
 import { getCafefLogo, debugCafefLogo, isValidLogoSymbol } from "../providers/cafefLogos.js";
@@ -633,6 +634,20 @@ router.get(
     );
     edgeCache(res, 3600, 86400);
     res.json({ items: data });
+  })
+);
+
+// Cổ phiếu siết nền: chỉ đọc bản tính sẵn sau phiên (quét ~700 mã quá nặng cho máy chủ web)
+router.get(
+  "/tight-bases",
+  asyncHandler(async (_req, res) => {
+    const data = await cached("tight-bases", 30 * 60, async () => loadPrecomputed<TightBaseScan>("tight-bases"), { staleOnError: true });
+    if (!data) {
+      res.status(503).json({ error: "Chưa có dữ liệu siết nền, job tính sẵn sẽ tạo sau phiên." });
+      return;
+    }
+    edgeCache(res, 1800, 86400);
+    res.json(data);
   })
 );
 

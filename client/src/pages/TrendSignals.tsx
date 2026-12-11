@@ -6,6 +6,7 @@ import { SonMaiKpis, dmy, useMarketTrend, useSignalData } from "../components/So
 import SignalSidePanel from "../components/SignalSidePanel";
 import { MethodSteps, SectionHead } from "../components/HomeSections";
 import PageHeader from "../components/PageHeader";
+import TightBaseScanner from "../components/TightBaseScanner";
 
 const DEFAULT_SYMBOL = "VNINDEX";
 
@@ -117,6 +118,16 @@ export default function TrendSignals() {
             </div>
           </div>
           <p className="mt-2 text-[0.8rem] text-[var(--sm-mut)]">Tam giác xanh là điểm mua, đỏ là điểm đóng lệnh của hệ thống; thẻ viền vàng là điểm mua gần nhất. Bấm mã ở cột phải để đổi biểu đồ.</p>
+        </section>
+
+        {/* 4. Cổ phiếu siết nền + danh sách theo dõi */}
+        <section aria-label="Cổ phiếu siết nền" className="mt-14">
+          <SectionHead
+            title="Cổ phiếu siết nền"
+            id="siet-nen"
+            lead="Mã có biên độ dao động 20 phiên gần nhất hẹp, lọc thêm theo thanh khoản, đường trung bình và khối lượng. Bấm ngôi sao để đưa vào danh sách theo dõi."
+          />
+          <TightBaseScanner symbol={chartSymbol} onPick={pick} />
         </section>
 
         {/* 5. Phương pháp */}
