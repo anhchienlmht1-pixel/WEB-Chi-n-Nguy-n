@@ -13,6 +13,7 @@ import { buildFundInsight } from "../signals/fundInsight.js";
 import { buildHoseBreadth } from "../signals/hoseBreadth.js";
 import { buildForeignFlows } from "../signals/foreignFlows.js";
 import { getIndexValuation } from "../providers/indexValuation.js";
+import { getHistoryWithFallback } from "../providers/fallback.js";
 import { lastClosedSessionDate } from "../signals/sessionClose.js";
 import { readPrecomputed, writePrecomputed as writeBlob, type PrecomputeMeta, type PrecomputedName } from "../signals/precomputed.js";
 
@@ -75,6 +76,15 @@ await run("foreign-flows", () => buildForeignFlows());
 // P/E, P/B VN-Index: Vietcap trả rỗng khi gọi từ Cloudflare nên tính sẵn ở đây, máy chủ web chỉ đọc
 await run("index-valuation", async () => {
   const points = await getIndexValuation("VNINDEX");
+  // kèm điểm đóng cửa VN-Index theo ngày (KBS/VPS) để đối chiếu định giá với điểm số
+  try {
+    const { points: h } = await getHistoryWithFallback("VNINDEX", "MAX");
+    const close = new Map(h.map((p) => [new Date(Date.parse(p.time) + 7 * 3600_000).toISOString().slice(0, 10), p.close]));
+    for (const p of points) (p as { close?: number | null }).close = close.get(p.d) ?? null;
+    console.log(`  index-valuation: điểm VN-Index ${close.size} phiên`);
+  } catch (e) {
+    console.log(`  index-valuation: không lấy được điểm VN-Index (${e instanceof Error ? e.message : e})`);
+  }
   return { sessionDate: points[points.length - 1].d, group: "VNINDEX", points };
 });
 
