@@ -14,6 +14,7 @@ const NAV_IDLE = "border-transparent text-[var(--sm-egg2)] hover:text-[var(--sm-
 type Item = { to: string; label: string; sub: string };
 const MARKET: Item[] = [
   { to: "/toan-canh-thi-truong", label: "Toàn cảnh thị trường", sub: "Chỉ số, độ rộng, ngành, khối ngoại" },
+  { to: "/dinh-gia-thi-truong", label: "Định giá thị trường", sub: "P/E, P/B VN-Index, E/P so với lãi suất" },
   { to: "/khoi-ngoai", label: "Khối ngoại", sub: "Mua bán ròng theo phiên, mã, ngành" },
   { to: "/tin-hieu", label: "Tín hiệu", sub: "Danh mục theo xu hướng, nhật ký lệnh" },
   { to: "/song-nganh", label: "Sóng ngành", sub: "Nhịp thị trường, ngành nào đang lên" },
