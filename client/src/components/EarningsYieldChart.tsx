@@ -84,7 +84,7 @@ function Tip({ active, payload, mode }: { active?: boolean; payload?: { payload:
       <p className="mb-2 font-semibold">{label(r.d)}</p>
       <div className="space-y-1">
         {line(C_EP, "E/P VN-Index", r.ep)}
-        {line(C_EXV, "E/P không gồm Vingroup", r.exv, true)}
+        {line(C_EXV, "E/P không gồm Vingroup", r.exv, mode !== "close")}
         {line(C_RATE, "Lãi suất huy động", r.rate)}
         {r.spread != null && (
           <div className="mt-1 flex justify-between gap-6 border-t border-[var(--sm-line)] pt-1">
@@ -137,18 +137,10 @@ export default function EarningsYieldChart() {
     if (mode === "ssi") return (doc?.rows ?? []).map((r) => mkRow(r.m, r.ep, r.exv, r.rate));
     // cuối phiên: mỗi phiên một điểm; lãi suất theo tháng của phiên đó
     const rate = new Map((doc?.rows ?? []).map((r) => [r.m, r.rate]));
-    // lấy phiên cuối mỗi tuần cho đường gọn như biểu đồ gốc; điểm cuối luôn là phiên mới nhất
-    const pts = (val.data ?? []).filter((p) => p.d >= "2018-01-01" && p.pe != null && p.pe > 0);
-    const out: Row[] = [];
-    let wk = -1;
-    for (const p of pts) {
-      const w = Math.floor((Date.parse(p.d + "T00:00:00Z") / 86400000 + 3) / 7);
-      const row = mkRow(p.d, 100 / p.pe!, p.peExVin && p.peExVin > 0 ? 100 / p.peExVin : null, rate.get(p.d.slice(0, 7)) ?? null);
-      if (w === wk) out[out.length - 1] = row;
-      else out.push(row);
-      wk = w;
-    }
-    return out;
+    // mỗi phiên một điểm, đường gấp khúc theo ngày như biểu đồ Định giá VN-Index
+    return (val.data ?? [])
+      .filter((p) => p.d >= "2018-01-01" && p.pe != null && p.pe > 0)
+      .map((p) => mkRow(p.d, 100 / p.pe!, p.peExVin && p.peExVin > 0 ? 100 / p.peExVin : null, rate.get(p.d.slice(0, 7)) ?? null));
   }, [mode, doc, val.data]);
 
   const iEp = lastIdx(rows, "ep"),
@@ -207,7 +199,7 @@ export default function EarningsYieldChart() {
             Tỷ suất thu nhập E/P VN-Index (1 / P/E {mode === "close" ? "trượt 4 quý" : "dự phóng"})
           </span>
           <span className="flex items-center gap-2">
-            <i className="inline-block h-[3px] w-5" style={{ background: `repeating-linear-gradient(90deg, ${C_EXV} 0 5px, transparent 5px 8px)` }} />
+            <i className="inline-block h-[3px] w-5 rounded-full" style={{ background: mode === "close" ? C_EXV : `repeating-linear-gradient(90deg, ${C_EXV} 0 5px, transparent 5px 8px)` }} />
             E/P VN-Index không gồm Vingroup
           </span>
           <span className="flex items-center gap-2">
@@ -253,9 +245,9 @@ export default function EarningsYieldChart() {
                 <YAxis domain={[4, 12]} ticks={[4, 6, 8, 10, 12]} interval={0} tick={TICK} tickLine={false} axisLine={false} width={46} tickFormatter={(v: number) => `${v}%`} allowDataOverflow />
                 <Tooltip content={<Tip mode={mode} />} cursor={{ stroke: "var(--sm-mut)", strokeDasharray: "3 3" }} />
                 <Area dataKey="band" stroke="none" fill={F_NEG} isAnimationActive={false} activeDot={false} connectNulls={false} />
-                <Line dataKey="exv" stroke={C_EXV} strokeWidth={mode === "close" ? 1.5 : 2} strokeDasharray="7 4" dot={false} isAnimationActive={false} connectNulls={false} label={endLabel(C_EXV, "E/P trừ VIC: ", iEx)} />
-                <Line dataKey="rate" stroke={C_RATE} strokeWidth={2.75} dot={false} type={mode === "close" ? "stepAfter" : "linear"} isAnimationActive={false} connectNulls={false} label={endLabel(C_RATE, `Lãi suất ${rows[iRate]?.d ? mY(rows[iRate].d.slice(0, 7)) : ""}: `, iRate, true, iRate < iEp - 2)} />
-                <Line dataKey="ep" stroke={C_EP} strokeWidth={mode === "close" ? 1.75 : 2.5} dot={false} isAnimationActive={false} label={endLabel(C_EP, "E/P VN-Index: ", iEp)} />
+                <Line type="linear" dataKey="exv" stroke={C_EXV} strokeWidth={2} strokeDasharray={mode === "close" ? undefined : "7 4"} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "rgba(224,123,46,.25)" }} isAnimationActive={false} connectNulls={false} label={endLabel(C_EXV, "E/P trừ VIC: ", iEx)} />
+                <Line dataKey="rate" stroke={C_RATE} strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "rgba(192,38,45,.25)" }} type={mode === "close" ? "stepAfter" : "linear"} isAnimationActive={false} connectNulls={false} label={endLabel(C_RATE, `Lãi suất ${rows[iRate]?.d ? mY(rows[iRate].d.slice(0, 7)) : ""}: `, iRate, true, iRate < iEp - 2)} />
+                <Line type="linear" dataKey="ep" stroke={C_EP} strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "rgba(30,58,95,.25)" }} isAnimationActive={false} label={endLabel(C_EP, "E/P VN-Index: ", iEp)} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -283,7 +275,7 @@ export default function EarningsYieldChart() {
                 <Tooltip content={<Tip mode={mode} />} cursor={{ stroke: "var(--sm-mut)", strokeDasharray: "3 3" }} />
                 <Area dataKey="sPos" stroke="none" fill={F_POS} baseValue={0} isAnimationActive={false} activeDot={false} connectNulls={false} />
                 <Area dataKey="sNeg" stroke="none" fill={F_NEG2} baseValue={0} isAnimationActive={false} activeDot={false} connectNulls={false} />
-                <Line dataKey="spread" stroke={C_EP} strokeWidth={mode === "close" ? 1.5 : 2} dot={false} isAnimationActive={false} connectNulls={false} label={endLabel((spLast ?? 0) < 0 ? C_RATE : C_EP, "", iSp, false, iSp < iEp - 2)} />
+                <Line type="linear" dataKey="spread" stroke={C_EP} strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "rgba(30,58,95,.25)" }} isAnimationActive={false} connectNulls={false} label={endLabel((spLast ?? 0) < 0 ? C_RATE : C_EP, "", iSp, false, iSp < iEp - 2)} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
