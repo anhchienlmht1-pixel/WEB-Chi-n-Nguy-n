@@ -550,7 +550,7 @@ export async function fetchCompanyDossier(symbol: string): Promise<CompanyDossie
 }
 
 /** P/E, P/B của chỉ số theo ngày (server/src/providers/indexValuation.ts). */
-export async function fetchIndexValuation(group = "VNINDEX"): Promise<{ d: string; pe: number | null; pb: number | null }[]> {
+export async function fetchIndexValuation(group = "VNINDEX"): Promise<{ d: string; pe: number | null; pb: number | null; peExVin?: number | null }[]> {
   const { data } = await api.get("/index-valuation", { params: { group }, timeout: 25_000 });
   return data.points;
 }
