@@ -7,6 +7,7 @@ import SignalSidePanel from "../components/SignalSidePanel";
 import { MethodSteps, SectionHead } from "../components/HomeSections";
 import PageHeader from "../components/PageHeader";
 import TightBaseScanner from "../components/TightBaseScanner";
+import { fetchTightBases, type TightBaseScan } from "../api/client";
 
 const DEFAULT_SYMBOL = "VNINDEX";
 
@@ -22,6 +23,18 @@ export default function TrendSignals() {
   const { scan, journal } = useSignalData();
   const { trend, trendCls, trendSub } = useMarketTrend();
   const chartRef = useRef<HTMLElement>(null);
+  // cổ phiếu siết nền: dùng cho bảng siết nền và tab Theo dõi ở cột phải
+  const [bases, setBases] = useState<TightBaseScan | null>(null);
+  const [basesErr, setBasesErr] = useState(false);
+  useEffect(() => {
+    let off = false;
+    fetchTightBases()
+      .then((d) => !off && setBases(d))
+      .catch(() => !off && setBasesErr(true));
+    return () => {
+      off = true;
+    };
+  }, []);
 
   // VNINDEX không có điểm Mua/Bán: khi có danh mục thì mặc định mở mã đầu tiên.
   useEffect(() => {
@@ -114,7 +127,7 @@ export default function TrendSignals() {
               <KLinePanel symbol={chartSymbol} height={560} fill soft focusBuy={lastBuy?.date} />
             </div>
             <div className="min-w-0 lg:col-span-4 lg:min-h-0">
-              <SignalSidePanel scan={scan} journal={journal} symbol={chartSymbol} onPick={pick} />
+              <SignalSidePanel scan={scan} journal={journal} bases={bases} symbol={chartSymbol} onPick={pick} />
             </div>
           </div>
           <p className="mt-2 text-[0.8rem] text-[var(--sm-mut)]">Tam giác xanh là điểm mua, đỏ là điểm đóng lệnh của hệ thống; thẻ viền vàng là điểm mua gần nhất. Bấm mã ở cột phải để đổi biểu đồ.</p>
@@ -127,7 +140,7 @@ export default function TrendSignals() {
             id="siet-nen"
             lead="Mã có biên độ dao động 20 phiên gần nhất hẹp, lọc thêm theo thanh khoản, đường trung bình và khối lượng. Bấm ngôi sao để đưa vào danh sách theo dõi."
           />
-          <TightBaseScanner symbol={chartSymbol} onPick={pick} />
+          <TightBaseScanner symbol={chartSymbol} onPick={pick} data={bases} err={basesErr} />
         </section>
 
         {/* 5. Phương pháp */}

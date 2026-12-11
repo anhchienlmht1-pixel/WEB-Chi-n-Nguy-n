@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import type { TradeJournal, TrendBuyResult } from "../api/client";
+import type { TightBaseScan, TradeJournal, TrendBuyResult } from "../api/client";
+import { useWatchlist } from "../hooks/useWatchlist";
+import WatchButton from "./WatchButton";
 import { formatPrice } from "../utils/format";
 import { dm, dmy, pct } from "./SonMaiHome";
 import { OrderBookTab, PriceLevelsTab, inSession } from "./StockTapeTabs";
@@ -8,7 +10,7 @@ import { OrderBookTab, PriceLevelsTab, inSession } from "./StockTapeTabs";
 // Cột phải trang Tín hiệu: Danh mục / Nhật ký / Sổ lệnh / Mức giá.
 // Bấm một mã trong Danh mục hoặc Nhật ký để đổi biểu đồ bên trái.
 
-type Tab = "hold" | "log" | "book" | "levels";
+type Tab = "hold" | "watch" | "log" | "book" | "levels";
 type Filter = "Tất cả" | "Mua mới" | "Đang giữ";
 const tone = (n: number) => (n > 0 ? "up" : n < 0 ? "down" : "");
 const TH = "py-1.5 text-[0.72rem] font-normal text-[var(--sm-mut)]";
@@ -16,11 +18,13 @@ const TH = "py-1.5 text-[0.72rem] font-normal text-[var(--sm-mut)]";
 export default function SignalSidePanel({
   scan,
   journal,
+  bases,
   symbol,
   onPick,
 }: {
   scan?: TrendBuyResult | null;
   journal?: TradeJournal | null;
+  bases?: TightBaseScan | null;
   symbol: string;
   onPick: (s: string) => void;
 }) {
@@ -33,8 +37,12 @@ export default function SignalSidePanel({
     .sort((a, b) => (a.buyDate < b.buyDate ? 1 : -1));
   const closed = [...(journal?.closed ?? [])].sort((a, b) => (a.sellDate < b.sellDate ? 1 : -1));
   const isIndex = symbol === "VNINDEX";
+  const { symbols: watched } = useWatchlist();
+  const baseOf = new Map((bases?.items ?? []).map((x) => [x.symbol, x]));
+  const holdOf = new Map((scan?.items ?? []).map((x) => [x.symbol, x]));
   const tabs: { v: Tab; t: string; n?: number; live?: boolean }[] = [
     { v: "hold", t: "Danh mục", n: scan?.items.length },
+    { v: "watch", t: "Theo dõi", n: watched.length || undefined },
     { v: "log", t: "Nhật ký", n: closed.length || undefined },
     { v: "book", t: "Sổ lệnh", live: true },
     { v: "levels", t: "Mức giá", live: true },
@@ -129,6 +137,73 @@ export default function SignalSidePanel({
             </table>
           </div>
           <p className="mt-2 text-[0.72rem] text-[var(--sm-mut)]">Bấm một mã để xem biểu đồ. Lãi/lỗ tính từ giá đóng cửa ngày mua.</p>
+        </div>
+      )}
+
+      {tab === "watch" && (
+        <div className="flex min-h-0 flex-1 flex-col p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <table className="w-full text-[0.86rem] tabular-nums">
+              <thead className="sticky top-0 z-[1] bg-[var(--sm-chart)]">
+                <tr>
+                  <th className={`${TH} text-left`}>Mã</th>
+                  <th className={`${TH} text-right`}>Giá</th>
+                  <th className={`${TH} text-right`}>Hôm nay</th>
+                  <th className={`${TH} pr-1 text-right`} title="Biên độ 20 phiên gần nhất (chỉ hiện khi mã đang siết nền)">
+                    Biên độ 20p
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {watched.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-[var(--sm-mut)]">
+                      Chưa theo dõi mã nào. Bấm ngôi sao ở bảng Cổ phiếu siết nền bên dưới để thêm.
+                    </td>
+                  </tr>
+                ) : (
+                  watched.map((s) => {
+                    const b = baseOf.get(s);
+                    const h = holdOf.get(s);
+                    const price = b?.price ?? h?.price;
+                    const chg = b?.changePercent ?? h?.changePercent;
+                    const on = s === symbol;
+                    return (
+                      <tr
+                        key={s}
+                        onClick={() => onPick(s)}
+                        className={`group cursor-pointer border-t border-[var(--sm-line2)] ${on ? "bg-[rgba(16,185,129,0.12)]" : ""}`}
+                        aria-current={on ? "true" : undefined}
+                        title={`Xem biểu đồ ${s}`}
+                      >
+                        <td className="py-0.5">
+                          <span className="flex items-center gap-0.5">
+                            <WatchButton symbol={s} />
+                            <b className="text-[var(--sm-egg)]">{s}</b>
+                            {h && <span className="ml-1 rounded-full bg-[rgba(23,128,79,0.14)] px-1.5 text-[0.66rem] font-semibold up">Danh mục</span>}
+                          </span>
+                        </td>
+                        <td className="text-right">{price != null ? price.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}</td>
+                        <td className={`text-right font-semibold ${chg != null ? tone(chg) : ""}`}>{chg != null ? pct(chg) : "—"}</td>
+                        <td className="pr-1 text-right">
+                          {b ? (
+                            <span className={b.contracting ? "font-semibold text-[#10b981]" : "text-[var(--sm-egg)]"}>
+                              {b.range20.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%
+                            </span>
+                          ) : (
+                            <span className="text-[0.75rem] text-[var(--sm-mut)]">ngoài nền</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[0.72rem] text-[var(--sm-mut)]">
+            Bấm một mã để xem biểu đồ, bấm ngôi sao để bỏ theo dõi. Giá chốt phiên {bases ? dmy(bases.sessionDate) : "gần nhất"}; danh sách lưu trên trình duyệt này.
+          </p>
         </div>
       )}
 

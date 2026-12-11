@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { fetchTightBases, type TightBase, type TightBaseScan } from "../api/client";
+import { useMemo, useState } from "react";
+import type { TightBase, TightBaseScan } from "../api/client";
 import { useWatchlist } from "../hooks/useWatchlist";
 import WatchButton from "./WatchButton";
 import { dmy } from "./SonMaiHome";
@@ -69,9 +69,7 @@ function Seg<T extends number>({ label, value, options, onChange, fmt }: { label
   );
 }
 
-export default function TightBaseScanner({ symbol, onPick }: { symbol: string; onPick: (s: string) => void }) {
-  const [data, setData] = useState<TightBaseScan | null>(null);
-  const [err, setErr] = useState(false);
+export default function TightBaseScanner({ symbol, onPick, data, err }: { symbol: string; onPick: (s: string) => void; data: TightBaseScan | null; err: boolean }) {
   const [tab, setTab] = useState<Tab>("scan");
   const [maxRange, setMaxRange] = useState<(typeof RANGES)[number]>(12);
   const [minValue, setMinValue] = useState<(typeof VALUES)[number]>(10);
@@ -81,16 +79,6 @@ export default function TightBaseScanner({ symbol, onPick }: { symbol: string; o
   const [contracting, setContracting] = useState(false);
   const [sort, setSort] = useState<Sort>("range");
   const { symbols: watched } = useWatchlist();
-
-  useEffect(() => {
-    let off = false;
-    fetchTightBases()
-      .then((d) => !off && setData(d))
-      .catch(() => !off && setErr(true));
-    return () => {
-      off = true;
-    };
-  }, []);
 
   const bySym = useMemo(() => new Map((data?.items ?? []).map((x) => [x.symbol, x])), [data]);
   const sorter = (a: TightBase, b: TightBase) =>
