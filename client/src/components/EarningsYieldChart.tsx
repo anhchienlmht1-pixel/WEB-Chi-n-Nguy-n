@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fetchIndexValuation } from "../api/client";
 import { usePolling } from "../hooks/usePolling";
 import ChartDownload from "./ChartDownload";
@@ -14,8 +14,8 @@ import ChartDownload from "./ChartDownload";
 const CARD = "rounded-[18px] border border-[var(--sm-line)] bg-[var(--sm-chart)] shadow-[0_1px_2px_rgba(31,43,29,0.04),0_8px_24px_-12px_rgba(31,43,29,0.12)]";
 const C_EP = "#1e3a5f";
 const C_RATE = "#c0262d";
-const C_POS = "rgba(56,120,190,0.22)";
-const C_NEG = "rgba(192,38,45,0.18)";
+const C_POS_BAR = "rgba(56,120,190,0.5)";
+const C_NEG_BAR = "rgba(192,38,45,0.5)";
 const TICK = { fontSize: 12, fill: "var(--sm-egg2)" } as const;
 const GRID = "var(--sm-chart-grid)";
 
@@ -30,12 +30,7 @@ interface Row {
   m: string;
   ep: number | null;
   rate: number | null;
-  /** dải tô giữa 2 đường: xanh khi E/P > lãi suất, đỏ khi ngược lại */
-  pos: [number, number] | null;
-  neg: [number, number] | null;
   spread: number | null;
-  sPos: number | null;
-  sNeg: number | null;
 }
 
 const RANGES = [
@@ -101,11 +96,7 @@ export default function EarningsYieldChart() {
         m,
         ep,
         rate: r,
-        pos: r != null ? [r, Math.max(r, ep)] : null,
-        neg: r != null ? [ep, Math.max(r, ep)] : null,
         spread,
-        sPos: spread != null ? Math.max(0, spread) : null,
-        sNeg: spread != null ? Math.min(0, spread) : null,
       };
     });
     const n = RANGES.find((x) => x.id === range)!.months;
@@ -120,8 +111,12 @@ export default function EarningsYieldChart() {
   }, [rows]);
   const yMax = Math.ceil(Math.max(8, ...rows.map((r) => Math.max(r.ep ?? 0, r.rate ?? 0))) + 1);
   const yMin = Math.max(0, Math.floor(Math.min(...rows.map((r) => Math.min(r.ep ?? 99, r.rate ?? 99))) - 1));
+  const lTicks: number[] = [];
+  for (let v = yMin; v <= yMax; v += yMax - yMin > 6 ? 2 : 1) lTicks.push(v);
   const sAbs = Math.max(1, ...rows.map((r) => Math.abs(r.spread ?? 0)));
   const sLim = Math.ceil(sAbs);
+  // đáy trục phải: chỉ chừa chỗ cho cột âm khi có chênh lệch âm
+  const sLo = Math.min(-0.3, Math.floor(Math.min(0, ...rows.map((r) => r.spread ?? 0))));
 
   return (
     <section data-chart-card aria-label="E/P VN-Index so với lãi suất huy động" className={`${CARD} p-5 sm:p-6`}>
@@ -129,7 +124,7 @@ export default function EarningsYieldChart() {
         <div className="min-w-0 max-w-3xl">
           <h3 className="text-[1.15rem] font-semibold text-[var(--sm-egg)]">Tỷ suất thu nhập E/P của VN-Index so với lãi suất huy động</h3>
           <p className="mt-1 text-[0.86rem] text-[var(--sm-mut)]">
-            E/P = 1 / P/E, so với lãi suất tiết kiệm kỳ hạn 6–12 tháng. Vùng đỏ là lúc lãi suất cao hơn E/P, vùng xanh là lúc E/P cao hơn lãi suất.
+            E/P = 1 / P/E, so với lãi suất tiết kiệm kỳ hạn 6–12 tháng. Cột xanh: E/P cao hơn lãi suất; cột đỏ: lãi suất cao hơn E/P.
           </p>
         </div>
         <div className="flex items-start gap-5">
@@ -168,12 +163,9 @@ export default function EarningsYieldChart() {
             Lãi suất huy động 6–12 tháng NHTMCP
           </span>
           <span className="flex items-center gap-1.5">
-            <i className="inline-block size-3 rounded-[3px]" style={{ background: C_NEG }} />
-            Lãi suất &gt; E/P
-          </span>
-          <span className="flex items-center gap-1.5">
-            <i className="inline-block size-3 rounded-[3px]" style={{ background: C_POS }} />
-            E/P &gt; lãi suất
+            <i className="inline-block size-3 rounded-[3px]" style={{ background: C_POS_BAR }} />
+            <i className="-ml-1 inline-block size-3 rounded-[3px]" style={{ background: C_NEG_BAR }} />
+            Chênh lệch E/P − lãi suất (cột, trục phải, điểm %)
           </span>
         </div>
         <div role="group" aria-label="Khoảng thời gian" className="inline-flex rounded-full bg-[rgba(127,120,90,0.12)] p-0.5 text-[0.8rem]">
@@ -192,43 +184,41 @@ export default function EarningsYieldChart() {
       </div>
 
       {val.error && !val.data ? (
-        <p className="grid h-[420px] place-items-center text-[0.9rem] text-[var(--sm-mut)]">Chưa tải được P/E VN-Index, thử lại sau.</p>
+        <p className="grid h-[400px] place-items-center text-[0.9rem] text-[var(--sm-mut)]">Chưa tải được P/E VN-Index, thử lại sau.</p>
       ) : !val.data ? (
-        <div aria-busy="true" className="mt-4 h-[420px] animate-pulse rounded-md bg-[var(--ab-skel)]" />
+        <div aria-busy="true" className="mt-4 h-[400px] animate-pulse rounded-md bg-[var(--ab-skel)]" />
       ) : (
-        <>
-          <div className="mt-3 h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={rows} syncId="ep-rate" margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-                <CartesianGrid vertical={false} stroke={GRID} />
-                <XAxis dataKey="m" ticks={xTicks} interval={0} tickFormatter={mY} tick={TICK} tickLine={false} axisLine={{ stroke: GRID }} />
-                <YAxis domain={[yMin, yMax]} tick={TICK} tickLine={false} axisLine={false} width={44} tickFormatter={(v: number) => `${v}%`} allowDecimals={false} />
-                <Tooltip content={<Tip />} cursor={{ stroke: "rgba(16,185,129,0.4)" }} />
-                <Area dataKey="neg" stroke="none" fill={C_NEG} isAnimationActive={false} connectNulls={false} activeDot={false} />
-                <Area dataKey="pos" stroke="none" fill={C_POS} isAnimationActive={false} connectNulls={false} activeDot={false} />
-                <Line dataKey="ep" stroke={C_EP} strokeWidth={2.25} dot={false} type="monotone" isAnimationActive={false} />
-                <Line dataKey="rate" stroke={C_RATE} strokeWidth={2.5} dot={false} type="monotone" isAnimationActive={false} connectNulls={false} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="mt-1 flex items-center justify-between text-[0.78rem] text-[var(--sm-mut)]">
-            <span>Chênh lệch E/P − lãi suất (điểm %)</span>
-          </div>
-          <div className="h-[120px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={rows} syncId="ep-rate" margin={{ top: 6, right: 12, bottom: 0, left: 0 }}>
-                <CartesianGrid vertical={false} stroke={GRID} />
-                <XAxis dataKey="m" ticks={xTicks} interval={0} tickFormatter={mY} tick={TICK} tickLine={false} axisLine={{ stroke: GRID }} />
-                <YAxis domain={[-sLim, sLim]} ticks={[-sLim, 0, sLim]} interval={0} tick={TICK} tickLine={false} axisLine={false} width={44} />
-                <ReferenceLine y={0} stroke="var(--sm-egg2)" strokeOpacity={0.6} />
-                <Tooltip content={<Tip />} cursor={{ stroke: "rgba(16,185,129,0.4)" }} />
-                <Area dataKey="sPos" stroke="none" fill="rgba(56,120,190,0.35)" baseValue={0} isAnimationActive={false} activeDot={false} />
-                <Area dataKey="sNeg" stroke="none" fill="rgba(192,38,45,0.3)" baseValue={0} isAnimationActive={false} activeDot={false} />
-                <Line dataKey="spread" stroke={C_EP} strokeWidth={1.75} dot={false} type="monotone" isAnimationActive={false} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </>
+        <div className="mt-3 h-[400px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap="15%">
+              <CartesianGrid vertical={false} stroke={GRID} />
+              <XAxis dataKey="m" ticks={xTicks} interval={0} tickFormatter={mY} tick={TICK} tickLine={false} axisLine={{ stroke: GRID }} />
+              {/* trục trái kéo dài xuống dưới để 2 đường nằm phần trên, cột chênh lệch nằm phần dưới */}
+              <YAxis yAxisId="l" domain={[yMin - (yMax - yMin) * (sLo < -0.5 ? 0.55 : 0.4), yMax]} ticks={lTicks} interval={0} tick={TICK} tickLine={false} axisLine={false} width={44} tickFormatter={(v: number) => `${v}%`} />
+              <YAxis
+                yAxisId="r"
+                orientation="right"
+                domain={[sLo, sLim * 2.6]}
+                ticks={sLo < -0.5 ? [sLo, 0, sLim] : [0, sLim]}
+                interval={0}
+                tick={TICK}
+                tickLine={false}
+                axisLine={false}
+                width={40}
+                tickFormatter={(v: number) => `${v > 0 ? "+" : ""}${v}`}
+              />
+              <ReferenceLine yAxisId="r" y={0} stroke="var(--sm-egg2)" strokeOpacity={0.35} strokeDasharray="4 3" />
+              <Tooltip content={<Tip />} cursor={{ stroke: "rgba(16,185,129,0.4)", fill: "rgba(16,185,129,0.06)" }} />
+              <Bar yAxisId="r" dataKey="spread" maxBarSize={14} isAnimationActive={false}>
+                {rows.map((r) => (
+                  <Cell key={r.m} fill={(r.spread ?? 0) >= 0 ? C_POS_BAR : C_NEG_BAR} />
+                ))}
+              </Bar>
+              <Line yAxisId="l" dataKey="ep" stroke={C_EP} strokeWidth={2.25} dot={false} type="monotone" isAnimationActive={false} />
+              <Line yAxisId="l" dataKey="rate" stroke={C_RATE} strokeWidth={2.5} dot={false} type="monotone" isAnimationActive={false} connectNulls={false} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
       )}
 
       <p className="mt-3 text-[0.75rem] leading-relaxed text-[var(--sm-mut)]">
