@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Brush, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fetchHistory, fetchIndexValuation } from "../api/client";
 import { usePolling } from "../hooks/usePolling";
 
@@ -13,7 +13,7 @@ const C_PE = "#16a34a";
 const C_PB = "#f26b2a";
 const TICK = { fontSize: 12, fill: "var(--sm-egg2)" } as const;
 
-// khung mặc định khi mở: 3 năm gần nhất; kéo thanh trượt bên dưới (hoặc kéo ngang trên biểu đồ) để xem giai đoạn khác
+// khung mặc định khi mở: 3 năm gần nhất; kéo ngang để dời, lăn chuột để phóng to / thu nhỏ
 const DEFAULT_DAYS = 3 * 250;
 const MIN_DAYS = 40;
 
@@ -110,6 +110,28 @@ export default function IndexValuationChart() {
     if (shift !== 0 || a !== d.a) setWin([d.a + shift, d.b + shift]);
   };
   const onUp = () => (drag.current = null);
+  // lăn chuột trên biểu đồ để phóng to / thu nhỏ quanh vị trí con trỏ
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!all.length || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      setWin((w) => {
+        const [wa, wb] = w ?? [0, all.length - 1];
+        const len = wb - wa;
+        const next = Math.round(Math.min(all.length - 1, Math.max(MIN_DAYS, len * (e.deltaY > 0 ? 1.15 : 0.87))));
+        const r = el.getBoundingClientRect();
+        const f = Math.min(1, Math.max(0, (e.clientX - r.left - 56) / Math.max(1, r.width - 130)));
+        const pivot = wa + f * len;
+        let na = Math.round(pivot - f * next);
+        na = Math.max(0, Math.min(all.length - 1 - next, na));
+        return [na, na + next];
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [all.length]);
 
   // VN-Index chiếm khoảng 60% phía trên, P/E và P/B khoảng 38% phía dưới của cùng một khung
   const axes = useMemo(() => {
@@ -178,39 +200,6 @@ export default function IndexValuationChart() {
           </>
         )}
       </div>
-
-      {/* thanh trượt chọn giai đoạn: kéo cả khung để dời, kéo 2 mép để thu hẹp / mở rộng */}
-      {all.length > 1 && (
-        <div className="mt-2 h-[64px] pr-[72px] pl-[56px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={all} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-              <Brush
-                dataKey="d"
-                height={56}
-                startIndex={a}
-                endIndex={b}
-                travellerWidth={10}
-                stroke={C_IDX}
-                fill="var(--sm-chart)"
-                tickFormatter={(d: string) => mY(d)}
-                onChange={(r: { startIndex?: number; endIndex?: number }) => {
-                  if (r.startIndex == null || r.endIndex == null) return;
-                  const s0 = r.startIndex,
-                    e0 = r.endIndex;
-                  if (e0 - s0 < MIN_DAYS) return;
-                  if (s0 !== a || e0 !== b) setWin([s0, e0]);
-                }}
-              >
-                <LineChart data={all}>
-                  <YAxis hide domain={["dataMin", "dataMax"]} />
-                  <Line type="linear" dataKey="idx" stroke={C_IDX} strokeOpacity={0.55} strokeWidth={1} dot={false} connectNulls isAnimationActive={false} />
-                </LineChart>
-              </Brush>
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-      <p className="mt-1 text-center text-[0.75rem] text-[var(--sm-mut)]">Kéo ngang trên biểu đồ hoặc kéo khung ở thanh trượt để xem giai đoạn khác; kéo 2 mép khung để thu hẹp hay mở rộng.</p>
 
       <div className="mt-3 flex justify-center gap-6 text-[0.9rem] text-[var(--sm-egg)]">
         {[
