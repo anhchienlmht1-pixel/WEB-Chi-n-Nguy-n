@@ -4,6 +4,7 @@ import { HOSE_SNAPSHOT } from "../providers/hoseList.js";
 import { STOCK_UNIVERSE } from "../providers/universe.js";
 import { getListedStocks } from "../providers/listedStocks.js";
 import { dedupeSameDay, latestSma, mapWithConcurrency } from "./maScanner.js";
+import { lastClosedSessionDate } from "./sessionClose.js";
 import type { HistoryPoint } from "../providers/types.js";
 
 // Bộ lọc "siết nền" (nền giá co hẹp) chạy trong job tính sẵn sau phiên.
@@ -114,13 +115,15 @@ export async function scanTightBases(): Promise<TightBaseScan> {
     /* không có tên thì để trống */
   }
 
+  const closed = lastClosedSessionDate();
   let sessionDate = "";
   let scanned = 0;
   const items: TightBase[] = [];
   const lastDay = new Map<string, string>();
   await mapWithConcurrency([...seen.entries()], 10, async ([sym, ex]) => {
     try {
-      const pts = dedupeSameDay((await getHistoryWithFallback(sym, "1Y")).points);
+      // chỉ dùng phiên đã đóng cửa: chạy giữa phiên thì bỏ cây nến dở dang của hôm nay
+      const pts = dedupeSameDay((await getHistoryWithFallback(sym, "1Y")).points).filter((p) => p.time.slice(0, 10) <= closed);
       const m = measureBase(pts);
       if (!m) return;
       scanned++;
