@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis , type LabelProps } from "recharts";
 import ChartDownload from "./ChartDownload";
 
 // Trang "Chi tiết ngân hàng" — dựng lại đúng 50 biểu đồ của sheet "Chi tiết" trong file Excel ngân hàng
@@ -31,6 +31,8 @@ export interface S {
   color?: string;
   /** đường vẽ theo trục phải (khi biểu đồ chỉ có đường, hai thang khác nhau) */
   right?: boolean;
+  /** chỉ vẽ chấm kèm nhãn số, không nối đường */
+  dots?: boolean;
 }
 export interface Spec {
   title: string;
@@ -224,7 +226,10 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
         : visAreas.length
           ? niceAxis(...extent(visAreas, true), true)
           : niceAxis(...extent(visLines, false), false);
-  const rightAx = niceAxis(...extent(visRight, false), false);
+  // chấm có nhãn: trục từ 0 và chừa chỗ phía trên cho nhãn
+  const dotsRight = vis.some((x) => onRight(x) && x.s.dots);
+  const rExt = extent(visRight, false);
+  const rightAx = dotsRight ? niceAxis(Math.min(0, rExt[0]), rExt[1] * 1.18, true) : niceAxis(...rExt, false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
@@ -373,11 +378,21 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
                       type={spec.jagged ? "linear" : "monotone"}
                       dataKey={x.key}
                       name={x.s.name}
-                      stroke={x.color}
+                      stroke={x.s.dots ? "none" : x.color}
                       strokeWidth={x.s.dashed ? 1.5 : spec.jagged ? 1.75 : 2.25}
                       strokeDasharray={x.s.dashed ? "5 4" : undefined}
-                      dot={spec.jagged ? { r: 2.5, strokeWidth: 0, fill: x.color } : false}
-                      activeDot={{ r: 3.5 }}
+                      dot={x.s.dots ? { r: 5, strokeWidth: 2, stroke: "var(--sm-chart, #fff)", fill: x.color } : spec.jagged ? { r: 2.5, strokeWidth: 0, fill: x.color } : false}
+                      activeDot={{ r: x.s.dots ? 6 : 3.5 }}
+                      label={
+                        x.s.dots
+                          ? (p: LabelProps) =>
+                              p.value == null || p.value === "" ? <g /> : (
+                                <text x={Number(p.x)} y={Number(p.y) - 11} textAnchor="middle" fontSize={11} fontWeight={700} fill={x.color} stroke="var(--sm-chart, #fff)" strokeWidth={3} paintOrder="stroke">
+                                  {spec.lineUnit === "pct" ? `${vn(Number(p.value) * 100, 1).replace(/,0$/, "")}%` : x.f(Number(p.value))}
+                                </text>
+                              )
+                          : undefined
+                      }
                       connectNulls={!spec.jagged}
                       isAnimationActive={false}
                     />
@@ -397,7 +412,7 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
                 className={`flex cursor-pointer items-center gap-1.5 rounded px-1 -mx-1 !shadow-none transition-opacity hover:bg-[rgba(16,185,129,0.08)] focus-visible:outline-2 focus-visible:outline-[var(--sm-gold)] ${off.has(x.key) ? "opacity-40 line-through" : ""}`}
               >
                 <i
-                  className={`inline-block shrink-0 ${x.kind === "line" ? "h-[3px] w-3.5 rounded-full" : "size-2.5 rounded-[3px]"}`}
+                  className={`inline-block shrink-0 ${x.kind === "line" ? (x.s.dots ? "size-2.5 rounded-full" : "h-[3px] w-3.5 rounded-full") : "size-2.5 rounded-[3px]"}`}
                   style={{ background: x.color, ...(x.s.dashed ? { background: `repeating-linear-gradient(90deg, ${x.color} 0 3px, transparent 3px 5px)` } : {}) }}
                 />
                 {x.s.name}

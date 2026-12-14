@@ -672,7 +672,7 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
       bars: [{ name: "Tiền mặt (đ/CP)", get: (i) => byYear.get(years[i])?.cash || null, color: "#16a34a" }],
       barUnit: "dps",
       barMode: "clustered",
-      lines: [{ name: "Cổ phiếu + thưởng (%)", get: (i) => { const a = byYear.get(years[i]); return ((a?.stock ?? 0) + (a?.bonus ?? 0)) / 100; }, color: "#2563eb" }],
+      lines: [{ name: "Cổ phiếu + thưởng (%)", get: (i) => { const a = byYear.get(years[i]); const v = (a?.stock ?? 0) + (a?.bonus ?? 0); return v ? v / 100 : null; }, color: "#2563eb", dots: true }],
       lineUnit: "pct",
       jagged: true,
       hoverHint: " · rê chuột để xem số từng năm",
