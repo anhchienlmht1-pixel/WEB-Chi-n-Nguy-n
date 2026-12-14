@@ -1,37 +1,15 @@
-import { useMemo } from "react";
-import ChartDownload from "./ChartDownload";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useEffect, useMemo, useState } from "react";
 import { LineChart as LineChartIcon } from "lucide-react";
 import { usePolling } from "../hooks/usePolling";
 import { fetchFinancials } from "../api/client";
-import { buildQuarterlySeries, average, last, type QuarterRow } from "../utils/financialSeries";
+import { buildQuarterlySeries, last, type QuarterRow } from "../utils/financialSeries";
 import { formatPercent } from "../utils/format";
+import { ChartCard, type Spec, type Win } from "./BankDetailSection";
 
-// Bảng màu Sơn mài: vàng son cho chỉ tiêu chính (lợi nhuận, ROE, P/E), vỏ trứng
-// cho chỉ tiêu đi kèm (doanh thu, P/B). Lưới chỉ kẻ ngang, rất mờ.
-const REVENUE_COLOR = "#9aa8a3";
-const PROFIT_COLOR = "var(--chart-1)";
-const PE_COLOR = "var(--chart-1)";
-const PB_COLOR = "#9aa8a3";
-const GRID = "rgba(239,231,212,0.07)";
-const AXIS = "#82958c";
-const WINDOW = 12;
+const WINDOW = 12; // mặc định xem 12 quý gần nhất, kéo ngang để xem các quý cũ hơn
 
 function fmtBn(v: number | null): string {
-  return v == null ? "—" : v.toLocaleString("vi-VN", { maximumFractionDigits: v >= 100 ? 0 : 1 });
+  return v == null ? "—" : v.toLocaleString("vi-VN", { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 1 });
 }
 
 function fmtPct(v: number | null): string {
@@ -42,139 +20,7 @@ function fmtRatio(v: number | null): string {
   return v == null ? "—" : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 }
 
-function axisTick() {
-  return { fontSize: 11, fill: AXIS } as const;
-}
-
-// "Q3 2026" hoặc "Q3/2026" -> "Q3/26" cho trục ngang gọn.
-const shortQ = (l: string) => String(l).replace(/^(Q\d)[\s/]+20(\d\d)$/, "$1/$2");
-const xAxisProps = {
-  dataKey: "label",
-  tick: axisTick(),
-  tickFormatter: shortQ,
-  tickLine: false,
-  axisLine: { stroke: GRID },
-  interval: "preserveStartEnd" as const,
-  minTickGap: 18,
-};
-const yAxisProps = { tick: axisTick(), tickLine: false, axisLine: false };
-
-function ChartTooltip({
-  active,
-  payload,
-  label,
-  fmt,
-}: {
-  active?: boolean;
-  payload?: { name: string; value: number; color: string }[];
-  label?: string;
-  fmt: (v: number) => string;
-}) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
-      <div className="font-semibold text-[var(--sm-egg)]">{label}</div>
-      {payload.map((p) => (
-        <div key={p.name} className="mt-0.5 flex items-center justify-between gap-4 tabular-nums">
-          <span className="flex items-center gap-1.5 text-[var(--sm-mut)]">
-            <i className="inline-block h-2 w-2 rounded-full" style={{ background: p.color }} />
-            {p.name}
-          </span>
-          <b className="text-[var(--sm-egg)]">{fmt(p.value)}</b>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ChartCard({
-  title,
-  latestLabel,
-  latestBadge,
-  legend,
-  children,
-  caption,
-}: {
-  title: string;
-  latestLabel?: string;
-  latestBadge?: string;
-  legend: { label: string; color: string }[];
-  children: React.ReactNode;
-  caption: string;
-}) {
-  return (
-    <div data-chart-card className="flex flex-col rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h4 className="font-display text-[1.08rem] font-bold text-[var(--sm-egg)]">{title}</h4>
-        <span className="flex items-center gap-2">
-          {latestLabel && (
-            <span className="text-[0.78rem] text-[var(--sm-mut)]">
-              {latestLabel} <span className="font-semibold text-[var(--sm-egg2)]">{latestBadge}</span>
-            </span>
-          )}
-          <ChartDownload name={title} />
-        </span>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-4 text-[0.78rem] text-[var(--sm-mut)]">
-        {legend.map((l) => (
-          <span key={l.label} className="flex items-center gap-1.5">
-            <span className="inline-block h-[3px] w-3.5 rounded-full" style={{ backgroundColor: l.color }} />
-            {l.label}
-          </span>
-        ))}
-      </div>
-      <div className="mt-3 h-52">{children}</div>
-      {caption && (
-        <p className="mt-3 border-t border-[var(--sm-line2)] pt-3 text-[0.8rem] leading-relaxed text-[var(--sm-egg2)]">{caption}</p>
-      )}
-    </div>
-  );
-}
-
-function growthCaption(rows: QuarterRow[]): string {
-  const latest = last(rows);
-  if (!latest || latest.yoyProfitPct == null) return "";
-  const avg = average(rows.map((r) => r.yoyProfitPct));
-  const cmp = avg == null ? "" : ` — ${latest.yoyProfitPct > avg ? "cao hơn" : "thấp hơn"} trung bình chuỗi ${WINDOW} quý (${fmtPct(avg)}).`;
-  return `${latest.label}: LNST ${fmtPct(latest.yoyProfitPct)} YoY${cmp}`;
-}
-
-function scaleCaption(rows: QuarterRow[]): string {
-  const latest = last(rows);
-  const prev = rows[rows.length - 2];
-  if (!latest?.revenueBn) return "";
-  let cmp = "";
-  if (prev?.revenueBn) {
-    const diffPct = ((latest.revenueBn - prev.revenueBn) / prev.revenueBn) * 100;
-    cmp = ` — ${diffPct >= 0 ? "cao hơn" : "thấp hơn"} ${prev.label} (${fmtBn(prev.revenueBn)} tỷ) ${Math.abs(diffPct).toFixed(1)}%.`;
-  }
-  return `${latest.label}: doanh thu ${fmtBn(latest.revenueBn)} tỷ${cmp}`;
-}
-
-function roeCaption(rows: QuarterRow[]): string {
-  const latest = last(rows);
-  if (!latest || latest.roe == null) return "";
-  const values = rows.map((r) => r.roe);
-  const avg = average(values);
-  const max = Math.max(...values.filter((v): v is number => v != null));
-  const cmp = avg == null ? "" : ` — ${latest.roe > avg ? "cao hơn" : "thấp hơn"} trung bình chuỗi (${fmtRatio(avg)}%)`;
-  const isMax = latest.roe === max ? `, cao nhất trong ${WINDOW} quý.` : ".";
-  return `${latest.label}: ROE ${fmtRatio(latest.roe)}%${cmp}${isMax}`;
-}
-
-function valuationCaption(rows: QuarterRow[]): string {
-  const latest = last(rows);
-  if (!latest || latest.pe == null) return "";
-  const avg = average(rows.map((r) => r.pe));
-  const cmp = avg == null ? "" : ` — nằm ${latest.pe > avg ? "trên" : "dưới"} trung bình chuỗi (${fmtRatio(avg)} lần)`;
-  const pb = latest.pb == null ? "" : `, P/B ${fmtRatio(latest.pb)} lần`;
-  return `${latest.label}: P/E ${fmtRatio(latest.pe)} lần${cmp}${pb}.`;
-}
-
-// Profit-growth acceleration: compares THIS quarter's YoY LNST growth to
-// the PREVIOUS quarter's, not the raw profit figure — "Tăng tốc" means the
-// growth rate itself is speeding up, "Giảm tốc" that it's slowing (even if
-// profit is still growing).
+// Tăng tốc / giảm tốc: so tăng trưởng LNST YoY quý này với quý trước (không phải so lợi nhuận tuyệt đối).
 function profitTrend(rows: QuarterRow[], i: number): { label: string; className: string } | null {
   if (i === 0) return null;
   const cur = rows[i].yoyProfitPct;
@@ -185,56 +31,103 @@ function profitTrend(rows: QuarterRow[], i: number): { label: string; className:
   return { label: "Đi ngang", className: "text-slate-500 dark:text-slate-400" };
 }
 
-// Auto-generated financial snapshot from the last 12 quarters of the
-// company's own reported KQKD (revenue/profit) and CSTC (ROE/P/E/P/B)
-// figures (see utils/financialSeries.ts) — every number and caption is
-// computed straight from those reports, nothing here is a forecast or a
-// recommendation.
+const div100 = (v: number | null) => (v == null ? null : v / 100);
+
+function buildSpecs(rows: QuarterRow[]): Spec[] {
+  return [
+    {
+      title: "Tăng trưởng so với cùng kỳ",
+      note: "Doanh thu và LNST so với cùng quý năm trước",
+      clip: [-1, 2],
+      lines: [
+        { name: "%YoY Doanh thu", get: (i) => div100(rows[i].yoyRevenuePct) },
+        { name: "%YoY Lợi nhuận", get: (i) => div100(rows[i].yoyProfitPct) },
+      ],
+    },
+    {
+      title: "Doanh thu và lợi nhuận sau thuế",
+      note: "Tỷ đồng",
+      barMode: "clustered",
+      bars: [
+        { name: "Doanh thu", get: (i) => rows[i].revenueBn },
+        { name: "LNST", get: (i) => rows[i].netProfitBn },
+      ],
+    },
+    {
+      title: "ROE theo quý",
+      note: "Lợi nhuận trên vốn chủ sở hữu",
+      lines: [{ name: "ROE", get: (i) => div100(rows[i].roe) }],
+    },
+    {
+      title: "Định giá P/E và P/B",
+      note: "Lần · P/E trục trái, P/B trục phải",
+      lineUnit: "x",
+      rightUnit: "x",
+      lines: [
+        { name: "P/E", get: (i) => rows[i].pe },
+        { name: "P/B", get: (i) => rows[i].pb, right: true },
+      ],
+    },
+  ];
+}
+
+// Số liệu lấy thẳng từ báo cáo tài chính quý (KQKD) và chỉ số tài chính (CSTC) của doanh nghiệp,
+// không phải dự báo hay khuyến nghị. Biểu đồ dùng chung khung với phần chi tiết ngân hàng: kéo ngang / lăn chuột.
 export default function FinancialSnapshot({ symbol }: { symbol: string }) {
   const { data, loading } = usePolling(
     async () => {
-      const [kqkd, cstc] = await Promise.all([
-        fetchFinancials(symbol, "KQKD", "quarter"),
-        fetchFinancials(symbol, "CSTC", "quarter"),
-      ]);
-      return buildQuarterlySeries(kqkd, cstc, WINDOW);
+      const [kqkd, cstc] = await Promise.all([fetchFinancials(symbol, "KQKD", "quarter"), fetchFinancials(symbol, "CSTC", "quarter")]);
+      return buildQuarterlySeries(kqkd, cstc, Infinity);
     },
     [symbol],
     6 * 60 * 60 * 1000
   );
 
-  const hasData = useMemo(
-    () => (data ?? []).some((r) => r.revenueBn != null || r.roe != null || r.pe != null),
-    [data]
-  );
+  // bỏ các quý đầu chưa có số nào
+  const rows = useMemo(() => {
+    const r = data ?? [];
+    const first = r.findIndex((x) => x.revenueBn != null || x.netProfitBn != null || x.roe != null || x.pe != null);
+    return first < 0 ? [] : r.slice(first);
+  }, [data]);
+  const quarters = useMemo(() => rows.map((r) => r.label), [rows]);
+  const specs = useMemo(() => buildSpecs(rows), [rows]);
+  const n = rows.length;
+  const [win, setWin] = useState<Win | null>(null);
+  useEffect(() => setWin(null), [n, symbol]);
+  const defA = Math.max(0, n - WINDOW);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const w: Win = useMemo(() => win ?? [defA, n - 1], [win?.[0], win?.[1], defA, n]);
 
   if (loading && !data) {
     return (
       <div className="mt-2">
         <div className="h-7 w-72 animate-pulse rounded bg-[var(--ab-skel)]" />
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-72 animate-pulse rounded-md bg-[var(--ab-skel)]" />
+            <div key={i} className="h-[440px] animate-pulse rounded-[14px] bg-[var(--ab-skel)]" />
           ))}
         </div>
       </div>
     );
   }
 
-  if (!data || !hasData) return null;
+  if (!n) return null;
 
-  const rows = data;
   const latest = last(rows)!;
+  const shown = rows.slice(w[0], w[1] + 1);
+  const off = w[0];
 
   return (
     <section className="mt-2">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(16,185,129,0.35)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(16,185,129,0.35)] pb-3">
         <div>
           <h3 className="flex items-center gap-2 font-display text-[1.2rem] leading-tight text-[var(--sm-egg)]">
             <LineChartIcon className="h-5 w-5 text-[var(--sm-gold2)]" strokeWidth={1.75} aria-hidden="true" />
-            Tài chính {WINDOW} quý gần nhất
+            Tài chính theo quý
           </h3>
-          <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">Từ báo cáo tài chính hợp nhất theo quý · kỳ mới nhất {latest.label}</p>
+          <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">
+            Đang xem {quarters[w[0]]} – {quarters[w[1]]} (có số từ {quarters[0]}) · kéo ngang trên biểu đồ để dời, lăn chuột để xem dài / ngắn hơn · báo cáo tài chính hợp nhất
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {[
@@ -251,94 +144,10 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ChartCard
-          title="Tăng trưởng so với cùng kỳ"
-          legend={[
-            { label: "%YoY Doanh thu", color: REVENUE_COLOR },
-            { label: "%YoY Lợi nhuận", color: PROFIT_COLOR },
-          ]}
-          caption={growthCaption(rows)}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-              <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis {...xAxisProps} />
-              <YAxis {...yAxisProps} width={44} tickFormatter={(v) => `${v}%`} />
-              <ReferenceLine y={0} stroke="rgba(239,231,212,0.25)" />
-              <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)", fill: "rgba(16,185,129,0.06)" }} content={<ChartTooltip fmt={(v) => `${v.toFixed(1)}%`} />} />
-              <Line type="monotone" dataKey="yoyRevenuePct" name="%YoY Doanh thu" stroke={REVENUE_COLOR} strokeWidth={1.75} strokeDasharray="5 4" dot={false} activeDot={{ r: 4 }} connectNulls />
-              <Line type="monotone" dataKey="yoyProfitPct" name="%YoY Lợi nhuận" stroke={PROFIT_COLOR} strokeWidth={2.25} dot={{ r: 2.5, fill: PROFIT_COLOR, strokeWidth: 0 }} activeDot={{ r: 5 }} connectNulls />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard
-          title="Doanh thu và lợi nhuận sau thuế (tỷ đồng)"
-          legend={[
-            { label: "Doanh thu", color: REVENUE_COLOR },
-            { label: "LNST", color: PROFIT_COLOR },
-          ]}
-          caption={scaleCaption(rows)}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: 4 }} barGap={2} barCategoryGap="22%">
-              <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis {...xAxisProps} />
-              <YAxis {...yAxisProps} width={52} tickFormatter={(v) => fmtBn(v)} />
-              <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)", fill: "rgba(16,185,129,0.06)" }} content={<ChartTooltip fmt={(v) => `${fmtBn(v)} tỷ`} />} />
-              <Bar dataKey="revenueBn" name="Doanh thu" fill={REVENUE_COLOR} fillOpacity={0.45} radius={[3, 3, 0, 0]} />
-              <Bar dataKey="netProfitBn" name="LNST" fill={PROFIT_COLOR} radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="ROE theo quý (%)" legend={[{ label: "ROE", color: PROFIT_COLOR }]} caption={roeCaption(rows)}>
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-              <defs>
-                <linearGradient id={`roe-${symbol}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={PROFIT_COLOR} stopOpacity={0.35} />
-                  <stop offset="100%" stopColor={PROFIT_COLOR} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis {...xAxisProps} />
-              <YAxis {...yAxisProps} width={44} tickFormatter={(v) => `${v}%`} />
-              {average(rows.map((r) => r.roe)) != null && (
-                <ReferenceLine
-                  y={average(rows.map((r) => r.roe))!}
-                  stroke="rgba(239,231,212,0.45)"
-                  strokeDasharray="4 4"
-                  label={{ value: "TB", position: "insideTopLeft", fill: AXIS, fontSize: 10 }}
-                />
-              )}
-              <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)" }} content={<ChartTooltip fmt={(v) => `${v.toFixed(1)}%`} />} />
-              <Area type="monotone" dataKey="roe" name="ROE" stroke={PROFIT_COLOR} strokeWidth={2.25} fill={`url(#roe-${symbol})`} dot={false} activeDot={{ r: 5 }} connectNulls />
-            </AreaChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard
-          title="Định giá P/E và P/B (lần)"
-          legend={[
-            { label: "P/E (trục trái)", color: PE_COLOR },
-            { label: "P/B (trục phải)", color: PB_COLOR },
-          ]}
-          caption={valuationCaption(rows)}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-              <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis {...xAxisProps} />
-              <YAxis yAxisId="pe" {...yAxisProps} width={36} />
-              <YAxis yAxisId="pb" orientation="right" {...yAxisProps} width={36} />
-              <Tooltip cursor={{ stroke: "rgba(16,185,129,0.35)", fill: "rgba(16,185,129,0.06)" }} content={<ChartTooltip fmt={(v) => v.toFixed(2)} />} />
-              <Line yAxisId="pe" type="monotone" dataKey="pe" name="P/E (trục trái)" stroke={PE_COLOR} strokeWidth={2.25} dot={false} activeDot={{ r: 5 }} connectNulls />
-              <Line yAxisId="pb" type="monotone" dataKey="pb" name="P/B (trục phải)" stroke={PB_COLOR} strokeWidth={1.75} strokeDasharray="5 4" dot={false} activeDot={{ r: 4 }} connectNulls />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+        {specs.map((c) => (
+          <ChartCard key={c.title} spec={c} quarters={quarters} win={w} setWin={setWin} />
+        ))}
       </div>
 
       <div className="mt-5 overflow-x-auto rounded-md border border-[var(--sm-line)] bg-[var(--sm-panel)] p-2">
@@ -346,7 +155,7 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
           <thead>
             <tr className="border-b border-[rgba(16,185,129,0.35)] text-left text-[var(--sm-gold2)]">
               <th className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">Quý</th>
-              {rows.map((r) => (
+              {shown.map((r) => (
                 <th key={r.label} className="whitespace-nowrap px-2 py-2 text-right font-semibold">
                   {r.label}
                 </th>
@@ -354,60 +163,31 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
             </tr>
           </thead>
           <tbody className="text-[var(--sm-egg2)]">
-            <tr className="border-b border-[var(--sm-line2)]">
-              <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">Doanh thu (tỷ)</td>
-              {rows.map((r) => (
-                <td key={r.label} className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
-                  {fmtBn(r.revenueBn)}
-                </td>
-              ))}
-            </tr>
-            <tr className="border-b border-[var(--sm-line2)]">
-              <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">LNST (tỷ)</td>
-              {rows.map((r) => (
-                <td key={r.label} className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
-                  {fmtBn(r.netProfitBn)}
-                </td>
-              ))}
-            </tr>
-            <tr className="border-b border-[var(--sm-line2)]">
-              <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">%YoY DT</td>
-              {rows.map((r) => (
-                <td
-                  key={r.label}
-                  className={`whitespace-nowrap px-2 py-2 text-right tabular-nums ${
-                    r.yoyRevenuePct == null ? "" : r.yoyRevenuePct >= 0 ? "up" : "down"
-                  }`}
-                >
-                  {fmtPct(r.yoyRevenuePct)}
-                </td>
-              ))}
-            </tr>
-            <tr className="border-b border-[var(--sm-line2)]">
-              <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">%YoY LN</td>
-              {rows.map((r) => (
-                <td
-                  key={r.label}
-                  className={`whitespace-nowrap px-2 py-2 text-right tabular-nums ${
-                    r.yoyProfitPct == null ? "" : r.yoyProfitPct >= 0 ? "up" : "down"
-                  }`}
-                >
-                  {fmtPct(r.yoyProfitPct)}
-                </td>
-              ))}
-            </tr>
-            <tr className="border-b border-[var(--sm-line2)]">
-              <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">ROE (%)</td>
-              {rows.map((r) => (
-                <td key={r.label} className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
-                  {fmtRatio(r.roe)}
-                </td>
-              ))}
-            </tr>
+            {(
+              [
+                ["Doanh thu (tỷ)", (r: QuarterRow) => fmtBn(r.revenueBn), null],
+                ["LNST (tỷ)", (r: QuarterRow) => fmtBn(r.netProfitBn), null],
+                ["%YoY DT", (r: QuarterRow) => fmtPct(r.yoyRevenuePct), (r: QuarterRow) => r.yoyRevenuePct],
+                ["%YoY LN", (r: QuarterRow) => fmtPct(r.yoyProfitPct), (r: QuarterRow) => r.yoyProfitPct],
+                ["ROE (%)", (r: QuarterRow) => fmtRatio(r.roe), null],
+              ] as [string, (r: QuarterRow) => string, ((r: QuarterRow) => number | null) | null][]
+            ).map(([name, f, sign]) => (
+              <tr key={name} className="border-b border-[var(--sm-line2)]">
+                <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">{name}</td>
+                {shown.map((r) => {
+                  const v = sign?.(r);
+                  return (
+                    <td key={r.label} className={`whitespace-nowrap px-2 py-2 text-right tabular-nums ${v == null ? "" : v >= 0 ? "up" : "down"}`}>
+                      {f(r)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
             <tr className="border-b border-[var(--sm-line2)]">
               <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">Xu hướng LN</td>
-              {rows.map((r, i) => {
-                const trend = profitTrend(rows, i);
+              {shown.map((r, j) => {
+                const trend = profitTrend(rows, off + j);
                 return (
                   <td key={r.label} className={`whitespace-nowrap px-2 py-2 text-right ${trend?.className ?? "text-slate-400"}`}>
                     {trend?.label ?? "—"}
@@ -415,29 +195,28 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
                 );
               })}
             </tr>
-            <tr className="border-b border-[var(--sm-line2)]">
-              <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">P/E</td>
-              {rows.map((r) => (
-                <td key={r.label} className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
-                  {fmtRatio(r.pe)}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">P/B</td>
-              {rows.map((r) => (
-                <td key={r.label} className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
-                  {fmtRatio(r.pb)}
-                </td>
-              ))}
-            </tr>
+            {(
+              [
+                ["P/E", (r: QuarterRow) => fmtRatio(r.pe)],
+                ["P/B", (r: QuarterRow) => fmtRatio(r.pb)],
+              ] as [string, (r: QuarterRow) => string][]
+            ).map(([name, f]) => (
+              <tr key={name} className="border-b border-[var(--sm-line2)] last:border-0">
+                <td className="sticky left-0 whitespace-nowrap bg-[var(--sm-pop)] py-2 pr-3 pl-2 font-semibold">{name}</td>
+                {shown.map((r) => (
+                  <td key={r.label} className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+                    {f(r)}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
 
       <p className="mt-3 text-[0.78rem] leading-relaxed text-[var(--sm-mut)]">
-        Số liệu tổng hợp từ báo cáo tài chính hợp nhất theo quý — %YoY so với cùng kỳ năm trước, đường ngang trên chart
-        ROE là mức trung bình {WINDOW} quý. Chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.
+        Số liệu tổng hợp từ báo cáo tài chính hợp nhất theo quý — %YoY so với cùng kỳ năm trước. Bảng theo cùng khoảng quý đang xem trên biểu đồ. Chỉ mang
+        tính tham khảo, không phải khuyến nghị đầu tư.
       </p>
     </section>
   );

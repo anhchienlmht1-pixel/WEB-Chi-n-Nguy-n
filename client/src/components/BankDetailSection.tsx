@@ -23,14 +23,16 @@ interface Doc {
 
 type Num = number | null;
 type Getter = (i: number) => Num;
-type Unit = "amt" | "pct";
-interface S {
+export type Unit = "amt" | "pct" | "x";
+export interface S {
   name: string;
   get: Getter;
   dashed?: boolean;
   color?: string;
+  /** đường vẽ theo trục phải (khi biểu đồ chỉ có đường, hai thang khác nhau) */
+  right?: boolean;
 }
-interface Spec {
+export interface Spec {
   title: string;
   note?: string;
   bars?: S[];
@@ -50,9 +52,12 @@ interface Spec {
   multiples?: boolean;
   /** ghi chú chân thẻ thay cho dòng "Trục cắt ở…" mặc định */
   footNote?: string;
+  /** đơn vị trục phải khi hai đường tách trục */
+  rightUnit?: Unit;
   pie?: { name: string; pct: number | null }[];
 }
 
+const UNIT_TXT: Record<Unit, string> = { amt: "tỷ đồng", pct: "%", x: "lần" };
 const vn = (n: number, d = 0) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const qShort = (q: string) => q.replace(/^Q(\d) 20(\d\d)$/, "Q$1/$2");
 const BAR_COLORS = ["#10b981", "#1e3a5f", "#f5a300", "#38bdf8", "#a78bfa", "#94a3b8"];
@@ -63,9 +68,9 @@ const AXIS = "#82958c";
 const GRID = "var(--sm-chart-grid)";
 const tick = { fontSize: 10, fill: AXIS };
 
-const fmt = (u: Unit, d = 1) => (v: number) => (u === "pct" ? `${vn(v * 100, d)}%` : vn(v, 0));
+const fmt = (u: Unit, d = 1) => (v: number) => (u === "pct" ? `${vn(v * 100, d)}%` : u === "x" ? `${vn(v, 2)} lần` : vn(v, 0));
 const axisFmt = (u: Unit) => (v: number) =>
-  u === "pct" ? `${vn(v * 100, Math.abs(v) < 0.1 && v !== 0 ? 1 : 0).replace(/,0$/, "")}%` : Math.abs(v) >= 1000 ? `${vn(v / 1000, Math.abs(v) % 1000 ? 1 : 0)}K` : vn(v, 0);
+  u === "pct" ? `${vn(v * 100, Math.abs(v) < 0.1 && v !== 0 ? 1 : 0).replace(/,0$/, "")}%` : u === "x" ? vn(v, Number.isInteger(v) ? 0 : 1) : Math.abs(v) >= 1000 ? `${vn(v / 1000, Math.abs(v) % 1000 ? 1 : 0)}K` : vn(v, 0);
 
 // vạch trục tròn số (bước 1–2–2,5–5 × 10ⁿ), luôn có vạch 0 khi khoảng chứa 0
 function niceStep(x: number) {
@@ -110,17 +115,17 @@ function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { n
 }
 
 // Một thẻ biểu đồ chuẩn: tiêu đề + nút tải ảnh, hàng số quý mới nhất của từng chuỗi, biểu đồ, chân thẻ.
-type Win = [number, number];
+export type Win = [number, number];
 const MIN_Q = 6; // xem hẹp nhất 6 quý
 
-const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: string[]; win: Win; setWin: (w: Win) => void }) {
+export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: string[]; win: Win; setWin: (w: Win) => void }) {
   const series = useMemo(() => {
     const out: { key: string; s: S; kind: "bar" | "line" | "area"; color: string; f: (v: number) => string }[] = [];
     const bu = spec.barUnit ?? "amt";
     const lu = spec.lineUnit ?? "pct";
     (spec.bars ?? []).forEach((s, i) => out.push({ key: `b${i}`, s, kind: "bar", color: s.color ?? BAR_COLORS[i % BAR_COLORS.length], f: spec.barMode === "percent" ? fmt("pct") : fmt(bu, 2) }));
     const lineCols = spec.bars?.length || spec.areas?.length ? LINE_COLORS : MULTI_LINE;
-    (spec.lines ?? []).forEach((s, i) => out.push({ key: `l${i}`, s, kind: "line", color: s.color ?? (s.dashed ? IND : lineCols[i % lineCols.length]), f: fmt(lu, 2) }));
+    (spec.lines ?? []).forEach((s, i) => out.push({ key: `l${i}`, s, kind: "line", color: s.color ?? (s.dashed ? IND : lineCols[i % lineCols.length]), f: fmt(s.right && spec.rightUnit ? spec.rightUnit : lu, 2) }));
     (spec.areas ?? []).forEach((s, i) => out.push({ key: `a${i}`, s, kind: "area", color: s.color ?? BAR_COLORS[i % BAR_COLORS.length], f: spec.areaMode === "percent" ? fmt("pct") : fmt("amt") }));
     return out;
   }, [spec]);
@@ -198,7 +203,11 @@ const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spe
   };
   const visBars = vis.filter((x) => x.kind === "bar").map((x) => x.key);
   const visAreas = vis.filter((x) => x.kind === "area").map((x) => x.key);
-  const visLines = vis.filter((x) => x.kind === "line").map((x) => x.key);
+  const hasBA = series.some((x) => x.kind === "bar" || x.kind === "area");
+  const splitLines = !hasBA && series.some((x) => x.kind === "line" && x.s.right);
+  const onRight = (x: { kind: string; s: S }) => x.kind === "line" && (hasBA ? !spec.lineSameAxis : splitLines && !!x.s.right);
+  const visLines = vis.filter((x) => x.kind === "line" && !(splitLines && x.s.right)).map((x) => x.key);
+  const visRight = vis.filter(onRight).map((x) => x.key);
   const pctStack = spec.barMode === "percent" || spec.areaMode === "percent";
   const clipExt = (e: readonly [number, number]) => (spec.clip ? ([Math.max(e[0], spec.clip[0]), Math.min(e[1], spec.clip[1])] as const) : e);
   const leftAx = pctStack
@@ -210,7 +219,7 @@ const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spe
         : visAreas.length
           ? niceAxis(...extent(visAreas, true), true)
           : niceAxis(...extent(visLines, false), false);
-  const rightAx = niceAxis(...extent(visLines, false), false);
+  const rightAx = niceAxis(...extent(visRight, false), false);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; a: number; b: number } | null>(null);
   const cur = useRef<Win>(win);
@@ -293,7 +302,7 @@ const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spe
   const hasBars = series.some((x) => x.kind === "bar");
   const hasArea = series.some((x) => x.kind === "area");
   const hasLines = series.some((x) => x.kind === "line");
-  const rightAxis = (hasBars || hasArea) && hasLines && !spec.lineSameAxis;
+  const rightAxis = ((hasBars || hasArea) && hasLines && !spec.lineSameAxis) || splitLines;
   const leftUnit: Unit = hasBars ? (spec.barMode === "percent" ? "pct" : spec.barUnit ?? "amt") : hasArea ? (spec.areaMode === "percent" ? "pct" : "amt") : spec.lineUnit ?? "pct";
 
   return (
@@ -326,7 +335,7 @@ const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spe
                 <CartesianGrid vertical={false} stroke={GRID} />
                 <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={{ stroke: GRID }} ticks={xTicks} interval={0} />
                 <YAxis yAxisId="a" tick={tick} tickLine={false} axisLine={false} width={50} tickFormatter={axisFmt(leftUnit)} domain={leftUnit === "pct" && pctStack ? [0, 1] : spec.clip && leftAx ? leftAx.domain : spec.clip ? [(m: number) => Math.max(m, spec.clip![0]), (m: number) => Math.min(m, spec.clip![1])] : leftAx && (hasBars || hasArea || !rightAxis) ? leftAx.domain : hasBars || hasArea ? [(m: number) => Math.min(0, m), (m: number) => Math.max(0, m)] : ["auto", "auto"]} ticks={leftUnit === "pct" && pctStack ? [0, 0.25, 0.5, 0.75, 1] : leftAx ? leftAx.ticks : undefined} interval={0} allowDataOverflow={!!spec.clip} />
-                {rightAxis && <YAxis yAxisId="p" orientation="right" tick={tick} tickLine={false} axisLine={false} width={42} tickFormatter={axisFmt(spec.lineUnit ?? "pct")} domain={rightAx ? rightAx.domain : ["auto", "auto"]} ticks={rightAx?.ticks} interval={0} />}
+                {rightAxis && <YAxis yAxisId="p" orientation="right" tick={tick} tickLine={false} axisLine={false} width={42} tickFormatter={axisFmt(splitLines ? spec.rightUnit ?? spec.lineUnit ?? "pct" : spec.lineUnit ?? "pct")} domain={rightAx ? rightAx.domain : ["auto", "auto"]} ticks={rightAx?.ticks} interval={0} />}
                 <ReferenceLine yAxisId="a" y={0} stroke={AXIS} strokeOpacity={0.45} />
                 <Tooltip cursor={{ fill: "rgba(16,185,129,0.06)", stroke: "rgba(16,185,129,0.35)" }} content={<Tip fmts={fmts} />} />
                 {vis
@@ -344,7 +353,7 @@ const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spe
                   .map((x) => (
                     <Line
                       key={x.key}
-                      yAxisId={rightAxis ? "p" : "a"}
+                      yAxisId={rightAxis && onRight(x) ? "p" : "a"}
                       type={spec.jagged ? "linear" : "monotone"}
                       dataKey={x.key}
                       name={x.s.name}
@@ -381,8 +390,7 @@ const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spe
           </div>
           <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">
             {spec.footNote ? `${spec.footNote} · ` : spec.clip ? "Trục cắt ở −100% / 200% · " : ""}
-            {hasBars || hasArea ? (leftUnit === "pct" ? "Trục trái: %" : "Trục trái: tỷ đồng") : "%"}
-            {rightAxis ? " · trục phải: %" : ""}{" · rê chuột để xem số từng quý"}
+            {rightAxis ? `Trục trái: ${UNIT_TXT[leftUnit]} · trục phải: ${UNIT_TXT[splitLines ? spec.rightUnit ?? leftUnit : spec.lineUnit ?? "pct"]}` : hasBars || hasArea ? `Trục trái: ${UNIT_TXT[leftUnit]}` : UNIT_TXT[leftUnit]}{" · rê chuột để xem số từng quý"}
           </p>
         </>
       )}

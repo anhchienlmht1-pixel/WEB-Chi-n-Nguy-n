@@ -129,6 +129,20 @@ const RATIO_FIELDS: { key: string; nameVi: string; nameEn: string; unit: string 
   { key: "ebitda", nameVi: "EBITDA", nameEn: "EBITDA", unit: "Tỷ VNĐ" },
 ];
 
+// VCI trả số tiền theo đồng (VD 3.051.319.816.037) và tỷ lệ % dạng thập phân (ROE 0,18 = 18%),
+// trong khi nhãn đơn vị là "Tỷ VNĐ" / "%". Quy đổi theo độ lớn của cả chuỗi để khớp nhãn:
+// không doanh nghiệp nào có trung vị một chỉ tiêu > 10 triệu tỷ, và chuỗi % mà mọi kỳ đều trong ±1,5 là dạng thập phân.
+function normalizeUnit(values: (number | null)[], unit: string): (number | null)[] {
+  const nums = values.filter((v): v is number => v != null && Number.isFinite(v)).map(Math.abs);
+  if (!nums.length) return values;
+  if (/tỷ/i.test(unit)) {
+    const med = [...nums].sort((a, b) => a - b)[Math.floor(nums.length / 2)];
+    return med > 1e7 ? values.map((v) => (v == null ? v : v / 1e9)) : values;
+  }
+  if (unit === "%") return Math.max(...nums) <= 1.5 ? values.map((v) => (v == null ? v : v * 100)) : values;
+  return values;
+}
+
 function ratioRowQuarter(row: any): number | null {
   const q = Number(row?.quarter);
   return Number.isFinite(q) && q >= 1 && q <= 4 ? q : null;
@@ -181,7 +195,7 @@ async function fetchVciRatioReport(symbol: string, periodType: KbsPeriodType): P
     nameEn,
     unit,
     levels: 0,
-    values: selected.map((row) => toNumber(row[key])),
+    values: normalizeUnit(selected.map((row) => toNumber(row[key])), unit),
   }));
 
   const hasAnyValue = items.some((it) => it.values.some((v) => v !== null));
@@ -301,7 +315,9 @@ async function fetchVciStatementReport(
     // rows are labeled elsewhere in this app.
     unit: "Tỷ VNĐ",
     levels: 0,
-    values: sorted.map((row) => toNumber(row[key])),
+    values: /cổ phiếu|eps|share|%|tỷ lệ|ratio/i.test(`${fieldDict.vi[key] ?? ""} ${fieldDict.en[key] ?? key}`)
+      ? sorted.map((row) => toNumber(row[key]))
+      : normalizeUnit(sorted.map((row) => toNumber(row[key])), "Tỷ VNĐ"),
   }));
 
   if (items.length === 0) {

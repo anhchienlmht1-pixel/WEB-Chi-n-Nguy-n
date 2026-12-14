@@ -31,7 +31,8 @@ function pickNetProfitItem(report: FinancialReport): FinancialLineItem | null {
 // trusting one convention, since guessing wrong silently inflates the
 // chart by 1,000x.
 function toBillions(value: number, unit: string): number {
-  if (/tỷ/i.test(unit)) return value;
+  // nhãn "tỷ" nhưng số thực ra là đồng (VCI): không chỉ tiêu quý nào vượt 10 triệu tỷ
+  if (/tỷ/i.test(unit)) return Math.abs(value) > 1e7 ? value / 1_000_000_000 : value;
   if (/triệu/i.test(unit)) return value / 1_000;
   return value / 1_000_000_000;
 }
@@ -92,18 +93,23 @@ export function buildQuarterlySeries(kqkd: FinancialReport, cstc: FinancialRepor
     return ((cur - prev) / Math.abs(prev)) * 100;
   }
 
+  // ROE dạng thập phân (0,18) -> % (18) khi cả chuỗi đều trong ±1,5
+  const roeRaw = timeline.map((l) => cstcValue(roeItem, l));
+  const roeNums = roeRaw.filter((v): v is number => v != null).map(Math.abs);
+  const roeK = roeNums.length && Math.max(...roeNums) <= 1.5 ? 100 : 1;
+
   const rows: QuarterRow[] = timeline.map((label, i) => ({
     label,
     revenueBn: revenue[i],
     netProfitBn: profit[i],
-    roe: cstcValue(roeItem, label),
+    roe: roeRaw[i] == null ? null : roeRaw[i]! * roeK,
     pe: cstcValue(peItem, label),
     pb: cstcValue(pbItem, label),
     yoyRevenuePct: yoy(revenue, i),
     yoyProfitPct: yoy(profit, i),
   }));
 
-  return rows.slice(-windowSize);
+  return Number.isFinite(windowSize) ? rows.slice(-windowSize) : rows;
 }
 
 export function average(values: (number | null)[]): number | null {
