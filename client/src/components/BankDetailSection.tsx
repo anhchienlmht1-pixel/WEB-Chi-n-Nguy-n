@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartDownload from "./ChartDownload";
 
@@ -113,7 +113,7 @@ function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { n
 type Win = [number, number];
 const MIN_Q = 6; // xem hẹp nhất 6 quý
 
-function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: string[]; win: Win; setWin: (w: Win) => void }) {
+const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: string[]; win: Win; setWin: (w: Win) => void }) {
   const series = useMemo(() => {
     const out: { key: string; s: S; kind: "bar" | "line" | "area"; color: string; f: (v: number) => string }[] = [];
     const bu = spec.barUnit ?? "amt";
@@ -157,7 +157,9 @@ function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: stri
   const vis = series.filter((x) => !off.has(x.key));
   // nhãn trục quý: cách đều 2 quý, tính lùi từ quý mới nhất (Q3/26, Q1/26, Q3/25, …) để không quý nào bị nhảy cóc
   // khung quý đang xem (dùng chung cho mọi biểu đồ của ngân hàng): kéo ngang để dời, lăn chuột để phóng to / thu nhỏ
-  const [a, b] = win;
+  // khi đang kéo / lăn chuột chỉ vẽ lại biểu đồ đang thao tác (mượt), thả tay mới đồng bộ sang các biểu đồ khác
+  const [live, setLive] = useState<Win | null>(null);
+  const [a, b] = live ?? win;
   const view = useMemo(() => shown.slice(a, b + 1), [shown, a, b]);
   const len = b - a + 1;
   const step = len > 24 ? 4 : 2;
@@ -211,9 +213,41 @@ function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: stri
   const rightAx = niceAxis(...extent(visLines, false), false);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; a: number; b: number } | null>(null);
+  const cur = useRef<Win>(win);
+  cur.current = live ?? win;
+  const raf = useRef(0);
+  const pend = useRef<Win | null>(null);
+  const commitT = useRef<number | undefined>(undefined);
+  // gom cập nhật theo khung hình (requestAnimationFrame) để không vẽ lại thừa
+  const push = (w: Win) => {
+    if (w[0] === cur.current[0] && w[1] === cur.current[1] && !pend.current) return;
+    pend.current = w;
+    cur.current = w;
+    if (!raf.current)
+      raf.current = requestAnimationFrame(() => {
+        raf.current = 0;
+        if (pend.current) setLive(pend.current);
+        pend.current = null;
+      });
+  };
+  const commit = () => {
+    window.clearTimeout(commitT.current);
+    if (raf.current) {
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+    }
+    pend.current = null;
+    const w = cur.current;
+    setLive(null);
+    setWin([w[0], w[1]]);
+  };
+  useEffect(() => () => {
+    cancelAnimationFrame(raf.current);
+    window.clearTimeout(commitT.current);
+  }, []);
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
-    drag.current = { x: e.clientX, a, b };
+    drag.current = { x: e.clientX, a: cur.current[0], b: cur.current[1] };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onMove = (e: React.PointerEvent) => {
@@ -222,30 +256,38 @@ function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: stri
     const w = Math.max(1, box.current.clientWidth - 60);
     let sh = Math.round(((d0.x - e.clientX) / w) * (d0.b - d0.a + 1));
     sh = Math.max(-d0.a, Math.min(quarters.length - 1 - d0.b, sh));
-    if (d0.a + sh !== a) setWin([d0.a + sh, d0.b + sh]);
+    push([d0.a + sh, d0.b + sh]);
   };
-  const onUp = () => (drag.current = null);
-  const winRef = useRef(win);
-  winRef.current = win;
+  const onUp = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    commit();
+  };
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  const pushRef = useRef(push);
+  pushRef.current = push;
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
       e.preventDefault();
-      const [wa, wb] = winRef.current;
+      const [wa, wb] = cur.current;
       const n = wb - wa + 1;
-      const next = Math.max(MIN_Q, Math.min(quarters.length, n + (e.deltaY > 0 ? 2 : -2)));
+      const next = Math.max(MIN_Q, Math.min(quarters.length, n + (e.deltaY > 0 ? 1 : -1)));
       if (next === n) return;
       const r = el.getBoundingClientRect();
-      const f = Math.min(1, Math.max(0, (e.clientX - r.left - 44) / Math.max(1, r.width - 60)));
+      const f = Math.min(1, Math.max(0, (e.clientX - r.left - 50) / Math.max(1, r.width - 60)));
       let na = Math.round(wa + f * (n - 1) - f * (next - 1));
       na = Math.max(0, Math.min(quarters.length - next, na));
-      setWin([na, na + next - 1]);
+      pushRef.current([na, na + next - 1]);
+      window.clearTimeout(commitT.current);
+      commitT.current = window.setTimeout(() => commitRef.current(), 220);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [quarters.length, setWin]);
+  }, [quarters.length]);
 
   const fmts = Object.fromEntries(series.map((x) => [x.key, x.f]));
   const hasBars = series.some((x) => x.kind === "bar");
@@ -346,7 +388,7 @@ function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: stri
       )}
     </div>
   );
-}
+});
 
 // Ô nhỏ cho từng chuỗi tăng trưởng: cột xanh khi tăng, đỏ khi giảm, mỗi ô một thang riêng
 function niceUp(x: number) {
@@ -483,10 +525,12 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
   useEffect(() => {
     if (nQ) setWin([Math.max(0, nQ - 19), nQ - 1]);
   }, [nQ, symbol]);
+  const fallbackA = Math.max(0, nQ - 19);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const w: Win = useMemo(() => win ?? [fallbackA, nQ - 1], [win?.[0], win?.[1], fallbackA, nQ]);
   if (err) return null;
   if (!d) return <div aria-busy="true" className="h-[3400px] animate-pulse rounded-md bg-[var(--ab-skel)] md:h-[2400px] xl:h-[1800px]" />;
 
-  const w: Win = win ?? [Math.max(0, d.quarters.length - 19), d.quarters.length - 1];
   return (
     <section aria-label="Chi tiết ngân hàng" className="mt-2">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(16,185,129,0.35)] pb-3">
