@@ -608,11 +608,28 @@ const TAG: Record<DossierDividend["type"], [string, string]> = {
 };
 
 // Biểu đồ kéo/zoom dùng chung khung với phần tài chính; mỗi biểu đồ giữ khoảng xem riêng
-function DragChart({ spec, labels, initial }: { spec: Spec; labels: string[]; initial: number }) {
+function DragChart({ spec, labels, initial, extra }: { spec: Spec; labels: string[]; initial: number; extra?: ReactNode }) {
   const n = labels.length;
   const [win, setWin] = useState<Win | null>(null);
-  const w: Win = useMemo(() => win ?? [Math.max(0, n - initial), n - 1], [win, n, initial]);
-  return <ChartCard spec={spec} quarters={labels} win={w} setWin={setWin} />;
+  // đổi chuỗi (quý ↔ năm) thì về khung mặc định
+  const key = labels.join("|");
+  const [seen, setSeen] = useState(key);
+  if (seen !== key) {
+    setSeen(key);
+    setWin(null);
+  }
+  const w: Win = useMemo(() => (win && win[1] < n ? win : [Math.max(0, n - initial), n - 1]), [win, n, initial]);
+  return <ChartCard spec={spec} quarters={labels} win={w} setWin={setWin} extra={extra} />;
+}
+
+// vốn góp theo năm = số cuối năm (Q4); năm đang chạy lấy quý mới nhất
+function capitalByYear(cap: { period: string; value: number }[]) {
+  const m = new Map<string, { period: string; value: number }>();
+  for (const c of cap) {
+    const y = c.period.match(/(\d{4})/)?.[1];
+    if (y) m.set(y, { period: y, value: c.value });
+  }
+  return [...m.values()];
 }
 
 function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
@@ -664,15 +681,39 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
     [byYear, years]
   );
   const cap = d.capital ?? [];
+  const [capMode, setCapMode] = useState<"q" | "y">("q");
+  const capYear = useMemo(() => capitalByYear(cap), [cap]);
+  const capShown = capMode === "y" ? capYear : cap;
   const capSpec: Spec = useMemo(
     () => ({
-      title: "Vốn điều lệ theo quý",
-      note: "Vốn góp của chủ sở hữu cuối mỗi quý, tỷ đồng",
-      bars: [{ name: "Vốn góp (tỷ đồng)", get: (i) => cap[i]?.value ?? null, color: "#1e3a5f" }],
+      title: capMode === "y" ? "Vốn điều lệ theo năm" : "Vốn điều lệ theo quý",
+      note: capMode === "y" ? "Vốn góp của chủ sở hữu cuối mỗi năm (năm nay: quý mới nhất), tỷ đồng" : "Vốn góp của chủ sở hữu cuối mỗi quý, tỷ đồng",
+      bars: [{ name: "Vốn góp (tỷ đồng)", get: (i) => capShown[i]?.value ?? null, color: "#1e3a5f" }],
       barMode: "clustered",
+      hoverHint: capMode === "y" ? " · rê chuột để xem số từng năm" : undefined,
       footNote: "Theo bảng cân đối kế toán",
     }),
-    [cap]
+    [capShown, capMode]
+  );
+  const capToggle = (
+    <div role="group" aria-label="Xem vốn theo" className="flex overflow-hidden rounded-md border border-[var(--sm-line)] text-[0.76rem]">
+      {(
+        [
+          ["q", "Quý"],
+          ["y", "Năm"],
+        ] as const
+      ).map(([k, label]) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={capMode === k}
+          onClick={() => setCapMode(k)}
+          className={`px-2.5 py-1 ${capMode === k ? "bg-[var(--sm-gold2)] font-semibold text-white" : "text-[var(--sm-mut)] hover:text-[var(--sm-egg)]"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
   const capFirst = cap[0];
   const capLast = cap[cap.length - 1];
@@ -725,7 +766,7 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        {cap.length > 0 ? <DragChart spec={capSpec} labels={cap.map((c) => c.period)} initial={cap.length} /> : <div />}
+        {cap.length > 0 ? <DragChart spec={capSpec} labels={capShown.map((c) => c.period)} initial={capShown.length} extra={capToggle} /> : <div />}
         <Panel icon={<Layers size={18} />} title="Lịch sử tăng vốn" sub={raises.length ? `${raises.length} lần phát hành, mới nhất trước` : "Chưa có dữ liệu phát hành"}>
           <div className="max-h-[420px] overflow-y-auto">
             <table className="w-full text-[0.85rem]">

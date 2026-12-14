@@ -120,7 +120,7 @@ function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { n
 export type Win = [number, number];
 const MIN_Q = 6; // xem hẹp nhất 6 quý
 
-export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: string[]; win: Win; setWin: (w: Win) => void }) {
+export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, extra }: { spec: Spec; quarters: string[]; win: Win; setWin: (w: Win) => void; extra?: ReactNode }) {
   const series = useMemo(() => {
     const out: { key: string; s: S; kind: "bar" | "line" | "area"; color: string; f: (v: number) => string }[] = [];
     const bu = spec.barUnit ?? "amt";
@@ -325,7 +325,10 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }
           <h5 className="text-[0.95rem] font-semibold text-[var(--sm-egg)]">{spec.title}</h5>
           {spec.note && <p className="mt-0.5 truncate text-[0.75rem] text-[var(--sm-mut)]">{spec.note}</p>}
         </div>
-        <ChartDownload name={spec.title} className="-mt-1 -mr-1" />
+        <div className="flex items-start gap-2">
+          {extra}
+          <ChartDownload name={spec.title} className="-mt-1 -mr-1" />
+        </div>
       </div>
 
       {spec.pie ? (
