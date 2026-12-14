@@ -169,7 +169,10 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }
   const [a, b] = live ?? win;
   const view = useMemo(() => shown.slice(a, b + 1), [shown, a, b]);
   const len = b - a + 1;
-  const step = len > 24 ? 4 : 2;
+  // hiện nhãn mọi quý khi đủ chỗ (~40px mỗi nhãn), hẹp thì cách 2 / 4 / 8 quý
+  const [cw, setCw] = useState(0);
+  const need = cw > 0 ? (len * 40) / Math.max(1, cw - 70) : len > 24 ? 4 : 2;
+  const step = [1, 2, 4, 8].find((k) => k >= need) ?? 8;
   const xTicks = view.filter((_, i) => (view.length - 1 - i) % step === 0).map((r) => r.q as string);
   // phạm vi trục theo các quý đang xem
   const extent = (keys: string[], stacked: boolean) => {
@@ -223,6 +226,14 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }
           : niceAxis(...extent(visLines, false), false);
   const rightAx = niceAxis(...extent(visRight, false), false);
   const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    setCw(el.clientWidth);
+    const ro = new ResizeObserver(() => setCw(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const drag = useRef<{ x: number; a: number; b: number } | null>(null);
   const cur = useRef<Win>(win);
   cur.current = live ?? win;
