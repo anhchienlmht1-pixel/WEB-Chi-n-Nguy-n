@@ -155,7 +155,8 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
         <MultiBlock lines={spec.lines ?? []} quarters={quarters} foot={spec.footNote} />
       ) : (
         <>
-          <div className="mt-3 min-h-52 flex-1">
+          <div className="relative mt-3 min-h-52 flex-1">
+            <img src="/logo-cn-bull.png" alt="" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.09] select-none" style={{ width: 84, height: 84 }} />
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={shown} margin={{ top: 6, right: rightAxis ? 0 : 16, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
                 <CartesianGrid vertical={false} stroke={GRID} />
@@ -292,7 +293,8 @@ function PieBlock({ items }: { items: { name: string; pct: number | null }[] }) 
   if (data.length === 0) return <p className="grid h-60 place-items-center text-[0.85rem] text-[var(--sm-mut)]">File gốc chưa có số liệu</p>;
   return (
     <div className="mt-2 flex flex-1 flex-col">
-      <div className="h-48">
+      <div className="relative h-48">
+            <img src="/logo-cn-bull.png" alt="" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.09] select-none" style={{ width: 84, height: 84 }} />
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={data} dataKey="value" nameKey="name" innerRadius="45%" outerRadius="85%" paddingAngle={1.5} stroke="none" isAnimationActive={false}>
