@@ -54,6 +54,8 @@ export interface Spec {
   multiples?: boolean;
   /** ghi chú chân thẻ thay cho dòng "Trục cắt ở…" mặc định */
   footNote?: string;
+  /** chiều cao tối thiểu vùng vẽ (px), mặc định 320 */
+  height?: number;
   /** thay dòng "rê chuột để xem số từng quý" ở chân thẻ */
   hoverHint?: string;
   /** đơn vị trục phải khi hai đường tách trục */
@@ -344,7 +346,8 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
         <>
           <div
             ref={box}
-            className="relative mt-3 min-h-[320px] flex-1 cursor-grab touch-pan-y select-none outline-none active:cursor-grabbing [&_*]:outline-none"
+            style={spec.height ? { minHeight: spec.height } : undefined}
+            className={`relative mt-3 ${spec.height ? "" : "min-h-[320px]"} flex-1 cursor-grab touch-pan-y select-none outline-none active:cursor-grabbing [&_*]:outline-none`}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
