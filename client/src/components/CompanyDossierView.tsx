@@ -2,11 +2,12 @@ import { useMemo, useState, type ReactNode } from "react";
 import { BookOpen, Building2, CalendarClock, Coins, Globe2, History, Layers, Network, PieChart, Sparkles, Users, ArrowLeftRight, UserRound, IdCard } from "lucide-react";
 import { fetchCompanyDossier, type CompanyDossier, type DossierDividend, type DossierHolder, type DossierLeader } from "../api/client";
 import { usePolling } from "../hooks/usePolling";
+import { ChartCard, type Spec, type Win } from "./BankDetailSection";
 import type { Quote } from "../types";
 
 // Tab "Hồ sơ" của trang mã, chia 3 mục: Hồ sơ · Cổ đông · Cổ tức.
 // Số liệu: KBS (hồ sơ, lãnh đạo, công ty con, cơ cấu sở hữu), Vietcap (cổ đông, giao dịch nội bộ,
-// % nước ngoài / nhà nước / free float), VNDirect (sự kiện cổ tức). "Điểm nhấn" là câu tự ghép
+// % nước ngoài / nhà nước / free float, lịch sử cổ tức & phát hành, vốn góp theo quý), VNDirect (cổ tức, dự phòng). "Điểm nhấn" là câu tự ghép
 // từ chính các số liệu đó, không có nhận định hay khuyến nghị.
 
 const CARD = "rounded-[18px] border border-[var(--sm-line)] bg-[var(--sm-chart)] shadow-[0_1px_2px_rgba(31,43,29,0.04),0_8px_24px_-12px_rgba(31,43,29,0.12)]";
@@ -24,7 +25,7 @@ const yearsSince = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.n
 const SUBTABS = [
   { id: "ho-so", label: "Hồ sơ" },
   { id: "co-dong", label: "Cổ đông" },
-  { id: "co-tuc", label: "Cổ tức" },
+  { id: "co-tuc", label: "Cổ tức & tăng vốn" },
 ] as const;
 type Sub = (typeof SUBTABS)[number]["id"];
 
@@ -598,7 +599,22 @@ function HoldersTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
   );
 }
 
-// ---------- mục Cổ tức ----------
+// ---------- mục Cổ tức & tăng vốn ----------
+const TAG: Record<DossierDividend["type"], [string, string]> = {
+  cash: ["Tiền mặt", "#16a34a"],
+  stock: ["Cổ tức cổ phiếu", "#2563eb"],
+  bonus: ["Cổ phiếu thưởng", "#7c3aed"],
+  issue: ["Phát hành thêm", "#ca8a04"],
+};
+
+// Biểu đồ kéo/zoom dùng chung khung với phần tài chính; mỗi biểu đồ giữ khoảng xem riêng
+function DragChart({ spec, labels, initial }: { spec: Spec; labels: string[]; initial: number }) {
+  const n = labels.length;
+  const [win, setWin] = useState<Win | null>(null);
+  const w: Win = useMemo(() => win ?? [Math.max(0, n - initial), n - 1], [win, n, initial]);
+  return <ChartCard spec={spec} quarters={labels} win={w} setWin={setWin} />;
+}
+
 function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
   const [f, setF] = useState<"all" | DossierDividend["type"]>("all");
   const px = quote.price > 0 && quote.price < 1000 ? quote.price * 1000 : quote.price;
@@ -606,31 +622,61 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
   const ev = d.dividends;
   const cash = ev.filter((e) => e.type === "cash");
   const stock = ev.filter((e) => e.type === "stock");
+  const raises = ev.filter((e) => e.type !== "cash");
   const yearAgo = new Date(Date.now() - 365 * 86400_000).toISOString().slice(0, 10);
-  const cash12 = cash.filter((e) => (e.exDate ?? "") >= yearAgo).reduce((a, e) => a + (e.value ?? 0), 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const cash12 = cash.filter((e) => (e.exDate ?? "") >= yearAgo && (e.exDate ?? "") <= today).reduce((a, e) => a + (e.value ?? 0), 0);
   const yld = px > 0 && cash12 > 0 ? (cash12 / px) * 100 : null;
   const lastCash = cash[0];
   const lastStock = stock[0];
   const thisYear = new Date().getFullYear();
   const byYear = useMemo(() => {
-    const m = new Map<number, { cash: number; stock: number }>();
+    const m = new Map<number, { cash: number; stock: number; bonus: number; issue: number }>();
     for (const e of ev) {
       const y = Number(e.exDate?.slice(0, 4));
       if (!y) continue;
-      const a = m.get(y) ?? { cash: 0, stock: 0 };
+      const a = m.get(y) ?? { cash: 0, stock: 0, bonus: 0, issue: 0 };
       if (e.type === "cash") a.cash += e.value ?? 0;
-      else if (e.type === "stock") a.stock += e.value ?? 0;
+      else a[e.type] += e.value ?? 0;
       m.set(y, a);
     }
     return m;
   }, [ev]);
   const first = byYear.size ? Math.min(...byYear.keys()) : thisYear;
-  const years = Array.from({ length: Math.min(10, thisYear - first + 1) }, (_, i) => thisYear - Math.min(10, thisYear - first + 1) + 1 + i);
+  const last = byYear.size ? Math.max(thisYear, ...byYear.keys()) : thisYear;
+  const years = useMemo(() => Array.from({ length: last - first + 1 }, (_, i) => first + i), [first, last]);
   let streak = 0;
-  for (let y = (byYear.get(thisYear)?.cash ? thisYear : thisYear - 1); byYear.get(y)?.cash; y--) streak++;
-  const cashYears = years.filter((y) => byYear.get(y)?.cash);
-  const avg = cashYears.length ? cashYears.reduce((a, y) => a + byYear.get(y)!.cash, 0) / cashYears.length : 0;
-  const maxCash = Math.max(1, ...years.map((y) => byYear.get(y)?.cash ?? 0));
+  for (let y = byYear.get(thisYear)?.cash ? thisYear : thisYear - 1; byYear.get(y)?.cash; y--) streak++;
+
+  const divSpec: Spec = useMemo(
+    () => ({
+      title: "Cổ tức theo năm",
+      note: "Theo năm của ngày giao dịch không hưởng quyền",
+      bars: [{ name: "Tiền mặt (đ/CP)", get: (i) => byYear.get(years[i])?.cash || null, color: "#16a34a" }],
+      barUnit: "dps",
+      barMode: "clustered",
+      lines: [{ name: "Cổ phiếu + thưởng (%)", get: (i) => { const a = byYear.get(years[i]); return ((a?.stock ?? 0) + (a?.bonus ?? 0)) / 100; }, color: "#2563eb" }],
+      lineUnit: "pct",
+      jagged: true,
+      hoverHint: " · rê chuột để xem số từng năm",
+      footNote: "Cổ tức tiền mặt trên mỗi cổ phiếu tại thời điểm chi trả, chưa điều chỉnh theo các lần chia tách",
+    }),
+    [byYear, years]
+  );
+  const cap = d.capital ?? [];
+  const capSpec: Spec = useMemo(
+    () => ({
+      title: "Vốn điều lệ theo quý",
+      note: "Vốn góp của chủ sở hữu cuối mỗi quý, tỷ đồng",
+      bars: [{ name: "Vốn góp (tỷ đồng)", get: (i) => cap[i]?.value ?? null, color: "#1e3a5f" }],
+      barMode: "clustered",
+      footNote: "Theo bảng cân đối kế toán",
+    }),
+    [cap]
+  );
+  const capFirst = cap[0];
+  const capLast = cap[cap.length - 1];
+
   const list = ev.filter((e) => f === "all" || e.type === f);
   const grouped = new Map<string, DossierDividend[]>();
   for (const e of list) {
@@ -642,20 +688,23 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
   if (lastCash) hl.push({ icon: <Coins size={16} />, text: <>Lần trả tiền mặt gần nhất <B>{vn(lastCash.value ?? 0)} đ/CP</B> ({vn(((lastCash.value ?? 0) / par) * 100, 0)}% mệnh giá), GDKHQ {dmy(lastCash.exDate)}.{streak > 1 ? <> Đã trả tiền <B>{streak} năm liên tiếp</B>.</> : null}</> });
   else hl.push({ icon: <Coins size={16} />, text: <>Nguồn chưa ghi nhận lần trả cổ tức tiền mặt nào từ {first}.</> });
   if (stock.length) hl.push({ icon: <Layers size={16} />, text: <>Chia cổ tức bằng cổ phiếu <B>{new Set(stock.map((s) => s.exDate?.slice(0, 4))).size} năm</B> trong giai đoạn có dữ liệu, gần nhất tỷ lệ <B>{vn(lastStock.value ?? 0, 1)}%</B>, GDKHQ {dmy(lastStock.exDate)}.</> });
+  if (raises.length) hl.push({ icon: <Layers size={16} />, text: <><B>{raises.length} lần</B> phát hành tăng số cổ phiếu từ {raises[raises.length - 1].exDate?.slice(0, 4)} (cổ tức cổ phiếu, thưởng, quyền mua, ESOP…).</> });
+  if (capFirst && capLast && capLast.value !== capFirst.value)
+    hl.push({ icon: <Building2 size={16} />, text: <>Vốn góp từ <B>{vn(capFirst.value)} tỷ</B> ({capFirst.period}) lên <B>{vn(capLast.value)} tỷ</B> ({capLast.period}), gấp <B>{vn(capLast.value / capFirst.value, 1)} lần</B>.</> });
   if (yld != null) hl.push({ icon: <CalendarClock size={16} />, text: <>Tiền mặt nhận trong 12 tháng là <B>{vn(cash12)} đ/CP</B>, tương đương lợi suất <B>{vn(yld, 1)}%</B> theo giá hiện tại.</> });
 
-  if (ev.length === 0)
+  if (ev.length === 0 && cap.length === 0)
     return (
       <div className={`${CARD} p-8 text-center text-[var(--sm-mut)]`}>
-        Nguồn chưa có dữ liệu cổ tức cho mã này.
+        Nguồn chưa có dữ liệu cổ tức và tăng vốn cho mã này.
       </div>
     );
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-[1.6rem] leading-tight text-[var(--sm-egg)]">Cổ tức</h2>
-        <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">Tiền mặt theo đồng/cổ phiếu (mệnh giá {vn(par)} đ) · lợi suất theo giá hiện tại</p>
+        <h2 className="text-[1.6rem] leading-tight text-[var(--sm-egg)]">Cổ tức & tăng vốn</h2>
+        <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">Tiền mặt theo đồng/cổ phiếu (mệnh giá {vn(par)} đ) · lợi suất theo giá hiện tại · biểu đồ kéo ngang / lăn chuột để xem thêm năm</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Figure label="Lợi suất 12 tháng" value={yld != null ? vn(yld, 1) : "—"} unit={yld != null ? "%" : undefined} sub={yld != null ? `${vn(cash12)} đ/CP trong 12 tháng` : "Không trả tiền trong 12 tháng"} foot={<>Theo giá <b className="tabular-nums">{vn(px / 1000, 2)}</b></>} />
@@ -666,60 +715,52 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
           sub={lastCash ? `GDKHQ ${dmy(lastCash.exDate)}${lastCash.year ? ` · năm ${lastCash.year}` : ""}` : undefined}
           foot={lastCash?.payDate ? <>Thanh toán <b className="tabular-nums">{dmy(lastCash.payDate)}</b></> : undefined}
         />
-        <Figure label="Cổ phiếu gần nhất" value={lastStock ? `${vn(lastStock.value ?? 0, 1)}%` : "—"} sub={lastStock ? `GDKHQ ${dmy(lastStock.exDate)}${lastStock.year ? ` · năm ${lastStock.year}` : ""}` : "Chưa chia cổ phiếu"} />
-        <Figure label="Trả tiền liên tiếp" value={String(streak)} unit="năm" sub={streak ? `đến năm ${(byYear.get(thisYear)?.cash ? thisYear : thisYear - 1)}` : "Năm gần nhất không trả tiền"} />
+        <Figure label="Trả tiền liên tiếp" value={String(streak)} unit="năm" sub={streak ? `đến năm ${byYear.get(thisYear)?.cash ? thisYear : thisYear - 1}` : "Năm gần nhất không trả tiền"} />
+        <Figure label="Vốn góp hiện tại" value={capLast ? vn(capLast.value) : d.charterCapital ? vn(d.charterCapital / 1e9) : "—"} unit="tỷ đồng" sub={capLast ? `Cuối ${capLast.period}` : "Theo hồ sơ doanh nghiệp"} foot={raises.length ? <>{raises.length} lần phát hành từ {raises[raises.length - 1].exDate?.slice(0, 4)}</> : undefined} />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <Panel icon={<Coins size={18} />} title="Cổ tức theo năm" sub={`${years.length} năm, theo ngày giao dịch không hưởng quyền`}>
-          <div className="relative flex h-[220px] items-end gap-2 border-b border-[var(--sm-line)] pt-6">
-            {avg > 0 && (
-              <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#ca8a04]" style={{ bottom: `${(avg / maxCash) * 190}px` }}>
-                <span className="absolute -top-4 right-0 text-[0.72rem] font-semibold text-[#a16207]">TB {vn(avg)}đ</span>
-              </div>
-            )}
-            {years.map((y) => {
-              const v = byYear.get(y)?.cash ?? 0;
-              return (
-                <div key={y} className="flex flex-1 flex-col items-center justify-end">
-                  <span className="mb-1 text-[0.72rem] font-semibold text-[var(--sm-egg2)] tabular-nums">{vn(v)}</span>
-                  <span className="w-full max-w-10 rounded-t-[4px] bg-[#2563eb]" style={{ height: `${(v / maxCash) * 190}px`, minHeight: v ? 3 : 0 }} title={`${y}: ${vn(v)} đ/CP`} />
-                </div>
-              );
-            })}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        {years.length > 0 && ev.length > 0 ? <DragChart spec={divSpec} labels={years.map(String)} initial={12} /> : <div />}
+        <Highlights title="Điểm nhấn cổ tức & tăng vốn" items={hl} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        {cap.length > 0 ? <DragChart spec={capSpec} labels={cap.map((c) => c.period)} initial={cap.length} /> : <div />}
+        <Panel icon={<Layers size={18} />} title="Lịch sử tăng vốn" sub={raises.length ? `${raises.length} lần phát hành, mới nhất trước` : "Chưa có dữ liệu phát hành"}>
+          <div className="max-h-[420px] overflow-y-auto">
+            <table className="w-full text-[0.85rem]">
+              <thead className="sticky top-0 bg-[var(--sm-chart)]">
+                <tr className="border-b border-[var(--sm-line)] text-[0.76rem] text-[var(--sm-mut)]">
+                  <th className="py-2 text-left font-normal">GDKHQ</th>
+                  <th className="py-2 text-left font-normal">Hình thức</th>
+                  <th className="py-2 text-right font-normal">Tỷ lệ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {raises.map((e, i) => (
+                  <tr key={i} className="border-b border-[var(--sm-line)] last:border-0">
+                    <td className="py-1.5 pr-3 text-[var(--sm-egg)] tabular-nums">{dmy(e.exDate)}</td>
+                    <td className="py-1.5 text-[var(--sm-egg)]">
+                      <i className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ background: TAG[e.type][1] }} />
+                      {e.kind ?? TAG[e.type][0]}
+                    </td>
+                    <td className="py-1.5 text-right tabular-nums text-[var(--sm-egg2)]">{e.value ? `${vn(e.value, e.value < 1 ? 2 : 1)}%` : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div className="flex gap-2 pt-1.5">
-            {years.map((y) => (
-              <div key={y} className="flex-1 text-center">
-                <p className={`text-[0.75rem] tabular-nums ${y === thisYear ? "font-semibold text-[#2563eb]" : "text-[var(--sm-mut)]"}`}>
-                  {y}
-                  {y === thisYear ? "*" : ""}
-                </p>
-                {byYear.get(y)?.stock ? <p className="text-[0.72rem] font-semibold text-[#a16207] tabular-nums">+{vn(byYear.get(y)!.stock, 0)}%</p> : null}
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem] text-[var(--sm-egg2)]">
-            <span className="flex items-center gap-1.5">
-              <i className="size-2.5 rounded-[3px] bg-[#2563eb]" />
-              Tiền mặt (đồng/CP)
-            </span>
-            <span>
-              <b className="text-[#a16207]">+%</b> Cổ phiếu
-            </span>
-            <span className="text-[var(--sm-mut)]">* Năm nay, tính đến {dmy(new Date().toISOString().slice(0, 10))}</span>
-          </div>
+          <p className="mt-2 text-[0.74rem] text-[var(--sm-mut)]">Tỷ lệ = số cổ phiếu mới trên 100 cổ phiếu đang có. Phát hành không theo tỷ lệ (riêng lẻ, chuyển đổi trái phiếu, sáp nhập) để "—".</p>
         </Panel>
-        <Highlights title="Điểm nhấn cổ tức" items={hl} />
       </div>
 
-      <Panel icon={<History size={18} />} title="Lịch sử chi trả" sub={`${ev.length} sự kiện từ ${first}`}>
+      <Panel icon={<History size={18} />} title="Lịch sử chi trả & phát hành" sub={`${ev.length} sự kiện từ ${first}`}>
         <Chips
           items={[
             { id: "all" as const, label: "Tất cả", n: ev.length },
-            { id: "cash" as const, label: "Tiền mặt", n: cash.length },
-            { id: "stock" as const, label: "Cổ phiếu", n: stock.length },
-            ...(ev.some((e) => e.type === "issue") ? [{ id: "issue" as const, label: "Phát hành thêm", n: ev.filter((e) => e.type === "issue").length }] : []),
+            ...(["cash", "stock", "bonus", "issue"] as const)
+              .filter((t) => ev.some((e) => e.type === t))
+              .map((t) => ({ id: t, label: TAG[t][0], n: ev.filter((e) => e.type === t).length })),
           ]}
           value={f}
           onChange={setF}
@@ -730,7 +771,7 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
               <tr className="border-b border-[var(--sm-line)] text-[0.78rem] text-[var(--sm-mut)]">
                 <th className="py-2 text-left font-normal">GDKHQ</th>
                 <th className="py-2 text-left font-normal">Nội dung</th>
-                <th className="py-2 text-right font-normal">Thực hiện</th>
+                <th className="py-2 text-right font-normal">Thanh toán / niêm yết</th>
               </tr>
             </thead>
             <tbody>
@@ -740,14 +781,19 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-[0.78rem] text-[var(--sm-mut)]">Nguồn: VNDirect. Dữ liệu sự kiện có thể chưa đủ các năm trước {first}.</p>
+        <p className="mt-3 text-[0.78rem] text-[var(--sm-mut)]">Nguồn: {d.sources.filter((x) => /Vietcap|VNDirect/.test(x)).join(", ") || "VNDirect"}. Dữ liệu sự kiện có thể chưa đủ các năm trước {first}. Chỉ là số liệu tham khảo, không phải khuyến nghị.</p>
       </Panel>
     </div>
   );
 }
 
+// ngày niêm yết bổ sung; nguồn ghi ngày rất xa (hết hạn chế chuyển nhượng ESOP) thì bỏ
+function listingShown(e: DossierDividend): string | null {
+  if (!e.listingDate || !e.exDate) return null;
+  return Date.parse(e.listingDate) - Date.parse(e.exDate) < 400 * 86400_000 ? e.listingDate : null;
+}
+
 function FragmentRows({ year, rows, par }: { year: string; rows: DossierDividend[]; par: number }) {
-  const TAG: Record<DossierDividend["type"], [string, string]> = { cash: ["Tiền mặt", "#16a34a"], stock: ["Cổ phiếu", "#2563eb"], issue: ["Phát hành thêm", "#ca8a04"] };
   return (
     <>
       <tr className={SUBTLE}>
@@ -764,9 +810,8 @@ function FragmentRows({ year, rows, par }: { year: string; rows: DossierDividend
             </span>
             <span className="text-[var(--sm-egg)]">{e.note}</span>
             {e.type === "cash" && e.value ? <span className="ml-2 text-[var(--sm-mut)]">≈ {vn((e.value / par) * 100, 0)}% mệnh giá</span> : null}
-            {e.type !== "cash" && e.value ? <span className="ml-2 text-[var(--sm-mut)]">≈ {vn(e.value, 1)}%</span> : null}
           </td>
-          <td className="py-2 text-right text-[var(--sm-mut)] tabular-nums">{dmy(e.payDate)}</td>
+          <td className="py-2 text-right text-[var(--sm-mut)] tabular-nums">{dmy(e.payDate ?? listingShown(e))}</td>
         </tr>
       ))}
     </>

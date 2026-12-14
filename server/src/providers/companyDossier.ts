@@ -1,4 +1,5 @@
 import { fetchWithTimeout } from "./http.js";
+import { fetchVciReport } from "./vciFinancials.js";
 
 // Hồ sơ doanh nghiệp đầy đủ cho tab "Hồ sơ" của trang mã (3 mục: Hồ sơ, Cổ đông, Cổ tức).
 // Gộp 4 nguồn công khai, mỗi phần lỗi riêng thì để trống phần đó:
@@ -82,7 +83,11 @@ export interface DossierInsider {
   status: string | null;
 }
 export interface DossierDividend {
-  type: "cash" | "stock" | "issue";
+  /** cash: tiền mặt; stock: cổ tức bằng cổ phiếu; bonus: cổ phiếu thưởng; issue: phát hành khác (quyền mua, ESOP, riêng lẻ…) */
+  type: "cash" | "stock" | "bonus" | "issue";
+  /** hình thức cụ thể theo nguồn, VD "Quyền mua CP cho cổ đông hiện hữu", "Phát hành cho CBCNV" */
+  kind?: string | null;
+  listingDate?: string | null;
   exDate: string | null;
   recordDate: string | null;
   payDate: string | null;
@@ -128,6 +133,8 @@ export interface CompanyDossier {
   holders: DossierHolder[];
   insiders: DossierInsider[];
   dividends: DossierDividend[];
+  /** vốn góp của chủ sở hữu cuối mỗi quý (tỷ đồng), từ bảng cân đối kế toán */
+  capital: { period: string; value: number }[];
   sources: string[];
 }
 
@@ -166,11 +173,23 @@ export async function getCompanyDossier(symbol: string): Promise<CompanyDossier>
     vci(`/${encodeURIComponent(S)}/insider-transaction?page=0&size=100`).catch(() => null),
     vnd(`/events?q=code:${encodeURIComponent(S)}~locale:VN~type:DIVIDEND,STOCKDIV,KINDDIV,RIGHT,ISSUE&sort=effectiveDate&size=100`).catch(() => []),
   ]);
+  // Vietcap: lịch sử cổ tức & phát hành từ ~2007 (VNDirect chỉ lưu từ 2022); vốn góp theo quý từ 2018
+  const toDate = `${new Date().getFullYear() + 1}1231`;
+  const [vev, bs] = await Promise.all([
+    getJson(`https://iq.vietcap.com.vn/api/iq-insight-service/v1/events?ticker=${encodeURIComponent(S)}&fromDate=20000101&toDate=${toDate}&eventCode=DIV,ISS&page=0&size=500`, {
+      Referer: "https://trading.vietcap.com.vn/",
+      Origin: "https://trading.vietcap.com.vn",
+    })
+      .then((j) => (Array.isArray(j?.data?.content) ? j.data.content : []))
+      .catch(() => []),
+    fetchVciReport(S, "CDKT", "quarter").catch(() => null),
+  ]);
   if (!k && !det) throw Object.assign(new Error(`Không có hồ sơ doanh nghiệp cho mã ${S}`), { status: 404 });
   const sources: string[] = [];
   if (k) sources.push("KBS");
   if (det || sh || ins) sources.push("Vietcap");
-  if (Array.isArray(ev) && ev.length) sources.push("VNDirect");
+  if (vev.length || bs) sources.push("Vietcap (sự kiện, vốn góp)");
+  else if (Array.isArray(ev) && ev.length) sources.push("VNDirect");
 
   // cổ đông (VCI): tỷ lệ dạng 0,084 → 8,4%
   const holdersRaw: any[] = Array.isArray(sh) ? sh : [];
@@ -238,7 +257,33 @@ export async function getCompanyDossier(symbol: string): Promise<CompanyDossier>
     })
     .sort((a: DossierInsider, b: DossierInsider) => (b.date ?? "").localeCompare(a.date ?? ""));
 
-  const dividends: DossierDividend[] = (Array.isArray(ev) ? ev : [])
+  const vciDividends: DossierDividend[] = (vev as any[])
+    .map((x: any): DossierDividend => {
+      const code = String(x.eventCode).toUpperCase();
+      const title = str(x.eventTitleVi) ?? "";
+      const kindRaw = title.replace(/^Phát hành cổ phiếu\s*-\s*/i, "").replace(/\s*tỉ lệ.*$/i, "").trim();
+      const ratio = num(x.exerciseRatio);
+      const type: DossierDividend["type"] =
+        code === "DIV" ? "cash" : /cổ tức bằng cổ phiếu/i.test(kindRaw) ? "stock" : /cổ phiếu thưởng/i.test(kindRaw) ? "bonus" : "issue";
+      const value = type === "cash" ? num(x.valuePerShare) : ratio != null && ratio > 0 ? ratio * 100 : null;
+      const yr = title.match(/(?:năm|đợt \d+)\s+(\d{4})/i) ?? title.match(/\b(20\d{2}|19\d{2})\b/);
+      return {
+        type,
+        kind: code === "DIV" ? null : kindRaw || null,
+        exDate: isoDay(x.exrightDate) ?? isoDay(x.recordDate),
+        recordDate: isoDay(x.recordDate),
+        payDate: type === "cash" ? isoDay(x.payoutDate) : null,
+        listingDate: type === "cash" ? null : isoDay(x.listingDate),
+        year: type === "cash" && yr ? Number(yr[1]) : null,
+        value,
+        price: null,
+        note: title.replace(/^Trả cổ tức bằng tiền mặt\s*-\s*/i, "").replace(/^Phát hành cổ phiếu\s*-\s*/i, "") || title,
+      };
+    })
+    .filter((d) => d.exDate)
+    .sort((a, b) => (b.exDate ?? "").localeCompare(a.exDate ?? ""));
+
+  const vndDividends: DossierDividend[] = (Array.isArray(ev) ? ev : [])
     .filter((x: any) => !/^sched/i.test(String(x.type)))
     .map((x: any) => {
       const t = String(x.type).toUpperCase();
@@ -253,6 +298,11 @@ export async function getCompanyDossier(symbol: string): Promise<CompanyDossier>
     })
     .filter((d: DossierDividend) => d.exDate)
     .sort((a: DossierDividend, b: DossierDividend) => (b.exDate ?? "").localeCompare(a.exDate ?? ""));
+  const dividends = vciDividends.length ? vciDividends : vndDividends;
+
+  // vốn góp của chủ sở hữu (dòng "Vốn góp" / Paid-in capital) theo quý
+  const capItem = bs?.items.find((it) => /^(vốn góp|vốn điều lệ)/i.test(it.name ?? "") || /^(paid-in capital|charter capital)$/i.test(it.nameEn ?? ""));
+  const capital = capItem && bs ? bs.periods.map((p, i) => ({ period: p, value: capItem.values[i] })).filter((x): x is { period: string; value: number } => x.value != null && x.value > 0) : [];
 
   const hs = html(k?.HS);
   const founded = isoDay(k?.FD) ?? (hs?.match(/(\d{1,2}\/\d{1,2}\/\d{4})/) ? isoDay(hs.match(/(\d{1,2}\/\d{1,2}\/\d{4})/)![1]) : null);
@@ -298,6 +348,7 @@ export async function getCompanyDossier(symbol: string): Promise<CompanyDossier>
     holders,
     insiders,
     dividends,
+    capital,
     sources,
   };
 }

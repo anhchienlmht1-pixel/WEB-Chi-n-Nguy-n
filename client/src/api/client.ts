@@ -497,7 +497,9 @@ export interface DossierInsider {
   status: string | null;
 }
 export interface DossierDividend {
-  type: "cash" | "stock" | "issue";
+  type: "cash" | "stock" | "bonus" | "issue";
+  kind?: string | null;
+  listingDate?: string | null;
   exDate: string | null;
   recordDate: string | null;
   payDate: string | null;
@@ -542,6 +544,8 @@ export interface CompanyDossier {
   holders: DossierHolder[];
   insiders: DossierInsider[];
   dividends: DossierDividend[];
+  /** vốn góp của chủ sở hữu cuối mỗi quý, tỷ đồng */
+  capital?: { period: string; value: number }[];
   sources: string[];
 }
 export async function fetchCompanyDossier(symbol: string): Promise<CompanyDossier> {

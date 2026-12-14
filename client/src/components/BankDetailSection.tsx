@@ -23,7 +23,7 @@ interface Doc {
 
 type Num = number | null;
 type Getter = (i: number) => Num;
-export type Unit = "amt" | "pct" | "x";
+export type Unit = "amt" | "pct" | "x" | "dps";
 export interface S {
   name: string;
   get: Getter;
@@ -52,12 +52,14 @@ export interface Spec {
   multiples?: boolean;
   /** ghi chú chân thẻ thay cho dòng "Trục cắt ở…" mặc định */
   footNote?: string;
+  /** thay dòng "rê chuột để xem số từng quý" ở chân thẻ */
+  hoverHint?: string;
   /** đơn vị trục phải khi hai đường tách trục */
   rightUnit?: Unit;
   pie?: { name: string; pct: number | null }[];
 }
 
-const UNIT_TXT: Record<Unit, string> = { amt: "tỷ đồng", pct: "%", x: "lần" };
+const UNIT_TXT: Record<Unit, string> = { amt: "tỷ đồng", pct: "%", x: "lần", dps: "đồng/CP" };
 const vn = (n: number, d = 0) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const qShort = (q: string) => q.replace(/^Q(\d) 20(\d\d)$/, "Q$1/$2");
 const BAR_COLORS = ["#10b981", "#1e3a5f", "#f5a300", "#38bdf8", "#a78bfa", "#94a3b8"];
@@ -68,9 +70,9 @@ const AXIS = "#82958c";
 const GRID = "var(--sm-chart-grid)";
 const tick = { fontSize: 10, fill: AXIS };
 
-const fmt = (u: Unit, d = 1) => (v: number) => (u === "pct" ? `${vn(v * 100, d)}%` : u === "x" ? `${vn(v, 2)} lần` : vn(v, 0));
+const fmt = (u: Unit, d = 1) => (v: number) => (u === "pct" ? `${vn(v * 100, d)}%` : u === "x" ? `${vn(v, 2)} lần` : u === "dps" ? `${vn(v, 0)} đ` : vn(v, 0));
 const axisFmt = (u: Unit) => (v: number) =>
-  u === "pct" ? `${vn(v * 100, Math.abs(v) < 0.1 && v !== 0 ? 1 : 0).replace(/,0$/, "")}%` : u === "x" ? vn(v, Number.isInteger(v) ? 0 : 1) : Math.abs(v) >= 1000 ? `${vn(v / 1000, Math.abs(v) % 1000 ? 1 : 0)}K` : vn(v, 0);
+  u === "pct" ? `${vn(v * 100, Math.abs(v) < 0.1 && v !== 0 ? 1 : 0).replace(/,0$/, "")}%` : u === "x" ? vn(v, Number.isInteger(v) ? 0 : 1) : u === "dps" ? vn(v, 0) : Math.abs(v) >= 1000 ? `${vn(v / 1000, Math.abs(v) % 1000 ? 1 : 0)}K` : vn(v, 0);
 
 // vạch trục tròn số (bước 1–2–2,5–5 × 10ⁿ), luôn có vạch 0 khi khoảng chứa 0
 function niceStep(x: number) {
@@ -390,7 +392,7 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin }
           </div>
           <p className="mt-1 text-right text-[0.7rem] text-[var(--sm-mut)]">
             {spec.footNote ? `${spec.footNote} · ` : spec.clip ? "Trục cắt ở −100% / 200% · " : ""}
-            {rightAxis ? `Trục trái: ${UNIT_TXT[leftUnit]} · trục phải: ${UNIT_TXT[splitLines ? spec.rightUnit ?? leftUnit : spec.lineUnit ?? "pct"]}` : hasBars || hasArea ? `Trục trái: ${UNIT_TXT[leftUnit]}` : UNIT_TXT[leftUnit]}{" · rê chuột để xem số từng quý"}
+            {rightAxis ? `Trục trái: ${UNIT_TXT[leftUnit]} · trục phải: ${UNIT_TXT[splitLines ? spec.rightUnit ?? leftUnit : spec.lineUnit ?? "pct"]}` : hasBars || hasArea ? `Trục trái: ${UNIT_TXT[leftUnit]}` : UNIT_TXT[leftUnit]}{spec.hoverHint ?? " · rê chuột để xem số từng quý"}
           </p>
         </>
       )}

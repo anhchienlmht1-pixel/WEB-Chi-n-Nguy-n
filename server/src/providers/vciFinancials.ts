@@ -315,7 +315,7 @@ async function fetchVciStatementReport(
     // rows are labeled elsewhere in this app.
     unit: "Tỷ VNĐ",
     levels: 0,
-    values: /cổ phiếu|eps|share|%|tỷ lệ|ratio/i.test(`${fieldDict.vi[key] ?? ""} ${fieldDict.en[key] ?? key}`)
+    values: /số lượng|trên cổ phiếu|per share|eps|%|tỷ lệ|ratio/i.test(`${fieldDict.vi[key] ?? ""} ${fieldDict.en[key] ?? key}`)
       ? sorted.map((row) => toNumber(row[key]))
       : normalizeUnit(sorted.map((row) => toNumber(row[key])), "Tỷ VNĐ"),
   }));
