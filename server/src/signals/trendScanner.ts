@@ -171,12 +171,12 @@ async function checkCanSlimFundamentals(symbol: string): Promise<boolean> {
     );
 
     // Find net income/earnings row (Lợi nhuận sau thuế / Net income)
-    const earningsItem = incomeReport.items.find(
-      (item) =>
-        (/lợi nhuận|profit|earnings|net income/i.test((item.name || "").toLowerCase()) ||
-         /lợi nhuận ròng|lợi nhuận sau|net profit/i.test((item.name || "").toLowerCase())) &&
-        !/trước thuế/i.test((item.name || "").toLowerCase()) // Exclude pre-tax profit
-    );
+    // VCI: "Lãi/(lỗ) thuần sau thuế", "Lợi nhuận của Cổ đông của Công ty mẹ"; KBS: "Lợi nhuận sau thuế…".
+    // Không lấy "Lợi nhuận gộp" hay "trước thuế".
+    const nm = (item: { name?: string; nameEn?: string }) => `${item.name ?? ""} | ${item.nameEn ?? ""}`.toLowerCase();
+    const earningsItem =
+      incomeReport.items.find((item) => /cổ đông (của )?công ty mẹ|attributable to parent/.test(nm(item)) && !/thiểu số|minority|lợi ích/.test(nm(item))) ??
+      incomeReport.items.find((item) => /lợi nhuận sau thuế|thuần sau thuế|net profit\/\(loss\) after tax|net profit after tax|net income/.test(nm(item)));
 
     // Get latest and previous year values
     const latestIdx = incomeReport.periods.length - 1;

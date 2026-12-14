@@ -4,7 +4,9 @@ import type { FinancialLineItem, FinancialReport } from "../types";
 // by name match — prefer the top-level (least indented) row when several
 // "lợi nhuận sau thuế" rows exist (e.g. consolidated vs. parent-company-only).
 export function findProfitItem(report: FinancialReport): FinancialLineItem | null {
-  const candidates = report.items.filter((it) => /lợi nhuận sau thuế/i.test(it.name));
+  const parent = report.items.find((it) => /cổ đông (của )?công ty mẹ/i.test(it.name) && !/thiểu số|lợi ích/i.test(it.name));
+  if (parent) return parent;
+  const candidates = report.items.filter((it) => /lợi nhuận sau thuế|thuần sau thuế/i.test(it.name));
   if (candidates.length === 0) return null;
   return [...candidates].sort((a, b) => a.levels - b.levels || a.name.length - b.name.length)[0];
 }

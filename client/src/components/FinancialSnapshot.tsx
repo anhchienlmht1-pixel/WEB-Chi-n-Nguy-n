@@ -55,7 +55,7 @@ function buildSpecs(rows: QuarterRow[]): Spec[] {
     },
     {
       title: "ROE theo quý",
-      note: "Lợi nhuận trên vốn chủ sở hữu",
+      note: "Lợi nhuận trên vốn chủ, tính trên 4 quý gần nhất (TTM)",
       lines: [{ name: "ROE", get: (i) => div100(rows[i].roe) }],
     },
     {

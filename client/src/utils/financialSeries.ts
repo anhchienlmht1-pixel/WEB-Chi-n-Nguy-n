@@ -19,10 +19,12 @@ function pickRevenueItem(report: FinancialReport): FinancialLineItem | null {
 }
 
 function pickNetProfitItem(report: FinancialReport): FinancialLineItem | null {
+  // Tên dòng LNST khác nhau theo nguồn: KBS "Lợi nhuận sau thuế…", VCI "Lãi/(lỗ) thuần sau thuế" và
+  // "Lợi nhuận của Cổ đông của Công ty mẹ". Không lấy dòng "Lợi nhuận gộp" / "trước thuế".
   return (
+    findItem(report, (n) => /(cổ đông (của )?công ty mẹ|attributable to parent)/.test(n) && !/thiểu số|minority|lợi ích/.test(n)) ??
     findItem(report, (n) => /lợi nhuận sau thuế/.test(n) && /cổ đông|công ty mẹ/.test(n)) ??
-    findItem(report, (n) => /lợi nhuận sau thuế/.test(n)) ??
-    findItem(report, (n) => /(lợi nhuận|net income|net profit)/.test(n) && !/trước thuế/.test(n))
+    findItem(report, (n) => /lợi nhuận sau thuế|thuần sau thuế|net profit\/\(loss\) after tax|net profit after tax/.test(n))
   );
 }
 
