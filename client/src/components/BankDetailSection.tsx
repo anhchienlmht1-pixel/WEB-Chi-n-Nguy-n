@@ -347,7 +347,7 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
           >
             <img src="/logo-cn-bull.png" alt="" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.09] select-none" style={{ width: 84, height: 84 }} />
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={view} margin={{ top: 6, right: rightAxis ? 0 : 16, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
+              <ComposedChart data={view} margin={{ top: 6, right: rightAxis ? 0 : 16, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="16%">
                 <CartesianGrid vertical={false} stroke={GRID} />
                 <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={{ stroke: GRID }} ticks={xTicks} interval={0} />
                 <YAxis yAxisId="a" tick={tick} tickLine={false} axisLine={false} width={50} tickFormatter={axisFmt(leftUnit)} domain={leftUnit === "pct" && pctStack ? [0, 1] : spec.clip && leftAx ? leftAx.domain : spec.clip ? [(m: number) => Math.max(m, spec.clip![0]), (m: number) => Math.min(m, spec.clip![1])] : leftAx && (hasBars || hasArea || !rightAxis) ? leftAx.domain : hasBars || hasArea ? [(m: number) => Math.min(0, m), (m: number) => Math.max(0, m)] : ["auto", "auto"]} ticks={leftUnit === "pct" && pctStack ? [0, 0.25, 0.5, 0.75, 1] : leftAx ? leftAx.ticks : undefined} interval={0} allowDataOverflow={!!spec.clip} />
@@ -362,7 +362,7 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
                 {vis
                   .filter((x) => x.kind === "bar")
                   .map((x) => (
-                    <Bar key={x.key} yAxisId="a" dataKey={x.key} name={x.s.name} stackId={spec.barMode === "clustered" ? undefined : "st"} fill={x.color} maxBarSize={18} isAnimationActive={false} />
+                    <Bar key={x.key} yAxisId="a" dataKey={x.key} name={x.s.name} stackId={spec.barMode === "clustered" ? undefined : "st"} fill={x.color} maxBarSize={48} isAnimationActive={false} />
                   ))}
                 {vis
                   .filter((x) => x.kind === "line")
