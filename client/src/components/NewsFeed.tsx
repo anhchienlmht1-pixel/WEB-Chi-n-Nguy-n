@@ -27,7 +27,8 @@ export default function NewsFeed({ symbol }: { symbol: string }) {
         <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Lọc từ tin mới nhất của CafeF</p>
       </div>
 
-      {items.length > 0 && (
+      {/* từ khóa chỉ có ý nghĩa khi đủ nhiều tin; ít tin thì bỏ cho gọn */}
+      {items.length >= 6 && (
         <div className="border-b border-slate-200 p-4 dark:border-slate-800">
           <WordCloud items={items} heading="Từ khóa nổi bật" />
         </div>

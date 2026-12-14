@@ -133,7 +133,7 @@ export default function StockFlows({ symbol, sharesOutstanding }: { symbol: stri
       ) : view.length === 0 ? (
         <p className="mt-5 rounded-xl border border-[var(--sm-line)] bg-[var(--sm-panel)] p-5 text-[var(--sm-mut)]">Chưa có đủ lịch sử giá để tính dòng tiền cho mã này.</p>
       ) : (
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
           <FlowCard
             title="Dòng tiền"
             hint="Giá trị khớp mỗi phiên, tính dương khi giá tăng và âm khi giá giảm."

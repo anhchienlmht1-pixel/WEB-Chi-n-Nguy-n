@@ -30,19 +30,27 @@ const SUBTABS = [
 type Sub = (typeof SUBTABS)[number]["id"];
 
 // ---------- khối dùng chung ----------
-function Figure({ label, value, unit, sub, foot }: { label: string; value: string; unit?: string; sub?: string; foot?: ReactNode }) {
+type Stat = { label: string; value: string; unit?: string; sub?: ReactNode; foot?: ReactNode };
+const STRIP_COLS: Record<number, string> = { 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" };
+// một dải số liệu liền khối thay cho nhiều ô rời
+function StatStrip({ items }: { items: Stat[] }) {
   return (
-    <div className={`${CARD} flex flex-col p-4`}>
-      <p className="text-[0.85rem] font-medium text-[var(--sm-egg2)]">{label}</p>
-      <p className="mt-1 text-[1.5rem] leading-tight font-semibold text-[var(--sm-egg)] tabular-nums">
-        {value}
-        {unit && <span className="ml-1 text-[0.85rem] font-normal text-[var(--sm-mut)]">{unit}</span>}
-      </p>
-      {sub && <p className="mt-0.5 text-[0.8rem] text-[var(--sm-mut)]">{sub}</p>}
-      {foot && <div className="mt-auto border-t border-dashed border-[var(--sm-line)] pt-2 text-[0.8rem] text-[var(--sm-egg2)]">{foot}</div>}
+    <div className={`${CARD} grid grid-cols-2 gap-px overflow-hidden bg-[var(--sm-line)] ${items.length % 3 === 0 ? "sm:grid-cols-3" : ""} ${STRIP_COLS[items.length] ?? "lg:grid-cols-4"}`}>
+      {items.map((x) => (
+        <div key={x.label} className="min-w-0 bg-[var(--sm-chart)] px-4 py-3">
+          <p className="truncate text-[0.78rem] text-[var(--sm-mut)]">{x.label}</p>
+          <p className="mt-0.5 truncate text-[1.25rem] leading-tight font-semibold text-[var(--sm-egg)] tabular-nums">
+            {x.value}
+            {x.unit && <span className="ml-1 text-[0.78rem] font-normal text-[var(--sm-mut)]">{x.unit}</span>}
+          </p>
+          {x.sub && <p className="mt-0.5 truncate text-[0.74rem] text-[var(--sm-mut)]">{x.sub}</p>}
+          {x.foot && <p className="truncate text-[0.74rem] text-[var(--sm-egg2)]">{x.foot}</p>}
+        </div>
+      ))}
     </div>
   );
 }
+
 
 function Panel({ icon, title, sub, right, children, className = "" }: { icon: ReactNode; title: string; sub?: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -189,21 +197,18 @@ function ProfileTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Figure label="Vốn điều lệ" value={tyFromDong(d.charterCapital)} unit="tỷ" sub={d.outstandingShares ? `${vn(d.outstandingShares / 1e6, 1)} triệu CP lưu hành` : undefined} />
-        <Figure label="Vốn hóa" value={tyFromDong(mcap)} unit="tỷ" sub="theo giá hiện tại" />
-        <Figure label="Thành lập" value={d.founded ? d.founded.slice(0, 4) : "—"} sub={founded != null ? `${founded} năm hoạt động` : undefined} />
-        <Figure
-          label="Niêm yết"
-          value={d.exchange ?? "—"}
-          sub={d.listingDate ? `từ ${dmy(d.listingDate)}${listed != null ? ` · ${listed} năm` : ""}` : undefined}
-          foot={d.listingPrice ? <>Giá chào sàn <b className="tabular-nums">{vn(d.listingPrice)} đ</b></> : undefined}
-        />
-        <Figure label="Nhân sự" value={d.employees != null ? vn(d.employees) : "—"} sub={d.labor[0]?.name ? `${d.labor[0].name} ${pct(d.labor[0].pct, 0)}` : undefined} />
-        <Figure label="Công ty con" value={String(subs.length)} sub={`${assoc.length} liên kết${other.length ? ` · ${other.length} khác` : ""}`} />
-      </div>
+      <StatStrip
+        items={[
+          { label: "Vốn điều lệ", value: tyFromDong(d.charterCapital), unit: "tỷ", sub: d.outstandingShares ? `${vn(d.outstandingShares / 1e6, 1)} triệu CP lưu hành` : undefined },
+          { label: "Vốn hóa", value: tyFromDong(mcap), unit: "tỷ", sub: "theo giá hiện tại" },
+          { label: "Thành lập", value: d.founded ? d.founded.slice(0, 4) : "—", sub: founded != null ? `${founded} năm hoạt động` : undefined },
+          { label: "Niêm yết", value: d.exchange ?? "—", sub: d.listingDate ? `từ ${dmy(d.listingDate)}${listed != null ? ` · ${listed} năm` : ""}` : undefined, foot: d.listingPrice ? <>Giá chào sàn <b className="tabular-nums">{vn(d.listingPrice)} đ</b></> : undefined },
+          { label: "Nhân sự", value: d.employees != null ? vn(d.employees) : "—", sub: d.labor[0]?.name ? `${d.labor[0].name} ${pct(d.labor[0].pct, 0)}` : undefined },
+          { label: "Công ty con", value: String(subs.length), sub: `${assoc.length} liên kết${other.length ? ` · ${other.length} khác` : ""}` },
+        ]}
+      />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Panel
           icon={<BookOpen size={18} />}
           title="Giới thiệu"
@@ -431,16 +436,18 @@ function HoldersTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
           {latestReport ? ` · cập nhật sở hữu mới nhất ${dmy(latestReport)}` : ""}
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Figure label="Cổ đông lớn (từ 5%)" value={vn(bigSum, 1)} unit="%" sub={`${big.length} cổ đông · top 10 nắm ${pct(top10)}`} foot={largest ? <>Lớn nhất <b>{largest.name}</b> {pct(largest.pct)}</> : undefined} />
-        <Figure label="Nhà nước" value={d.statePct != null ? vn(d.statePct, 1) : "—"} unit="%" sub={d.statePct ? "Có vốn Nhà nước" : "Không có vốn Nhà nước"} />
-        <Figure label="Nước ngoài" value={foreign != null ? vn(foreign, 2) : "—"} unit="%" sub={room != null ? `Room còn ${pct(room)}${d.foreignMaxPct != null ? ` · trần ${pct(d.foreignMaxPct, 0)}` : ""}` : undefined} />
-        <Figure label="Free float" value={d.freeFloatPct != null ? vn(d.freeFloatPct, 1) : "—"} unit="%" sub="Cổ phiếu tự do chuyển nhượng (theo Vietcap)" />
-        <Figure label="Nội bộ" value={vn(insiderSum, 1)} unit="%" sub={`${insiders.length} người có tên trong danh sách cổ đông`} />
-        <Figure label="GD nội bộ 12 tháng" value={tx12.length ? String(tx12.length) : "Không có"} unit={tx12.length ? "giao dịch" : undefined} sub={tx12.length ? `${tx12.filter((t) => t.action === "buy").length} mua · ${tx12.filter((t) => t.action === "sell").length} bán, đã thực hiện` : "Chưa có giao dịch đã thực hiện"} />
-      </div>
+      <StatStrip
+        items={[
+          { label: "Cổ đông lớn (từ 5%)", value: vn(bigSum, 1), unit: "%", sub: `${big.length} cổ đông · top 10 nắm ${pct(top10)}`, foot: largest ? <>Lớn nhất <b>{largest.name}</b> {pct(largest.pct)}</> : undefined },
+          { label: "Nhà nước", value: d.statePct != null ? vn(d.statePct, 1) : "—", unit: "%", sub: d.statePct ? "Có vốn Nhà nước" : "Không có vốn Nhà nước" },
+          { label: "Nước ngoài", value: foreign != null ? vn(foreign, 2) : "—", unit: "%", sub: room != null ? `Room còn ${pct(room)}${d.foreignMaxPct != null ? ` · trần ${pct(d.foreignMaxPct, 0)}` : ""}` : undefined },
+          { label: "Free float", value: d.freeFloatPct != null ? vn(d.freeFloatPct, 1) : "—", unit: "%", sub: "Tự do chuyển nhượng" },
+          { label: "Nội bộ", value: vn(insiderSum, 1), unit: "%", sub: `${insiders.length} người trong danh sách cổ đông` },
+          { label: "GD nội bộ 12 tháng", value: tx12.length ? String(tx12.length) : "Không có", unit: tx12.length ? "giao dịch" : undefined, sub: tx12.length ? `${tx12.filter((t) => t.action === "buy").length} mua · ${tx12.filter((t) => t.action === "sell").length} bán, đã thực hiện` : "Chưa có giao dịch đã thực hiện" },
+        ]}
+      />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Panel icon={<PieChart size={18} />} title="Cơ cấu sở hữu">
           <div className="space-y-5">
             {d.ownershipGroups.length > 0 && (
@@ -490,9 +497,9 @@ function HoldersTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
           value={f}
           onChange={setF}
         />
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 max-h-[560px] overflow-auto">
           <table className="w-full min-w-[620px] text-[0.88rem]">
-            <thead>
+            <thead className="sticky top-0 z-[1] bg-[var(--sm-chart)]">
               <tr className="border-b border-[var(--sm-line)] text-[0.78rem] text-[var(--sm-mut)]">
                 <th className="w-10 py-2 text-left font-normal">#</th>
                 <th className="py-2 text-left font-normal">Cổ đông</th>
@@ -734,7 +741,7 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
       </div>
     );
 
-  const stats: { label: string; value: string; unit?: string; sub: string }[] = [
+  const stats: Stat[] = [
     { label: "Lợi suất 12 tháng", value: yld != null ? vn(yld, 1) : "—", unit: yld != null ? "%" : undefined, sub: yld != null ? `${vn(cash12)} đ/CP · giá ${vn(px / 1000, 2)}` : "Không trả tiền trong 12 tháng" },
     { label: "Tiền mặt gần nhất", value: lastCash ? vn(lastCash.value ?? 0) : "—", unit: lastCash ? "đ/CP" : undefined, sub: lastCash ? `GDKHQ ${dmy(lastCash.exDate)}${lastCash.payDate ? ` · trả ${dmy(lastCash.payDate)}` : ""}` : "Chưa có dữ liệu" },
     { label: "Trả tiền liên tiếp", value: String(streak), unit: "năm", sub: lastStock ? `Cổ phiếu gần nhất ${vn(lastStock.value ?? 0, 1)}% (${lastStock.exDate?.slice(0, 4)})` : "Chưa chia cổ phiếu" },
@@ -753,18 +760,7 @@ function DividendTab({ d, quote }: { d: CompanyDossier; quote: Quote }) {
         <p className="text-[0.8rem] text-[var(--sm-mut)]">Mệnh giá {vn(par)} đ · kéo ngang / lăn chuột trên biểu đồ để xem thêm</p>
       </div>
 
-      <div className={`${CARD} grid grid-cols-2 lg:grid-cols-4`}>
-        {stats.map((x, i) => (
-          <div key={x.label} className={`px-4 py-3 ${i % 2 ? "border-l" : ""} ${i > 0 ? "lg:border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} border-[var(--sm-line)]`}>
-            <p className="text-[0.78rem] text-[var(--sm-mut)]">{x.label}</p>
-            <p className="mt-0.5 text-[1.3rem] leading-tight font-semibold text-[var(--sm-egg)] tabular-nums">
-              {x.value}
-              {x.unit && <span className="ml-1 text-[0.8rem] font-normal text-[var(--sm-mut)]">{x.unit}</span>}
-            </p>
-            <p className="mt-0.5 truncate text-[0.74rem] text-[var(--sm-mut)]">{x.sub}</p>
-          </div>
-        ))}
-      </div>
+      <StatStrip items={stats} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {years.length > 0 && ev.length > 0 && <DragChart spec={divSpec} labels={years.map(String)} initial={12} />}

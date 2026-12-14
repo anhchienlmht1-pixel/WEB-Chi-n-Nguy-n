@@ -141,7 +141,7 @@ export default function StockVsIndex({ symbol }: { symbol: string }) {
   const ticks = rows.length ? [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => rows[Math.min(rows.length - 1, Math.round(t * (rows.length - 1)))].date) : [];
 
   return (
-    <div className="mb-6 grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <section className={`${CARD} p-5`} aria-label={`${symbol} so với VN-Index`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
