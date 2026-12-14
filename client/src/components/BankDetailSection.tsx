@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartDownload from "./ChartDownload";
 
@@ -87,7 +87,10 @@ function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { n
 }
 
 // Một thẻ biểu đồ chuẩn: tiêu đề + nút tải ảnh, hàng số quý mới nhất của từng chuỗi, biểu đồ, chân thẻ.
-function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
+type Win = [number, number];
+const MIN_Q = 6; // xem hẹp nhất 6 quý
+
+function ChartCard({ spec, quarters, win, setWin }: { spec: Spec; quarters: string[]; win: Win; setWin: (w: Win) => void }) {
   const series = useMemo(() => {
     const out: { key: string; s: S; kind: "bar" | "line" | "area"; color: string; f: (v: number) => string }[] = [];
     const bu = spec.barUnit ?? "amt";
@@ -130,7 +133,49 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
   const shown = useMemo(() => (off.size ? build(off) : rows), [rows, off]);
   const vis = series.filter((x) => !off.has(x.key));
   // nhãn trục quý: cách đều 2 quý, tính lùi từ quý mới nhất (Q3/26, Q1/26, Q3/25, …) để không quý nào bị nhảy cóc
-  const xTicks = rows.filter((_, i) => (rows.length - 1 - i) % 2 === 0).map((r) => r.q as string);
+  // khung quý đang xem (dùng chung cho mọi biểu đồ của ngân hàng): kéo ngang để dời, lăn chuột để phóng to / thu nhỏ
+  const [a, b] = win;
+  const view = useMemo(() => shown.slice(a, b + 1), [shown, a, b]);
+  const len = b - a + 1;
+  const step = len > 24 ? 4 : 2;
+  const xTicks = view.filter((_, i) => (view.length - 1 - i) % step === 0).map((r) => r.q as string);
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; a: number; b: number } | null>(null);
+  const onDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    drag.current = { x: e.clientX, a, b };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d0 = drag.current;
+    if (!d0 || !box.current) return;
+    const w = Math.max(1, box.current.clientWidth - 60);
+    let sh = Math.round(((d0.x - e.clientX) / w) * (d0.b - d0.a + 1));
+    sh = Math.max(-d0.a, Math.min(quarters.length - 1 - d0.b, sh));
+    if (d0.a + sh !== a) setWin([d0.a + sh, d0.b + sh]);
+  };
+  const onUp = () => (drag.current = null);
+  const winRef = useRef(win);
+  winRef.current = win;
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      const [wa, wb] = winRef.current;
+      const n = wb - wa + 1;
+      const next = Math.max(MIN_Q, Math.min(quarters.length, n + (e.deltaY > 0 ? 2 : -2)));
+      if (next === n) return;
+      const r = el.getBoundingClientRect();
+      const f = Math.min(1, Math.max(0, (e.clientX - r.left - 44) / Math.max(1, r.width - 60)));
+      let na = Math.round(wa + f * (n - 1) - f * (next - 1));
+      na = Math.max(0, Math.min(quarters.length - next, na));
+      setWin([na, na + next - 1]);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [quarters.length, setWin]);
 
   const fmts = Object.fromEntries(series.map((x) => [x.key, x.f]));
   const hasBars = series.some((x) => x.kind === "bar");
@@ -155,10 +200,17 @@ function ChartCard({ spec, quarters }: { spec: Spec; quarters: string[] }) {
         <MultiBlock lines={spec.lines ?? []} quarters={quarters} foot={spec.footNote} />
       ) : (
         <>
-          <div className="relative mt-3 min-h-[320px] flex-1">
+          <div
+            ref={box}
+            className="relative mt-3 min-h-[320px] flex-1 cursor-grab touch-pan-y select-none outline-none active:cursor-grabbing [&_*]:outline-none"
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+          >
             <img src="/logo-cn-bull.png" alt="" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.09] select-none" style={{ width: 84, height: 84 }} />
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={shown} margin={{ top: 6, right: rightAxis ? 0 : 16, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
+              <ComposedChart data={view} margin={{ top: 6, right: rightAxis ? 0 : 16, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="22%">
                 <CartesianGrid vertical={false} stroke={GRID} />
                 <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={{ stroke: GRID }} ticks={xTicks} interval={0} />
                 <YAxis yAxisId="a" tick={tick} tickLine={false} axisLine={false} width={44} tickFormatter={axisFmt(leftUnit)} domain={leftUnit === "pct" && (spec.barMode === "percent" || spec.areaMode === "percent") ? [0, 1] : spec.clip ? [(m: number) => Math.max(m, spec.clip![0]), (m: number) => Math.min(m, spec.clip![1])] : hasBars || hasArea ? [(m: number) => Math.min(0, m), (m: number) => Math.max(0, m)] : ["auto", "auto"]} allowDataOverflow={!!spec.clip} />
@@ -355,23 +407,30 @@ export default function BankDetailSection({ symbol }: { symbol: string }) {
   }, [symbol]);
 
   const groups = useMemo(() => (d ? buildGroups(d) : []), [d]);
+  // khung quý chung: mặc định 19 quý gần nhất (từ Q1/2022), có số từ Q1/2019
+  const [win, setWin] = useState<Win | null>(null);
+  const nQ = d?.quarters.length ?? 0;
+  useEffect(() => {
+    if (nQ) setWin([Math.max(0, nQ - 19), nQ - 1]);
+  }, [nQ, symbol]);
   if (err) return null;
   if (!d) return <div aria-busy="true" className="h-[3400px] animate-pulse rounded-md bg-[var(--ab-skel)] md:h-[2400px] xl:h-[1800px]" />;
 
+  const w: Win = win ?? [Math.max(0, d.quarters.length - 19), d.quarters.length - 1];
   return (
     <section aria-label="Chi tiết ngân hàng" className="mt-2">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(16,185,129,0.35)] pb-3">
         <div>
           <h3 className="font-display text-[1.2rem] leading-tight text-[var(--sm-egg)]">Chi tiết ngân hàng {symbol}</h3>
           <p className="mt-1 text-[0.85rem] text-[var(--sm-mut)]">
-            Theo quý, {d.quarters[0]} – {d.quarters[d.quarters.length - 1]} · số liệu và công thức theo file phân tích ngành ngân hàng (sheet Chi tiết) · đường nét đứt là trung bình 16 ngân hàng
+            Đang xem {d.quarters[w[0]]} – {d.quarters[w[1]]} (có số từ {d.quarters[0]}) · kéo ngang trên biểu đồ để dời, lăn chuột để xem dài / ngắn hơn · số liệu theo file phân tích ngành ngân hàng · đường nét đứt là trung bình 16 ngân hàng
           </p>
         </div>
       </div>
       {groups.map((g) => (
         <Group key={g.title} title={g.title} guide={g.guide}>
           {g.charts.map((c) => (
-            <ChartCard key={c.title} spec={c} quarters={d.quarters} />
+            <ChartCard key={c.title} spec={c} quarters={d.quarters} win={w} setWin={setWin} />
           ))}
         </Group>
       ))}

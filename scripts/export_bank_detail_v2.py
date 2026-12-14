@@ -20,10 +20,15 @@ import sys
 import openpyxl
 
 BANKS = ["VCB", "BID", "CTG", "TCB", "VPB", "MBB", "ACB", "HDB", "STB", "SHB", "LPB", "VIB", "TPB", "EIB", "MSB", "OCB"]
-FROM = "Q1 2022"
+FROM = "Q1 2019"  # các quý 2018 trong file gốc có NIM/ROA/ROE… sai do công thức thiếu số quý trước; web mặc định hiện từ Q1 2022
 # số dòng (1-based) trong sheet từng ngân hàng mà "Dữ liệu Biểu đồ Ngân hàng" tham chiếu
 ROW_SOURCES = [3, 7, 8, 9, 12, 14, 15, 16, 20, 23, 30, 55, 57, 60, 66, 95, 96, 97, 100, 101, 102, 103, 110, 115,
                189, 190, 191, 192, 194, 195, 196, 206, 211, 216, 217, 218, 219, 242, 243, 244, 246, 325]
+
+
+def lead_null(xs):
+    """File gốc để 0 ở các quý chưa có số (Dữ liệu Chung là tỷ lệ, số 0 đúng nghĩa gần như không có): đổi 0 thành trống."""
+    return [None if v == 0 else v for v in xs]
 
 
 def num(v):
@@ -104,8 +109,8 @@ def main(path):
             "symbol": b,
             "quarters": qs,
             "ext": ext,
-            "chung": {k: [v.get(q) for q in qs] for k, v in chung[b].items()},
-            "tb": {k: [v.get(q) for q in qs] for k, v in tb.items()},
+            "chung": {k: lead_null([v.get(q) for q in qs]) for k, v in chung[b].items()},
+            "tb": {k: lead_null([v.get(q) for q in qs]) for k, v in tb.items()},
             "raw": raw,
             "pie": {"main": pie(main_top, main_t, b), "detail": pie(det_top, det_t, b)},
         }
