@@ -3,7 +3,7 @@ import { usePolling } from "../hooks/usePolling";
 import { useLivePoll } from "../hooks/useMarketClock";
 
 // Diễn biến trong phiên trên trang Toàn cảnh:
-//  1. Khối lượng khớp lũy kế HOSE: phiên này so với phiên trước, cùng giờ (nến 1 phút VN-Index của KBS).
+//  1. Thanh khoản lũy kế HOSE: phiên này so với phiên trước, cùng giờ (nến 1 phút VN-Index của KBS, quy ra tiền theo giá bình quân phiên của VNDirect).
 //  2. Mua / bán chủ động nhóm VN30 theo từng 5 phút (lệnh khớp của VPS), có đường VN-Index phía trên.
 // Trình duyệt gọi thẳng nguồn (KBS, VPS cho phép), không qua máy chủ web nên không tốn lượt Workers.
 // Chỉ là số liệu khớp lệnh, không kèm nhận định mua bán.
@@ -11,6 +11,7 @@ import { useLivePoll } from "../hooks/useMarketClock";
 const CARD = "rounded-[18px] border border-[var(--sm-line)] bg-[var(--sm-chart)] shadow-[0_1px_2px_rgba(31,43,29,0.04),0_8px_24px_-12px_rgba(31,43,29,0.12)]";
 const KBS = "https://kbbuddywts.kbsec.com.vn/iis-server/investment";
 const VPS = "https://bgapidatafeed.vps.com.vn";
+const VND = "https://api-finfo.vndirect.com.vn/v4";
 const UP = "var(--heat-up)";
 const DN = "var(--heat-down)";
 
@@ -59,7 +60,18 @@ async function fetchIndexSessions() {
     if (bars.length > 0) found.push({ date: bars[0].t.slice(0, 10), bars });
   }
   const pick = (x?: { bars: Bar[] }) => (x ? x.bars.map((b) => ({ x: toX(b.t.slice(11, 16)), c: b.c, v: b.v })).filter((b) => b.x <= XMAX) : []);
-  return { today: found[0]?.date, prev: found[1]?.date, cur: pick(found[0]), old: pick(found[1]) };
+  // tổng khối lượng & giá trị cả phiên (gồm thỏa thuận) của VNDirect để quy khối lượng từng phút ra tiền
+  const px = new Map<string, number>();
+  try {
+    const j = await fetch(`${VND}/vnmarket_prices?sort=date:desc&size=6&q=code:VNINDEX`).then((r) => r.json());
+    for (const r of (j?.data ?? []) as { date?: string; accumulatedVol?: number; accumulatedVal?: number }[])
+      if (r.date && r.accumulatedVol && r.accumulatedVal && r.accumulatedVol > 0) px.set(r.date, r.accumulatedVal / r.accumulatedVol);
+  } catch {
+    /* không có thì biểu đồ quay về khối lượng */
+  }
+  const today = found[0]?.date;
+  const prev = found[1]?.date;
+  return { today, prev, cur: pick(found[0]), old: pick(found[1]), pxCur: today ? px.get(today) ?? null : null, pxOld: prev ? px.get(prev) ?? null : null };
 }
 
 interface VpsTrade {
@@ -158,29 +170,41 @@ const tyTxt = (v: number) => `${v >= 0 ? "+" : "−"}${vn(Math.abs(v))} tỷ`;
 function VolumeVsPrev() {
   const q = usePolling(fetchIndexSessions, [], useLivePoll(60_000));
   const d = q.data;
+  // quy ra tiền: khối lượng từng phút × giá bình quân của cả phiên (tổng giá trị / tổng khối lượng, gồm thỏa thuận).
+  // Điểm cuối khớp đúng tổng giá trị thật; giữa phiên là ước tính. Thiếu giá bình quân thì giữ khối lượng.
+  const money = !!(d?.pxCur && d?.pxOld);
+  const kCur = money ? d!.pxCur! / 1e9 : 1 / 1e6;
+  const kOld = money ? d!.pxOld! / 1e9 : 1 / 1e6;
   // lũy kế theo phút, ghép hai phiên trên cùng trục giờ
   const rows: { x: number; cur?: number; old?: number }[] = [];
   if (d) {
     const m = new Map<number, { x: number; cur?: number; old?: number }>();
     let a = 0;
-    for (const b of d.old) (a += b.v), m.set(b.x, { ...(m.get(b.x) ?? { x: b.x }), old: a / 1e6 });
+    for (const b of d.old) (a += b.v), m.set(b.x, { ...(m.get(b.x) ?? { x: b.x }), old: a * kOld });
     a = 0;
-    for (const b of d.cur) (a += b.v), m.set(b.x, { ...(m.get(b.x) ?? { x: b.x }), cur: a / 1e6 });
+    for (const b of d.cur) (a += b.v), m.set(b.x, { ...(m.get(b.x) ?? { x: b.x }), cur: a * kCur });
     rows.push(...[...m.values()].sort((p, r) => p.x - r.x));
   }
   const lastCur = d?.cur.length ? d.cur[d.cur.length - 1] : null;
-  const curTot = d ? d.cur.reduce((a, b) => a + b.v, 0) : 0;
-  const prevSame = d && lastCur ? d.old.filter((b) => b.x <= lastCur.x).reduce((a, b) => a + b.v, 0) : 0;
+  const curTot = d ? d.cur.reduce((a, b) => a + b.v, 0) * kCur : 0;
+  const prevSame = d && lastCur ? d.old.filter((b) => b.x <= lastCur.x).reduce((a, b) => a + b.v, 0) * kOld : 0;
   const pct = prevSame > 0 ? (curTot / prevSame - 1) * 100 : null;
+  const unit = money ? "tỷ" : "tr cp";
   return (
     <Shell
-      label="Khối lượng khớp lũy kế so với phiên trước"
+      label="Thanh khoản lũy kế so với phiên trước"
       title="Thanh khoản so với phiên trước"
-      sub={d?.prev ? `Khối lượng khớp lũy kế HOSE, phiên ${dmy(d.today)} so với ${dmy(d.prev)} ở cùng giờ (triệu cp)` : "Khối lượng khớp lũy kế HOSE (triệu cp)"}
+      sub={
+        money
+          ? `Giá trị giao dịch lũy kế HOSE (gồm thỏa thuận), phiên ${dmy(d!.today)} so với ${dmy(d!.prev ?? "")} ở cùng giờ (tỷ đồng) · giữa phiên ước tính theo giá bình quân của phiên`
+          : d?.prev
+            ? `Khối lượng lũy kế HOSE, phiên ${dmy(d.today)} so với ${dmy(d.prev)} ở cùng giờ (triệu cp)`
+            : "Khối lượng lũy kế HOSE (triệu cp)"
+      }
       kpis={
         pct != null && lastCur ? (
           <>
-            <Kpi label={`Đến ${fromX(lastCur.x)}`} value={`${vn(curTot / 1e6)} tr cp`} sub={`phiên trước ${vn(prevSame / 1e6)}`} />
+            <Kpi label={`Đến ${fromX(lastCur.x)}`} value={`${vn(curTot)} ${unit}`} sub={`phiên trước ${vn(prevSame)}${money ? " (ước tính)" : ""}`} />
             <Kpi label="So với phiên trước" value={pctTxt(pct)} color={pct >= 0 ? UP : DN} />
           </>
         ) : null
@@ -207,7 +231,7 @@ function VolumeVsPrev() {
               <YAxis width={YW} tickFormatter={(v) => vn(v)} {...AXIS} />
               <Tooltip
                 labelFormatter={(x) => fromX(Number(x))}
-                formatter={(v, n) => [`${vn(Number(v), 1)} triệu cp`, n === "cur" ? `Phiên ${dmy(d.today)}` : `Phiên ${dmy(d.prev ?? "")}`]}
+                formatter={(v, n) => [money ? `${vn(Number(v))} tỷ` : `${vn(Number(v), 1)} triệu cp`, n === "cur" ? `Phiên ${dmy(d.today)}` : `Phiên ${dmy(d.prev ?? "")}`]}
               />
               <Area type="monotone" dataKey="old" stroke="var(--chart-3)" strokeWidth={1.5} strokeDasharray="5 4" fill="none" connectNulls dot={false} isAnimationActive={false} />
               <Area type="monotone" dataKey="cur" stroke="var(--chart-1)" strokeWidth={2} fill="var(--chart-1)" fillOpacity={0.16} connectNulls dot={false} isAnimationActive={false} />
