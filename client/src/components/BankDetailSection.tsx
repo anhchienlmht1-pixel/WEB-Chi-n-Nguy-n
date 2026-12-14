@@ -54,6 +54,10 @@ export interface Spec {
   multiples?: boolean;
   /** ghi chú chân thẻ thay cho dòng "Trục cắt ở…" mặc định */
   footNote?: string;
+  /** hiện % thay đổi QoQ / YoY trong ô rê chuột cho cột & vùng (q: theo quý, y: theo năm) */
+  growth?: "q" | "y";
+  /** trục quý dạng Q1…Q4, năm ghi bên dưới */
+  yearAxis?: boolean;
   /** chiều cao tối thiểu vùng vẽ (px), mặc định 320 */
   height?: number;
   /** thay dòng "rê chuột để xem số từng quý" ở chân thẻ */
@@ -100,22 +104,71 @@ function niceAxis(lo: number, hi: number, withZero: boolean): { domain: [number,
   return { domain: [a, b], ticks };
 }
 
-function Tip({ active, payload, label, fmts }: { active?: boolean; payload?: { name: string; value: number; color: string; dataKey: string }[]; label?: string; fmts: Record<string, (v: number) => string> }) {
+// nhãn trục quý "Q1" và năm ghi dòng dưới
+function YearTick({ x, y, payload, ticks }: { x?: number | string; y?: number | string; payload?: { value?: string }; ticks: string[] }) {
+  const v = payload?.value ?? "";
+  const m = v.match(/^Q(\d)\/(\d\d)$/);
+  if (!m) return <text x={Number(x)} y={Number(y) + 12} textAnchor="middle" fontSize={10.5} fill={AXIS}>{v}</text>;
+  // năm ghi ở nhãn giữa của nhóm quý cùng năm đang hiện
+  const same = ticks.filter((t) => t.slice(-2) === m[2]);
+  const mid = same[Math.floor((same.length - 1) / 2)];
+  return (
+    <g>
+      <text x={Number(x)} y={Number(y) + 11} textAnchor="middle" fontSize={10.5} fill={AXIS}>{`Q${m[1]}`}</text>
+      {mid === v && (
+        <text x={Number(x)} y={Number(y) + 25} textAnchor="middle" fontSize={10.5} fontWeight={600} fill={AXIS}>{`20${m[2]}`}</text>
+      )}
+    </g>
+  );
+}
+
+function Tip({
+  active,
+  payload,
+  label,
+  fmts,
+  growth,
+}: {
+  active?: boolean;
+  payload?: { name: string; value: number; color: string; dataKey: string; payload?: Record<string, unknown> }[];
+  label?: string;
+  fmts: Record<string, (v: number) => string>;
+  growth?: { mode: "q" | "y"; keys: Set<string>; rows: Record<string, number | string | null>[] };
+}) {
   if (!active || !payload?.length) return null;
+  const idx = Number(payload[0]?.payload?.__i);
+  const g = (key: string, lag: number) => {
+    if (!growth || !Number.isFinite(idx)) return null;
+    const cur = growth.rows[idx]?.[key];
+    const prev = growth.rows[idx - lag]?.[key];
+    if (typeof cur !== "number" || typeof prev !== "number" || prev <= 0) return null;
+    return cur / prev - 1;
+  };
+  const gtxt = (v: number | null) =>
+    v == null ? null : <span className={v >= 0 ? "text-[#16a34a]" : "text-[#dc2626]"}>{`${v >= 0 ? "+" : ""}${vn(v * 100, 1)}%`}</span>;
   return (
     <div className="rounded-md border border-[rgba(16,185,129,0.45)] bg-[var(--sm-pop)] px-3 py-2 text-[0.8rem] shadow-lg">
       <div className="font-semibold text-[var(--sm-egg)]">{label}</div>
       {payload
         .filter((p) => p.value != null)
-        .map((p) => (
-          <div key={p.dataKey} className="mt-0.5 flex items-center justify-between gap-4 tabular-nums">
-            <span className="flex items-center gap-1.5 text-[var(--sm-mut)]">
-              <i className="inline-block h-2 w-2 rounded-full" style={{ background: p.color }} />
-              {p.name}
-            </span>
-            <b className="text-[var(--sm-egg)]">{(fmts[p.dataKey] ?? ((v: number) => vn(v, 0)))(p.value)}</b>
-          </div>
-        ))}
+        .map((p) => {
+          const showG = growth?.keys.has(p.dataKey);
+          const qoq = showG && growth?.mode === "q" ? g(p.dataKey, 1) : null;
+          const yoy = showG ? g(p.dataKey, growth?.mode === "q" ? 4 : 1) : null;
+          return (
+            <div key={p.dataKey} className="mt-0.5 flex items-center justify-between gap-4 tabular-nums">
+              <span className="flex items-center gap-1.5 text-[var(--sm-mut)]">
+                <i className="inline-block h-2 w-2 rounded-full" style={{ background: p.color }} />
+                {p.name}
+              </span>
+              <span className="flex items-center gap-2">
+                <b className="text-[var(--sm-egg)]">{(fmts[p.dataKey] ?? ((v: number) => vn(v, 0)))(p.value)}</b>
+                {qoq != null && <span className="text-[0.72rem] text-[var(--sm-mut)]">QoQ {gtxt(qoq)}</span>}
+                {yoy != null && <span className="text-[0.72rem] text-[var(--sm-mut)]">YoY {gtxt(yoy)}</span>}
+              </span>
+            </div>
+          );
+        })}
     </div>
   );
 }
@@ -147,7 +200,7 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
     });
   const build = (hidden: Set<string>) =>
       quarters.map((q, i) => {
-        const r: Record<string, number | string | null> = { q: qShort(q) };
+        const r: Record<string, number | string | null> = { q: qShort(q), __i: i };
         for (const x of series) {
           const v = x.s.get(i);
           r[x.key] = v != null && Number.isFinite(v) ? v : null;
@@ -175,7 +228,7 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
   const len = b - a + 1;
   // hiện nhãn mọi quý khi đủ chỗ (~40px mỗi nhãn), hẹp thì cách 2 / 4 / 8 quý
   const [cw, setCw] = useState(0);
-  const need = cw > 0 ? (len * 40) / Math.max(1, cw - 70) : len > 24 ? 4 : 2;
+  const need = cw > 0 ? (len * (spec.yearAxis ? 24 : 40)) / Math.max(1, cw - 70) : len > 24 ? 4 : 2;
   const step = [1, 2, 4, 8].find((k) => k >= need) ?? 8;
   const xTicks = view.filter((_, i) => (view.length - 1 - i) % step === 0).map((r) => r.q as string);
   // phạm vi trục theo các quý đang xem
@@ -319,6 +372,7 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
   }, [quarters.length]);
 
   const fmts = Object.fromEntries(series.map((x) => [x.key, x.f]));
+  const growthKeys = useMemo(() => new Set(series.filter((x) => x.kind !== "line").map((x) => x.key)), [series]);
   const hasBars = series.some((x) => x.kind === "bar");
   const hasArea = series.some((x) => x.kind === "area");
   const hasLines = series.some((x) => x.kind === "line");
@@ -357,11 +411,19 @@ export const ChartCard = memo(function ChartCard({ spec, quarters, win, setWin, 
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={view} margin={{ top: 6, right: rightAxis ? 0 : 16, bottom: 0, left: -4 }} stackOffset={spec.barMode === "percent" || spec.areaMode === "percent" ? "expand" : "sign"} barCategoryGap="16%">
                 <CartesianGrid vertical={false} stroke={GRID} />
-                <XAxis dataKey="q" tick={tick} tickLine={false} axisLine={{ stroke: GRID }} ticks={xTicks} interval={0} />
+                <XAxis
+                  dataKey="q"
+                  tick={spec.yearAxis ? (p: { x?: number | string; y?: number | string; payload?: { value?: string } }) => <YearTick {...p} ticks={xTicks} /> : tick}
+                  height={spec.yearAxis ? 34 : undefined}
+                  tickLine={false}
+                  axisLine={{ stroke: GRID }}
+                  ticks={xTicks}
+                  interval={0}
+                />
                 <YAxis yAxisId="a" tick={tick} tickLine={false} axisLine={false} width={50} tickFormatter={axisFmt(leftUnit)} domain={leftUnit === "pct" && pctStack ? [0, 1] : spec.clip && leftAx ? leftAx.domain : spec.clip ? [(m: number) => Math.max(m, spec.clip![0]), (m: number) => Math.min(m, spec.clip![1])] : leftAx && (hasBars || hasArea || !rightAxis) ? leftAx.domain : hasBars || hasArea ? [(m: number) => Math.min(0, m), (m: number) => Math.max(0, m)] : ["auto", "auto"]} ticks={leftUnit === "pct" && pctStack ? [0, 0.25, 0.5, 0.75, 1] : leftAx ? leftAx.ticks : undefined} interval={0} allowDataOverflow={!!spec.clip} />
                 {rightAxis && <YAxis yAxisId="p" orientation="right" tick={tick} tickLine={false} axisLine={false} width={42} tickFormatter={axisFmt(splitLines ? spec.rightUnit ?? spec.lineUnit ?? "pct" : spec.lineUnit ?? "pct")} domain={rightAx ? rightAx.domain : ["auto", "auto"]} ticks={rightAx?.ticks} interval={0} />}
                 <ReferenceLine yAxisId="a" y={0} stroke={AXIS} strokeOpacity={0.45} />
-                <Tooltip cursor={{ fill: "rgba(16,185,129,0.06)", stroke: "rgba(16,185,129,0.35)" }} content={<Tip fmts={fmts} />} />
+                <Tooltip cursor={{ fill: "rgba(16,185,129,0.06)", stroke: "rgba(16,185,129,0.35)" }} content={<Tip fmts={fmts} growth={spec.growth ? { mode: spec.growth, keys: growthKeys, rows } : undefined} />} />
                 {vis
                   .filter((x) => x.kind === "area")
                   .map((x) => (

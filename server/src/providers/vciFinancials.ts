@@ -305,6 +305,17 @@ async function fetchVciStatementReport(
   // the field dictionary, in the order the API returned them.
   const itemKeys = Object.keys(sorted[0] ?? {}).filter((k) => !NON_ITEM_KEYS.has(k) && (fieldDict.vi[k] || fieldDict.en[k]));
 
+  // Quy đổi đồng → tỷ theo cả báo cáo (không theo từng dòng): dòng thưa nhiều số 0
+  // (VD dự phòng giảm giá) có trung vị nhỏ nên không tự nhận ra được là số đồng.
+  const isPerShare = (key: string) => /số lượng|trên cổ phiếu|per share|eps|%|tỷ lệ|ratio/i.test(`${fieldDict.vi[key] ?? ""} ${fieldDict.en[key] ?? key}`);
+  const allAbs = itemKeys
+    .filter((k) => !isPerShare(k))
+    .flatMap((k) => sorted.map((row) => toNumber(row[k])))
+    .filter((v): v is number => v != null && v !== 0)
+    .map(Math.abs)
+    .sort((x, y) => x - y);
+  const rawDong = allAbs.length > 0 && allAbs[Math.floor(allAbs.length / 2)] > 1e7;
+
   const items: FinancialLineItem[] = itemKeys.map((key) => ({
     id: key,
     name: fieldDict.vi[key] ?? fieldDict.en[key] ?? key,
@@ -315,9 +326,10 @@ async function fetchVciStatementReport(
     // rows are labeled elsewhere in this app.
     unit: "Tỷ VNĐ",
     levels: 0,
-    values: /số lượng|trên cổ phiếu|per share|eps|%|tỷ lệ|ratio/i.test(`${fieldDict.vi[key] ?? ""} ${fieldDict.en[key] ?? key}`)
-      ? sorted.map((row) => toNumber(row[key]))
-      : normalizeUnit(sorted.map((row) => toNumber(row[key])), "Tỷ VNĐ"),
+    values: sorted.map((row) => {
+      const v = toNumber(row[key]);
+      return v != null && rawDong && !isPerShare(key) ? v / 1e9 : v;
+    }),
   }));
 
   if (items.length === 0) {
