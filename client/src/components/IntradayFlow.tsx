@@ -62,16 +62,19 @@ async function fetchIndexSessions() {
   const pick = (x?: { bars: Bar[] }) => (x ? x.bars.map((b) => ({ x: toX(b.t.slice(11, 16)), c: b.c, v: b.v })).filter((b) => b.x <= XMAX) : []);
   // tổng khối lượng & giá trị cả phiên (gồm thỏa thuận) của VNDirect để quy khối lượng từng phút ra tiền
   const px = new Map<string, number>();
+  const split = new Map<string, { nm: number; pt: number }>();
   try {
     const j = await fetch(`${VND}/vnmarket_prices?sort=date:desc&size=6&q=code:VNINDEX`).then((r) => r.json());
-    for (const r of (j?.data ?? []) as { date?: string; accumulatedVol?: number; accumulatedVal?: number }[])
+    for (const r of (j?.data ?? []) as { date?: string; accumulatedVol?: number; accumulatedVal?: number; nmValue?: number; ptValue?: number }[]) {
       if (r.date && r.accumulatedVol && r.accumulatedVal && r.accumulatedVol > 0) px.set(r.date, r.accumulatedVal / r.accumulatedVol);
+      if (r.date && r.nmValue != null && r.ptValue != null) split.set(r.date, { nm: r.nmValue, pt: r.ptValue });
+    }
   } catch {
     /* không có thì biểu đồ quay về khối lượng */
   }
   const today = found[0]?.date;
   const prev = found[1]?.date;
-  return { today, prev, cur: pick(found[0]), old: pick(found[1]), pxCur: today ? px.get(today) ?? null : null, pxOld: prev ? px.get(prev) ?? null : null };
+  return { today, prev, cur: pick(found[0]), old: pick(found[1]), pxCur: today ? px.get(today) ?? null : null, pxOld: prev ? px.get(prev) ?? null : null, splitCur: today ? split.get(today) ?? null : null, splitOld: prev ? split.get(prev) ?? null : null };
 }
 
 interface VpsTrade {
@@ -167,6 +170,46 @@ function niceStep(x: number) {
 const pctTxt = (p: number) => `${p >= 0 ? "+" : "−"}${vn(Math.abs(p), 1)}%`;
 const tyTxt = (v: number) => `${v >= 0 ? "+" : "−"}${vn(Math.abs(v))} tỷ`;
 
+// tách khớp lệnh liên tục / thỏa thuận theo tổng phiên (VNDirect); nguồn phút không tách được nên chỉ so theo phiên
+function SplitBars({ today, prev, cur, old }: { today: string; prev: string | null; cur: { nm: number; pt: number }; old: { nm: number; pt: number } | null }) {
+  const rows = [
+    { label: `Phiên ${dmy(today)}`, note: "đến hiện tại", ...cur },
+    ...(old && prev ? [{ label: `Phiên ${dmy(prev)}`, note: "cả phiên", ...old }] : []),
+  ];
+  const max = Math.max(...rows.map((r) => r.nm + r.pt));
+  return (
+    <div className="mt-4 space-y-2 border-t border-[var(--sm-line)] pt-3">
+      <div className="flex items-center justify-between text-[0.78rem]">
+        <span className="font-semibold text-[var(--sm-egg)]">Khớp lệnh liên tục và thỏa thuận</span>
+        <span className="flex gap-3 text-[var(--sm-egg2)]">
+          <Key color="var(--chart-1)">Khớp lệnh</Key>
+          <Key color="var(--chart-3)">Thỏa thuận</Key>
+        </span>
+      </div>
+      {rows.map((r) => {
+        const tot = r.nm + r.pt;
+        return (
+          <div key={r.label} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 text-[0.78rem]">
+            <div className="leading-tight">
+              <p className="text-[var(--sm-egg)]">{r.label}</p>
+              <p className="text-[var(--sm-mut)]">{r.note}</p>
+            </div>
+            <div>
+              <div className="flex h-3.5 overflow-hidden rounded-[3px]" style={{ width: `${(tot / max) * 100}%` }}>
+                <span style={{ width: `${(r.nm / tot) * 100}%`, background: "var(--chart-1)" }} />
+                <span style={{ width: `${(r.pt / tot) * 100}%`, background: "var(--chart-3)" }} />
+              </div>
+              <p className="mt-0.5 tabular-nums text-[var(--sm-egg2)]">
+                Khớp lệnh <b className="text-[var(--sm-egg)]">{vn(r.nm / 1e9)} tỷ</b> ({vn((r.nm / tot) * 100, 0)}%) · thỏa thuận <b className="text-[var(--sm-egg)]">{vn(r.pt / 1e9)} tỷ</b> · tổng {vn(tot / 1e9)} tỷ
+              </p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function VolumeVsPrev() {
   const q = usePolling(fetchIndexSessions, [], useLivePoll(60_000));
   const d = q.data;
@@ -239,6 +282,7 @@ function VolumeVsPrev() {
           </ResponsiveContainer>
         </div>
       )}
+      {d?.splitCur && <SplitBars today={d.today!} prev={d.prev ?? null} cur={d.splitCur} old={d.splitOld} />}
     </Shell>
   );
 }
