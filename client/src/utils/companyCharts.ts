@@ -374,7 +374,7 @@ export function buildCompanyCharts(r: Reports, mode: Mode): { periods: string[];
         { name: "TSCĐ vô hình", get: (i) => nz(intangible)[i] },
         { name: "TSCĐ thuê tài chính", get: (i) => nz(leased)[i] },
       ],
-      lines: [{ name: "CAPEX", get: (i) => abs(capex)[i], color: "#e11d48", dashed: true }],
+      lines: [{ name: "CAPEX", get: (i) => neg(capex)[i], color: "#e11d48", dashed: true }],
       lineSameAxis: true,
       lineUnit: "amt",
     }),
