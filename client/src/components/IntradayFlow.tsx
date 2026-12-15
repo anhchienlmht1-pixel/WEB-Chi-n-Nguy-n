@@ -48,7 +48,10 @@ async function dayBars(d: Date): Promise<Bar[]> {
   if (!r.ok) throw new Error(`KBS ${r.status}`);
   const j = await r.json();
   const iso = `${k.slice(6)}-${k.slice(3, 5)}-${k.slice(0, 2)}`;
-  return ((j?.data_1P ?? []) as Bar[]).filter((b) => b && b.t?.startsWith(iso) && b.v >= 0).sort((a, b) => a.t.localeCompare(b.t));
+  // KBS có lúc trả trùng nến (cùng phút xuất hiện 2 lần) → cộng dồn bị gấp đôi; giữ một nến mỗi phút
+  const byMin = new Map<string, Bar>();
+  for (const b of (j?.data_1P ?? []) as Bar[]) if (b && b.t?.startsWith(iso) && b.v >= 0) byMin.set(b.t, b);
+  return [...byMin.values()].sort((a, b) => a.t.localeCompare(b.t));
 }
 async function fetchIndexSessions() {
   const found: { date: string; bars: Bar[] }[] = [];
@@ -173,7 +176,7 @@ const tyTxt = (v: number) => `${v >= 0 ? "+" : "−"}${vn(Math.abs(v))} tỷ`;
 // tách khớp lệnh liên tục / thỏa thuận theo tổng phiên (VNDirect); nguồn phút không tách được nên chỉ so theo phiên
 function SplitBars({ today, prev, cur, old }: { today: string; prev: string | null; cur: { nm: number; pt: number }; old: { nm: number; pt: number } | null }) {
   const rows = [
-    { label: `Phiên ${dmy(today)}`, note: "đến hiện tại", ...cur },
+    { label: `Phiên ${dmy(today)}`, note: today === new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10) ? "đến hiện tại" : "cả phiên", ...cur },
     ...(old && prev ? [{ label: `Phiên ${dmy(prev)}`, note: "cả phiên", ...old }] : []),
   ];
   const max = Math.max(...rows.map((r) => r.nm + r.pt));
