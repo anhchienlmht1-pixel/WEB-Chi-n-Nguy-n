@@ -33,6 +33,8 @@ import { buildFundInsight } from "../signals/fundInsight.js";
 import inspectFmarketApi from "../providers/fmarketInspect.js";
 import { SHARE_INFLIGHT } from "../utils/runtime.js";
 
+import { fetchVciNoteReport } from "../providers/vciFinancials.js";
+
 const router = Router();
 // checkperiod 0: Cloudflare Workers cấm hẹn giờ ở phạm vi toàn cục
 const cache = new NodeCache({ stdTTL: 20, checkperiod: 0 });
@@ -232,6 +234,13 @@ router.get(
     const symbol = String(req.params.symbol).toUpperCase();
     const reportType = (req.query.type as KbsReportType) || "CSTC";
     const periodType = (req.query.periodType as KbsPeriodType) || "year";
+    // TM = thuyết minh báo cáo tài chính (chỉ Vietcap có)
+    if ((req.query.type as string) === "TM" && VALID_PERIOD_TYPES.includes(periodType)) {
+      const data = await cached(`financials:${symbol}:TM:${periodType}`, 3600, () => fetchVciNoteReport(symbol, periodType));
+      edgeCache(res, 6 * 3600, 86400);
+      res.json(data);
+      return;
+    }
     if (!VALID_REPORT_TYPES.includes(reportType)) {
       res.status(400).json({ error: `Invalid type. Use one of: ${VALID_REPORT_TYPES.join(", ")}` });
       return;

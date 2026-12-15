@@ -72,7 +72,7 @@ export interface FinancialReport {
   otherSources?: { source: FinancialSource; outcome: string }[];
 }
 
-export type FinancialReportType = "KQKD" | "CDKT" | "LCTT" | "CSTC";
+export type FinancialReportType = "KQKD" | "CDKT" | "LCTT" | "CSTC" | "TM";
 export type FinancialPeriodType = "year" | "quarter";
 
 export interface NewsItem {

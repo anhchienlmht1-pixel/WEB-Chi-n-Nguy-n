@@ -217,7 +217,8 @@ async function fetchVciRatioReport(symbol: string, periodType: KbsPeriodType): P
 // /v1/company/{symbol}/financial-statement/metrics fetches the code→label
 // dictionary vnstock's _get_ratio_dict() also relies on.
 // ---------------------------------------------------------------------------
-const SECTION: Record<"KQKD" | "CDKT" | "LCTT", string> = {
+const SECTION: Record<"KQKD" | "CDKT" | "LCTT" | "TM", string> = {
+  TM: "NOTE", // thuyết minh BCTC: cơ cấu hàng tồn kho, chi phí sản xuất theo yếu tố…
   KQKD: "INCOME_STATEMENT",
   CDKT: "BALANCE_SHEET",
   LCTT: "CASH_FLOW",
@@ -277,7 +278,7 @@ function statementPeriodLabel(row: any, periodType: KbsPeriodType): string {
 
 async function fetchVciStatementReport(
   symbol: string,
-  reportType: "KQKD" | "CDKT" | "LCTT",
+  reportType: "KQKD" | "CDKT" | "LCTT" | "TM",
   periodType: KbsPeriodType
 ): Promise<FinancialReport> {
   const section = SECTION[reportType];
@@ -348,6 +349,11 @@ async function fetchVciStatementReport(
   }
 
   return { periods, items };
+}
+
+/** Thuyết minh BCTC (chỉ có ở Vietcap). Tiền quy về tỷ đồng như các báo cáo khác. */
+export function fetchVciNoteReport(symbol: string, periodType: KbsPeriodType): Promise<FinancialReport> {
+  return fetchVciStatementReport(symbol, "TM", periodType);
 }
 
 export async function fetchVciReport(

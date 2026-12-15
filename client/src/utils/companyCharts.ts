@@ -13,6 +13,15 @@ export interface Reports {
   cdkt?: FinancialReport | null;
   lctt?: FinancialReport | null;
   cstc?: FinancialReport | null;
+  /** thuyết minh BCTC cùng kỳ (quý/năm) */
+  tm?: FinancialReport | null;
+  /** thuyết minh theo năm: chi phí sản xuất theo yếu tố chỉ công bố cả năm */
+  tmYear?: FinancialReport | null;
+}
+
+export interface OwnChart {
+  spec: Spec;
+  labels: string[];
 }
 
 const norm = (s: string) => s.toLowerCase().normalize("NFC");
@@ -63,13 +72,17 @@ export interface Structure {
   totalLiab: number | null;
 }
 
-export function buildCompanyCharts(r: Reports, mode: Mode): { periods: string[]; sections: Section[]; structure: Structure | null } | null {
+export function buildCompanyCharts(
+  r: Reports,
+  mode: Mode
+): { periods: string[]; sections: Section[]; structure: Structure | null; costByElement: OwnChart | null } | null {
   const periods = r.kqkd.periods;
   if (!periods.length) return null;
   const K = (ids: string[], names: RegExp[] = []) => pick(r.kqkd, periods, ids, names);
   const B = (ids: string[], names: RegExp[] = []) => pick(r.cdkt, periods, ids, names);
   const C = (ids: string[], names: RegExp[] = []) => pick(r.lctt, periods, ids, names);
   const R = (names: RegExp[]) => pick(r.cstc, periods, [], names);
+  const T = (ids: string[]) => pick(r.tm, periods, ids);
 
   // ---- KQKD ----
   const rev = K(["isa3"], [/^doanh thu thuần/]);
@@ -379,6 +392,18 @@ export function buildCompanyCharts(r: Reports, mode: Mode): { periods: string[];
       lineUnit: "amt",
     }),
     S({
+      title: "Phân rã hàng tồn kho",
+      note: "Theo thuyết minh BCTC · giá gốc, chưa trừ dự phòng",
+      bars: [
+        { name: "Nguyên liệu, vật liệu", get: (i) => nz(T(["noc17"]))[i] },
+        { name: "Thành phẩm", get: (i) => nz(T(["noc20"]))[i] },
+        { name: "Hàng hóa", get: (i) => nz(T(["noc21"]))[i] },
+        { name: "Chi phí SXKD dở dang", get: (i) => nz(T(["noc19"]))[i] },
+        { name: "Công cụ, dụng cụ", get: (i) => nz(T(["noc18"]))[i] },
+        { name: "Hàng đi đường, gửi bán", get: (i) => nz(add(T(["noc16"]), T(["noc22"])))[i] },
+      ],
+    }),
+    S({
       title: "Tăng trưởng hàng tồn kho",
       note: `Cột: hàng tồn kho ròng · đường: so với ${mode === "q" ? "cùng quý năm trước" : "năm trước"} (trục phải)`,
       bars: [{ name: "Hàng tồn kho", get: (i) => inv[i] }],
@@ -481,5 +506,35 @@ export function buildCompanyCharts(r: Reports, mode: Mode): { periods: string[];
           ],
         };
 
-  return { periods, sections, structure };
+  // chi phí sản xuất kinh doanh theo yếu tố: doanh nghiệp chỉ công bố trong BCTC năm
+  let costByElement: OwnChart | null = null;
+  if (r.tmYear?.periods.length) {
+    const yp = r.tmYear.periods;
+    const Y = (id: string) => pick(r.tmYear, yp, [id]);
+    const parts: [string, Arr][] = [
+      ["Nguyên liệu, vật liệu", Y("noc141")],
+      ["Nhân công", Y("noc142")],
+      ["Khấu hao TSCĐ", Y("noc143")],
+      ["Dịch vụ mua ngoài", Y("noc144")],
+      ["Chi phí khác bằng tiền", Y("noc145")],
+    ];
+    const keep = yp.map((_, i) => parts.some(([, a]) => a[i] != null && a[i] !== 0));
+    const labels = yp.filter((_, i) => keep[i]);
+    const idx = yp.map((_, i) => i).filter((i) => keep[i]);
+    if (labels.length) {
+      costByElement = {
+        labels,
+        spec: {
+          title: "Chi phí sản xuất kinh doanh theo yếu tố",
+          note: "Cả năm, theo thuyết minh BCTC năm · doanh nghiệp không công bố số này hằng quý",
+          height: 250,
+          growth: "y",
+          hoverHint: " · rê chuột để xem số từng năm",
+          bars: parts.map(([name, a]) => ({ name, get: (i: number) => nz(a)[idx[i]] ?? null })),
+        },
+      };
+    }
+  }
+
+  return { periods, sections, structure, costByElement };
 }

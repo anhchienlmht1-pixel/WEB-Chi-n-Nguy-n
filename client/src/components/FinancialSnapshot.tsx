@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { LineChart as LineChartIcon } from "lucide-react";
 import { usePolling } from "../hooks/usePolling";
 import { fetchFinancials } from "../api/client";
 import { buildQuarterlySeries, last, type QuarterRow } from "../utils/financialSeries";
 import { formatPercent } from "../utils/format";
 import { ChartCard, type Spec, type Win } from "./BankDetailSection";
-import { buildCompanyCharts, type Mode } from "../utils/companyCharts";
+import { buildCompanyCharts, type Mode, type OwnChart } from "../utils/companyCharts";
 
 const WINDOW = 12; // mặc định xem 12 quý gần nhất, kéo ngang để xem các quý cũ hơn
 
@@ -74,6 +74,14 @@ function buildSpecs(rows: QuarterRow[]): Spec[] {
 
 // Số liệu lấy thẳng từ báo cáo tài chính quý (KQKD) và chỉ số tài chính (CSTC) của doanh nghiệp,
 // không phải dự báo hay khuyến nghị. Biểu đồ dùng chung khung với phần chi tiết ngân hàng: kéo ngang / lăn chuột.
+// biểu đồ có trục thời gian riêng (theo năm), tự giữ khoảng xem
+function OwnChartCard({ c }: { c: OwnChart }) {
+  const n = c.labels.length;
+  const [win, setWin] = useState<Win | null>(null);
+  const w: Win = useMemo(() => (win && win[1] < n ? win : [0, n - 1]), [win, n]);
+  return <ChartCard spec={c.spec} quarters={c.labels} win={w} setWin={setWin} />;
+}
+
 // cơ cấu tài sản & nguồn vốn của kỳ mới nhất: tỷ trọng và giá trị
 function StructureTables({ st }: { st: NonNullable<ReturnType<typeof buildCompanyCharts>>["structure"] & object }) {
   const ta = st.totalAssets ?? 0;
@@ -125,14 +133,22 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
     async () => {
       const pt = mode === "q" ? "quarter" : "year";
       const opt = (t: "CDKT" | "LCTT") => fetchFinancials(symbol, t, pt).catch(() => null);
-      const [kqkd, cstc, cdkt, lctt] = await Promise.all([fetchFinancials(symbol, "KQKD", pt), fetchFinancials(symbol, "CSTC", pt).catch(() => null), opt("CDKT"), opt("LCTT")]);
-      return { kqkd, cstc, cdkt, lctt, mode };
+      const tmOf = (p: "quarter" | "year") => fetchFinancials(symbol, "TM", p).catch(() => null);
+      const [kqkd, cstc, cdkt, lctt, tm, tmYear] = await Promise.all([
+        fetchFinancials(symbol, "KQKD", pt),
+        fetchFinancials(symbol, "CSTC", pt).catch(() => null),
+        opt("CDKT"),
+        opt("LCTT"),
+        tmOf(pt),
+        pt === "year" ? Promise.resolve(null) : tmOf("year"),
+      ]);
+      return { kqkd, cstc, cdkt, lctt, tm, tmYear: tmYear ?? (pt === "year" ? tm : null), mode };
     },
     [symbol, mode],
     6 * 60 * 60 * 1000
   );
   const data = useMemo(() => (rep && rep.cstc ? buildQuarterlySeries(rep.kqkd, rep.cstc, Infinity) : null), [rep]);
-  const charts = useMemo(() => (rep ? buildCompanyCharts({ kqkd: rep.kqkd, cdkt: rep.cdkt, lctt: rep.lctt, cstc: rep.cstc }, rep.mode) : null), [rep]);
+  const charts = useMemo(() => (rep ? buildCompanyCharts({ kqkd: rep.kqkd, cdkt: rep.cdkt, lctt: rep.lctt, cstc: rep.cstc, tm: rep.tm, tmYear: rep.tmYear }, rep.mode) : null), [rep]);
   const [range, setRange] = useState<number>(12); // số quý mặc định đang xem; 0 = tất cả
 
   // bỏ các quý đầu chưa có số nào
@@ -243,24 +259,30 @@ export default function FinancialSnapshot({ symbol }: { symbol: string }) {
 
       {charts ? (
         <>
-          {charts.sections.map((sec) => (
+          {charts.sections.map((sec, si) => (
             <div key={sec.title} className="mt-5">
               <h4 className="mb-3 flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--sm-egg)]">
                 <span className="h-4 w-1 rounded-full bg-[var(--sm-gold2)]" aria-hidden="true" />
                 {sec.title}
               </h4>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {sec.specs.map((c, i) => {
-                  // ô cuối hàng lẻ trải rộng cho kín hàng (2 cột / 3 cột)
-                  const n2 = sec.specs.length % 2, n3 = sec.specs.length % 3;
-                  const last = i === sec.specs.length - 1;
-                  const cls = `${last && n2 ? "md:col-span-2" : ""} ${last && n3 === 1 ? "xl:col-span-3" : last && n3 === 2 ? "xl:col-span-2" : last ? "xl:col-span-1" : ""} ${last && n2 && !n3 ? "xl:col-span-1" : ""}`;
-                  return (
-                    <div key={c.title} className={`flex min-w-0 [&>*]:min-w-0 [&>*]:flex-1 ${cls}`}>
-                      <ChartCard spec={c} quarters={cq} win={w} setWin={setWin} />
-                    </div>
-                  );
-                })}
+                {(() => {
+                  const items: { key: string; node: ReactNode }[] = sec.specs.map((c) => ({ key: c.title, node: <ChartCard spec={c} quarters={cq} win={w} setWin={setWin} /> }));
+                  // biểu đồ chỉ có số cả năm (chi phí theo yếu tố) đứng cuối nhóm kết quả kinh doanh, có khoảng xem riêng
+                  if (si === 0 && charts.costByElement) items.push({ key: "cost", node: <OwnChartCard c={charts.costByElement} /> });
+                  const n2 = items.length % 2,
+                    n3 = items.length % 3;
+                  return items.map((it, i) => {
+                    // ô cuối hàng lẻ trải rộng cho kín hàng (2 cột / 3 cột)
+                    const last = i === items.length - 1;
+                    const cls = last ? `${n2 ? "md:col-span-2" : ""} ${n3 === 1 ? "xl:col-span-3" : n3 === 2 ? "xl:col-span-2" : "xl:col-span-1"}` : "";
+                    return (
+                      <div key={it.key} className={`flex min-w-0 [&>*]:min-w-0 [&>*]:flex-1 ${cls}`}>
+                        {it.node}
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </div>
           ))}
