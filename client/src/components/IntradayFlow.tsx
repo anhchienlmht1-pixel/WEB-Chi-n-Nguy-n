@@ -1,17 +1,15 @@
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { usePolling } from "../hooks/usePolling";
 import { useLivePoll } from "../hooks/useMarketClock";
 
 // Diễn biến trong phiên trên trang Toàn cảnh:
-//  1. Thanh khoản lũy kế HOSE: phiên này so với phiên trước, cùng giờ (nến 1 phút VN-Index của KBS, quy ra tiền theo giá bình quân phiên của VNDirect).
-//  2. Mua / bán chủ động nhóm VN30 theo từng 5 phút (lệnh khớp của VPS), có đường VN-Index phía trên.
+//  Mua / bán chủ động nhóm VN30 theo từng 5 phút (lệnh khớp của VPS), có đường VN-Index phía trên.
 // Trình duyệt gọi thẳng nguồn (KBS, VPS cho phép), không qua máy chủ web nên không tốn lượt Workers.
 // Chỉ là số liệu khớp lệnh, không kèm nhận định mua bán.
 
 const CARD = "rounded-[18px] border border-[var(--sm-line)] bg-[var(--sm-chart)] shadow-[0_1px_2px_rgba(31,43,29,0.04),0_8px_24px_-12px_rgba(31,43,29,0.12)]";
 const KBS = "https://kbbuddywts.kbsec.com.vn/iis-server/investment";
 const VPS = "https://bgapidatafeed.vps.com.vn";
-const VND = "https://api-finfo.vndirect.com.vn/v4";
 const UP = "var(--heat-up)";
 const DN = "var(--heat-down)";
 
@@ -32,7 +30,6 @@ const fromX = (x: number) => {
 const XMAX = 255;
 const TICKS = [0, 60, 120, 150, 210, XMAX];
 const tickFmt = (x: number) => (x === 150 ? "11:30 | 13:00" : x === XMAX ? "14:45 (ATC)" : fromX(x));
-const dmy = (d: string) => d.split("-").reverse().join("/");
 
 interface Bar {
   t: string; // "YYYY-MM-DD HH:MM"
@@ -63,21 +60,9 @@ async function fetchIndexSessions() {
     if (bars.length > 0) found.push({ date: bars[0].t.slice(0, 10), bars });
   }
   const pick = (x?: { bars: Bar[] }) => (x ? x.bars.map((b) => ({ x: toX(b.t.slice(11, 16)), c: b.c, v: b.v })).filter((b) => b.x <= XMAX) : []);
-  // tổng khối lượng & giá trị cả phiên (gồm thỏa thuận) của VNDirect để quy khối lượng từng phút ra tiền
-  const px = new Map<string, number>();
-  const split = new Map<string, { nm: number; pt: number }>();
-  try {
-    const j = await fetch(`${VND}/vnmarket_prices?sort=date:desc&size=6&q=code:VNINDEX`).then((r) => r.json());
-    for (const r of (j?.data ?? []) as { date?: string; accumulatedVol?: number; accumulatedVal?: number; nmValue?: number; ptValue?: number }[]) {
-      if (r.date && r.accumulatedVol && r.accumulatedVal && r.accumulatedVol > 0) px.set(r.date, r.accumulatedVal / r.accumulatedVol);
-      if (r.date && r.nmValue != null && r.ptValue != null) split.set(r.date, { nm: r.nmValue, pt: r.ptValue });
-    }
-  } catch {
-    /* không có thì biểu đồ quay về khối lượng */
-  }
   const today = found[0]?.date;
   const prev = found[1]?.date;
-  return { today, prev, cur: pick(found[0]), old: pick(found[1]), pxCur: today ? px.get(today) ?? null : null, pxOld: prev ? px.get(prev) ?? null : null, splitCur: today ? split.get(today) ?? null : null, splitOld: prev ? split.get(prev) ?? null : null };
+  return { today, prev, cur: pick(found[0]), old: pick(found[1]) };
 }
 
 interface VpsTrade {
@@ -170,125 +155,7 @@ function niceStep(x: number) {
   for (const m of [1, 2, 2.5, 5, 10]) if (m * e >= x) return m * e;
   return 10 * e;
 }
-const pctTxt = (p: number) => `${p >= 0 ? "+" : "−"}${vn(Math.abs(p), 1)}%`;
 const tyTxt = (v: number) => `${v >= 0 ? "+" : "−"}${vn(Math.abs(v))} tỷ`;
-
-// tách khớp lệnh liên tục / thỏa thuận theo tổng phiên (VNDirect); nguồn phút không tách được nên chỉ so theo phiên
-function SplitBars({ today, prev, cur, old }: { today: string; prev: string | null; cur: { nm: number; pt: number }; old: { nm: number; pt: number } | null }) {
-  const rows = [
-    { label: `Phiên ${dmy(today)}`, note: today === new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10) ? "đến hiện tại" : "cả phiên", ...cur },
-    ...(old && prev ? [{ label: `Phiên ${dmy(prev)}`, note: "cả phiên", ...old }] : []),
-  ];
-  const max = Math.max(...rows.map((r) => r.nm + r.pt));
-  return (
-    <div className="mt-4 space-y-2 border-t border-[var(--sm-line)] pt-3">
-      <div className="flex items-center justify-between text-[0.78rem]">
-        <span className="font-semibold text-[var(--sm-egg)]">Khớp lệnh liên tục và thỏa thuận</span>
-        <span className="flex gap-3 text-[var(--sm-egg2)]">
-          <Key color="var(--chart-1)">Khớp lệnh</Key>
-          <Key color="var(--chart-3)">Thỏa thuận</Key>
-        </span>
-      </div>
-      {rows.map((r) => {
-        const tot = r.nm + r.pt;
-        return (
-          <div key={r.label} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 text-[0.78rem]">
-            <div className="leading-tight">
-              <p className="text-[var(--sm-egg)]">{r.label}</p>
-              <p className="text-[var(--sm-mut)]">{r.note}</p>
-            </div>
-            <div>
-              <div className="flex h-3.5 overflow-hidden rounded-[3px]" style={{ width: `${(tot / max) * 100}%` }}>
-                <span style={{ width: `${(r.nm / tot) * 100}%`, background: "var(--chart-1)" }} />
-                <span style={{ width: `${(r.pt / tot) * 100}%`, background: "var(--chart-3)" }} />
-              </div>
-              <p className="mt-0.5 tabular-nums text-[var(--sm-egg2)]">
-                Khớp lệnh <b className="text-[var(--sm-egg)]">{vn(r.nm / 1e9)} tỷ</b> ({vn((r.nm / tot) * 100, 0)}%) · thỏa thuận <b className="text-[var(--sm-egg)]">{vn(r.pt / 1e9)} tỷ</b> · tổng {vn(tot / 1e9)} tỷ
-              </p>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function VolumeVsPrev() {
-  const q = usePolling(fetchIndexSessions, [], useLivePoll(60_000));
-  const d = q.data;
-  // quy ra tiền: khối lượng từng phút × giá bình quân của cả phiên (tổng giá trị / tổng khối lượng, gồm thỏa thuận).
-  // Điểm cuối khớp đúng tổng giá trị thật; giữa phiên là ước tính. Thiếu giá bình quân thì giữ khối lượng.
-  const money = !!(d?.pxCur && d?.pxOld);
-  const kCur = money ? d!.pxCur! / 1e9 : 1 / 1e6;
-  const kOld = money ? d!.pxOld! / 1e9 : 1 / 1e6;
-  // lũy kế theo phút, ghép hai phiên trên cùng trục giờ
-  const rows: { x: number; cur?: number; old?: number }[] = [];
-  if (d) {
-    const m = new Map<number, { x: number; cur?: number; old?: number }>();
-    let a = 0;
-    for (const b of d.old) (a += b.v), m.set(b.x, { ...(m.get(b.x) ?? { x: b.x }), old: a * kOld });
-    a = 0;
-    for (const b of d.cur) (a += b.v), m.set(b.x, { ...(m.get(b.x) ?? { x: b.x }), cur: a * kCur });
-    rows.push(...[...m.values()].sort((p, r) => p.x - r.x));
-  }
-  const lastCur = d?.cur.length ? d.cur[d.cur.length - 1] : null;
-  const curTot = d ? d.cur.reduce((a, b) => a + b.v, 0) * kCur : 0;
-  const prevSame = d && lastCur ? d.old.filter((b) => b.x <= lastCur.x).reduce((a, b) => a + b.v, 0) * kOld : 0;
-  const pct = prevSame > 0 ? (curTot / prevSame - 1) * 100 : null;
-  const unit = money ? "tỷ" : "tr cp";
-  return (
-    <Shell
-      label="Thanh khoản lũy kế so với phiên trước"
-      title="Thanh khoản so với phiên trước"
-      sub={
-        money
-          ? `Giá trị giao dịch lũy kế HOSE (gồm thỏa thuận), phiên ${dmy(d!.today)} so với ${dmy(d!.prev ?? "")} ở cùng giờ (tỷ đồng) · giữa phiên ước tính theo giá bình quân của phiên`
-          : d?.prev
-            ? `Khối lượng lũy kế HOSE, phiên ${dmy(d.today)} so với ${dmy(d.prev)} ở cùng giờ (triệu cp)`
-            : "Khối lượng lũy kế HOSE (triệu cp)"
-      }
-      kpis={
-        pct != null && lastCur ? (
-          <>
-            <Kpi label={`Đến ${fromX(lastCur.x)}`} value={`${vn(curTot)} ${unit}`} sub={`phiên trước ${vn(prevSame)}${money ? " (ước tính)" : ""}`} />
-            <Kpi label="So với phiên trước" value={pctTxt(pct)} color={pct >= 0 ? UP : DN} />
-          </>
-        ) : null
-      }
-      legend={
-        <>
-          <Key color="var(--chart-1)">Phiên {d ? dmy(d.today) : "này"}</Key>
-          <Key color="var(--chart-3)" line dashed>
-            Phiên {d?.prev ? dmy(d.prev) : "trước"}
-          </Key>
-        </>
-      }
-    >
-      {q.error && !d ? (
-        <Empty text="Chưa tải được nến phút của VN-Index" />
-      ) : !d ? (
-        <Skel />
-      ) : (
-        <div style={{ height: CH }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={rows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
-              <CartesianGrid vertical={false} stroke="var(--sm-line)" strokeDasharray="3 3" />
-              <XAxis dataKey="x" type="number" domain={[0, XMAX]} ticks={TICKS} tickFormatter={tickFmt} {...AXIS} />
-              <YAxis width={YW} tickFormatter={(v) => vn(v)} {...AXIS} />
-              <Tooltip
-                labelFormatter={(x) => fromX(Number(x))}
-                formatter={(v, n) => [money ? `${vn(Number(v))} tỷ` : `${vn(Number(v), 1)} triệu cp`, n === "cur" ? `Phiên ${dmy(d.today)}` : `Phiên ${dmy(d.prev ?? "")}`]}
-              />
-              <Area type="monotone" dataKey="old" stroke="var(--chart-3)" strokeWidth={1.5} strokeDasharray="5 4" fill="none" connectNulls dot={false} isAnimationActive={false} />
-              <Area type="monotone" dataKey="cur" stroke="var(--chart-1)" strokeWidth={2} fill="var(--chart-1)" fillOpacity={0.16} connectNulls dot={false} isAnimationActive={false} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-      {d?.splitCur && <SplitBars today={d.today!} prev={d.prev ?? null} cur={d.splitCur} old={d.splitOld} />}
-    </Shell>
-  );
-}
 
 function ActiveFlow() {
   const poll = useLivePoll(120_000);
@@ -382,9 +249,6 @@ function ActiveFlow() {
 
 export default function IntradayFlow() {
   return (
-    <div className="grid items-stretch gap-6 lg:grid-cols-2">
-      <VolumeVsPrev />
-      <ActiveFlow />
-    </div>
+    <ActiveFlow />
   );
 }
