@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Area,
-  Brush,
   ComposedChart,
   Line,
   ReferenceArea,
@@ -22,8 +21,7 @@ const C_DN = "#ff6b5e"; // biên an toàn âm
 
 const YEAR_MS = 365 * 24 * 3600 * 1000;
 
-// Làm mượt chuỗi bằng trung bình trượt có tâm (bỏ qua giá trị thiếu), để các
-// đường E/P không bị răng cưa theo nhiễu ngày mà vẫn giữ dáng xu hướng.
+// Làm mượt chuỗi bằng trung bình trượt có tâm (bỏ qua giá trị thiếu).
 function smooth(vals: Array<number | null>, half = 4): Array<number | null> {
   return vals.map((_, i) => {
     let sum = 0;
@@ -63,7 +61,6 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   );
 }
 
-// Khoảng thời gian mặc định khi vào trang.
 const RANGES: Array<{ key: string; years: number | null }> = [
   { key: "1N", years: 1 },
   { key: "3N", years: 3 },
@@ -75,9 +72,7 @@ const DEFAULT_RANGE = "5N";
 export default function ValuationBalanceChart() {
   const [data, setData] = useState<ValuationBalanceResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  // Cửa sổ đang xem, theo chỉ số điểm dữ liệu (brush điều khiển cả 2 panel).
-  const [win, setWin] = useState<{ si: number; ei: number } | null>(null);
-  const [activeRange, setActiveRange] = useState<string>(DEFAULT_RANGE);
+  const [rangeKey, setRangeKey] = useState<string>(DEFAULT_RANGE);
 
   useEffect(() => {
     let alive = true;
@@ -106,40 +101,18 @@ export default function ValuationBalanceChart() {
     }));
   }, [data]);
 
-  // Chỉ số bắt đầu cho một số năm gần nhất.
-  const startIndexForYears = useMemo(
-    () => (years: number | null) => {
-      if (!rows.length) return 0;
-      if (years == null) return 0;
-      const cutoff = rows[rows.length - 1].t - years * YEAR_MS;
-      const idx = rows.findIndex((r) => r.t >= cutoff);
-      return idx < 0 ? 0 : idx;
-    },
-    [rows]
-  );
+  // Cửa sổ thời gian đang xem [t0, t1].
+  const [t0All, t1] = useMemo(() => {
+    if (!rows.length) return [0, 1];
+    return [rows[0].t, rows[rows.length - 1].t];
+  }, [rows]);
+  const years = RANGES.find((r) => r.key === rangeKey)?.years ?? null;
+  const t0 = years == null ? t0All : Math.max(t0All, t1 - years * YEAR_MS);
 
-  // Mặc định mở 5 năm gần nhất.
-  useEffect(() => {
-    if (!rows.length || win) return;
-    setWin({ si: startIndexForYears(5), ei: rows.length - 1 });
-  }, [rows, win, startIndexForYears]);
-
-  const setRange = (key: string, years: number | null) => {
-    setActiveRange(key);
-    setWin({ si: startIndexForYears(years), ei: rows.length - 1 });
-  };
-
-  const si = win?.si ?? 0;
-  const ei = win?.ei ?? Math.max(0, rows.length - 1);
-  const tStart = rows[si]?.t ?? 0;
-  const tEnd = rows[ei]?.t ?? 1;
-
-  // Khoảng "tiền đắt" (lãi suất > E/P VN-Index) để tô nền đỏ. Gộp các đoạn
-  // cách nhau dưới ~1 tháng và bỏ đoạn quá ngắn, để không bị nhấp nháy thành
-  // nhiều sọc mảnh khi lãi suất và E/P cắt nhau qua lại.
+  // Khoảng "tiền đắt" (lãi suất > E/P), gộp đoạn gần nhau, bỏ đoạn quá ngắn.
   const dangerBands = useMemo(() => {
-    const MERGE_GAP = 22; // số điểm (~ 1 tháng giao dịch) được coi là liền nhau
-    const MIN_LEN = 6; // đoạn ngắn hơn thì bỏ, tránh sọc li ti
+    const MERGE_GAP = 22;
+    const MIN_LEN = 6;
     const runs: Array<[number, number]> = [];
     let s: number | null = null;
     for (let i = 0; i < rows.length; i++) {
@@ -152,7 +125,6 @@ export default function ValuationBalanceChart() {
       }
     }
     if (s != null) runs.push([s, rows.length - 1]);
-
     const merged: Array<[number, number]> = [];
     for (const run of runs) {
       const prev = merged[merged.length - 1];
@@ -164,15 +136,21 @@ export default function ValuationBalanceChart() {
       .map(([a, b]) => [rows[a].t, rows[b].t] as [number, number]);
   }, [rows]);
 
-  // Mốc chia màu 0 cho gradient panel chênh lệch (theo cửa sổ đang xem).
   const spreadZero = useMemo(() => {
-    const vals = rows.slice(si, ei + 1).map((r) => r.spread).filter((v): v is number => v != null);
+    const vals = rows.filter((r) => r.t >= t0 && r.t <= t1).map((r) => r.spread).filter((v): v is number => v != null);
     if (!vals.length) return 0.5;
     const max = Math.max(...vals, 0.01);
     const min = Math.min(...vals, -0.01);
     return max / (max - min);
-  }, [rows, si, ei]);
+  }, [rows, t0, t1]);
 
+  const yearTicks = useMemo(() => {
+    const out: number[] = [];
+    const y0 = new Date(t0).getFullYear();
+    const y1 = new Date(t1).getFullYear();
+    for (let y = y0; y <= y1; y++) out.push(new Date(`${y}-01-01T00:00:00+07:00`).getTime());
+    return out;
+  }, [t0, t1]);
   const yearTick = (t: number) => new Date(t).getFullYear().toString();
 
   if (err) {
@@ -201,9 +179,9 @@ export default function ValuationBalanceChart() {
             <button
               key={r.key}
               type="button"
-              onClick={() => setRange(r.key, r.years)}
+              onClick={() => setRangeKey(r.key)}
               className={`rounded-md border px-2.5 py-1 text-[0.82rem] transition ${
-                activeRange === r.key
+                rangeKey === r.key
                   ? "border-[var(--sm-gold)] text-[var(--sm-gold2)]"
                   : "border-[var(--sm-line)] text-[var(--sm-mut)] hover:text-[var(--sm-egg2)]"
               }`}
@@ -231,13 +209,15 @@ export default function ValuationBalanceChart() {
         </span>
       </div>
 
-      {/* Panel chính — Brush ở đáy để tự kéo xem khoảng khác */}
-      <ResponsiveContainer width="100%" height={372}>
+      {/* Panel chính */}
+      <ResponsiveContainer width="100%" height={340}>
         <ComposedChart data={rows} margin={{ top: 8, right: 56, bottom: 0, left: 4 }}>
           <XAxis
             dataKey="t"
             type="number"
-            scale="time"
+            domain={[t0, t1]}
+            allowDataOverflow
+            ticks={yearTicks}
             tickFormatter={yearTick}
             tick={{ fill: "var(--sm-mut)", fontSize: 12 }}
             axisLine={{ stroke: "var(--sm-line)" }}
@@ -258,27 +238,10 @@ export default function ValuationBalanceChart() {
           <Line type="monotone" dataKey="rate" stroke={C_RATE} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
           <Line type="monotone" dataKey="epExVingroup" stroke={C_EX} strokeWidth={1.6} dot={false} connectNulls isAnimationActive={false} />
           <Line type="monotone" dataKey="epIndex" stroke={C_EP} strokeWidth={1.8} dot={false} connectNulls isAnimationActive={false} />
-          <Brush
-            dataKey="t"
-            height={26}
-            travellerWidth={8}
-            startIndex={si}
-            endIndex={ei}
-            onChange={(r: any) => {
-              if (typeof r?.startIndex === "number" && typeof r?.endIndex === "number") {
-                setWin({ si: r.startIndex, ei: r.endIndex });
-                setActiveRange("");
-              }
-            }}
-            tickFormatter={(t: number) => yearTick(t)}
-            stroke="var(--sm-line)"
-            fill="rgba(26,36,24,0.6)"
-            traveller={<rect width={8} height={26} fill="var(--sm-gold)" rx={2} />}
-          />
         </ComposedChart>
       </ResponsiveContainer>
 
-      {/* Panel chênh lệch — đồng bộ cửa sổ với panel chính */}
+      {/* Panel chênh lệch — cùng cửa sổ thời gian */}
       <div className="mt-3 mb-1 flex items-center justify-between text-[0.82rem] text-[var(--sm-egg2)]">
         <span>Chênh lệch E/P − lãi suất (điểm %)</span>
         <span className="flex flex-wrap gap-x-4">
@@ -299,9 +262,9 @@ export default function ValuationBalanceChart() {
           <XAxis
             dataKey="t"
             type="number"
-            scale="time"
-            domain={[tStart, tEnd]}
+            domain={[t0, t1]}
             allowDataOverflow
+            ticks={yearTicks}
             tickFormatter={yearTick}
             tick={{ fill: "var(--sm-mut)", fontSize: 12 }}
             axisLine={{ stroke: "var(--sm-line)" }}
@@ -315,9 +278,9 @@ export default function ValuationBalanceChart() {
       </ResponsiveContainer>
 
       <p className="mt-4 text-[0.76rem] leading-relaxed text-[var(--sm-mut)]">
-        Mặc định hiển thị 5 năm gần nhất — kéo thanh ở đáy biểu đồ hoặc bấm 1N/3N/5N/Tất cả để xem khoảng khác. {data.note} E/P
-        cập nhật từ VNDirect theo phiên{L.asOf ? ` (mới nhất ${dmy(L.asOf)})` : ""}; lãi suất huy động tổng hợp từ SSI
-        Research{data.rateAsOf ? `, đến ${data.rateAsOf}` : ""}.
+        Mặc định hiển thị 5 năm gần nhất — bấm 1N/3N/5N/Tất cả để xem khoảng khác. {data.note} E/P cập nhật từ VNDirect
+        theo phiên{L.asOf ? ` (mới nhất ${dmy(L.asOf)})` : ""}; lãi suất huy động tổng hợp từ SSI Research
+        {data.rateAsOf ? `, đến ${data.rateAsOf}` : ""}.
       </p>
     </div>
   );
