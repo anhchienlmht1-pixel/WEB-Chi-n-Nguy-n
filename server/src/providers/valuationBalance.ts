@@ -24,13 +24,27 @@ export interface ValuationBalanceResult {
   note: string;
 }
 
-// ---- Bảng LÃI SUẤT HUY ĐỘNG 6-12 tháng NHTMCP, nhập tay theo tháng ----
-// NGUỒN: báo cáo chiến lược SSI Research (không có API công khai tự động).
-// Đây KHÔNG phải số tự bịa — chỉ seed mốc cuối (T9/2026 = 9,4% như thiết kế).
-// HÃY điền đủ chuỗi tháng từ báo cáo SSI. Định dạng: ["YYYY-MM", rate_%].
+// ---- Bảng LÃI SUẤT HUY ĐỘNG 6-12 tháng NHTMCP, theo tháng ----
+// Số liệu THẬT: bình quân kỳ hạn 6 & 12 tháng của 6 NHTMCP (MB, VPBank, TPBank,
+// VIB, MSB, OCB) qua SSI, tính theo tháng. SSI chỉ cho tối đa 730 ngày nên chỉ
+// có từ 2025-10. Muốn có 2018–2025 thì bổ sung từ báo cáo SSI Research (thêm
+// dòng ["YYYY-MM", rate_%] vào đầu danh sách là xong).
 export const DEPOSIT_RATES: Array<[string, number]> = [
-  ["2026-09", 9.4],
-  // ["2026-06", ...], ["2026-03", ...], ["2025-12", ...] ...
+  ["2025-10", 4.8],
+  ["2025-11", 4.93],
+  ["2025-12", 5.23],
+  ["2026-01", 5.23],
+  ["2026-02", 5.23],
+  ["2026-03", 5.46],
+  ["2026-04", 5.46],
+  ["2026-05", 5.95],
+  ["2026-06", 5.95],
+  ["2026-07", 5.95],
+  ["2026-08", 5.9],
+  ["2026-09", 6.05],
+  ["2026-10", 5.73],
+  ["2026-11", 5.67],
+  ["2026-12", 5.59],
 ];
 
 function monthRate(dateStr: string): number | null {
