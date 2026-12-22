@@ -14,6 +14,7 @@ import { getCompanyProfileWithFallback } from "../providers/companyProfileFallba
 import { getCompanyDossier } from "../providers/companyDossier.js";
 import { searchListed, listedName } from "../providers/listedStocks.js";
 import { getIndexValuation } from "../providers/indexValuation.js";
+import { getValuationBalance } from "../providers/valuationBalance.js";
 import { scanBuySignalsWithSession, type TrendScanResult } from "../signals/trendScanner.js";
 import { getMarketBacktest, getMarketOOS, getSectorWaves, getSectorWavesLive, isComplete, type SectorWavesResult } from "../signals/sectorWaves.js";
 import { isSettlingWindow, lastClosedSessionDate } from "../signals/sessionClose.js";
@@ -303,6 +304,19 @@ router.get(
     );
     edgeCache(res, 3 * 3600, 86400);
     res.json({ group, points: data });
+  })
+);
+
+// Bàn cân định giá: E/P VN-Index (và trừ Vingroup) vs lãi suất huy động.
+// Dùng lại dữ liệu định giá ở trên (indexValuation) + bảng lãi suất theo tháng.
+router.get(
+  "/valuation-balance",
+  asyncHandler(async (_req, res) => {
+    const data = await cached("valuation-balance", 6 * 3600, () => getValuationBalance(), {
+      staleOnError: true,
+    });
+    edgeCache(res, 3 * 3600, 86400);
+    res.json(data);
   })
 );
 

@@ -558,3 +558,26 @@ export async function fetchIndexValuation(group = "VNINDEX"): Promise<{ d: strin
   const { data } = await api.get("/index-valuation", { params: { group }, timeout: 25_000 });
   return data.points;
 }
+
+export interface ValuationPoint {
+  date: string;
+  epIndex: number | null;
+  epExVingroup: number | null;
+  rate: number | null;
+}
+export interface ValuationBalanceResult {
+  points: ValuationPoint[];
+  latest: {
+    epIndex: number | null;
+    epExVingroup: number | null;
+    rate: number | null;
+    spread: number | null;
+    asOf: string | null;
+  };
+  rateAsOf: string | null;
+  note: string;
+}
+export async function fetchValuationBalance(): Promise<ValuationBalanceResult> {
+  const { data } = await api.get("/valuation-balance", { timeout: 25_000 });
+  return data;
+}
