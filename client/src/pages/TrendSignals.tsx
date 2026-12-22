@@ -5,7 +5,6 @@ import KLinePanel from "../components/KLinePanel";
 import { SonMaiKpis, dmy, useMarketTrend, useSignalData } from "../components/SonMaiHome";
 import SignalSidePanel from "../components/SignalSidePanel";
 import { MethodSteps, SectionHead } from "../components/HomeSections";
-import ValuationBalanceChart from "../components/ValuationBalanceChart";
 import PageHeader from "../components/PageHeader";
 import TightBaseScanner from "../components/TightBaseScanner";
 import { fetchTightBases, type TightBaseScan } from "../api/client";
@@ -93,15 +92,6 @@ export default function TrendSignals() {
         {/* 2. Hiệu suất */}
         <section aria-label="Hiệu suất hệ thống" className="pt-8">
           <SonMaiKpis journal={journal} />
-        </section>
-
-        {/* Bàn cân định giá: E/P vs lãi suất */}
-        <section aria-label="Bàn cân định giá" className="mt-14">
-          <SectionHead
-            title="Bàn cân định giá: E/P so với lãi suất huy động"
-            lead="Khi lãi suất huy động vượt tỷ suất thu nhập E/P của VN-Index, kênh gửi tiết kiệm hấp dẫn hơn cổ phiếu (vùng “tiền đắt”). Số liệu tham khảo, không phải khuyến nghị mua bán."
-          />
-          <ValuationBalanceChart />
         </section>
 
         {/* 3. Biểu đồ | Danh mục, nhật ký, sổ lệnh */}
