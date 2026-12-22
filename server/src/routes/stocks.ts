@@ -312,10 +312,10 @@ router.get(
 router.get(
   "/valuation-balance",
   asyncHandler(async (_req, res) => {
-    const data = await cached("valuation-balance", 6 * 3600, () => getValuationBalance(), {
+    const data = await cached("valuation-balance", 2 * 3600, () => getValuationBalance(), {
       staleOnError: true,
     });
-    edgeCache(res, 3 * 3600, 86400);
+    edgeCache(res, 120, 600);
     res.json(data);
   })
 );

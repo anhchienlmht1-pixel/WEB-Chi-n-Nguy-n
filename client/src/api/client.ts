@@ -578,6 +578,6 @@ export interface ValuationBalanceResult {
   note: string;
 }
 export async function fetchValuationBalance(): Promise<ValuationBalanceResult> {
-  const { data } = await api.get("/valuation-balance", { timeout: 25_000 });
+  const { data } = await api.get("/valuation-balance", { params: { v: 2 }, timeout: 25_000 });
   return data;
 }
