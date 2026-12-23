@@ -278,9 +278,8 @@ export default function ValuationBalanceChart() {
       </ResponsiveContainer>
 
       <p className="mt-4 text-[0.76rem] leading-relaxed text-[var(--sm-mut)]">
-        Mặc định hiển thị 5 năm gần nhất — bấm 1N/3N/5N/Tất cả để xem khoảng khác. {data.note} E/P cập nhật từ VNDirect
-        theo phiên{L.asOf ? ` (mới nhất ${dmy(L.asOf)})` : ""}; lãi suất huy động tổng hợp từ SSI Research
-        {data.rateAsOf ? `, đến ${data.rateAsOf}` : ""}.
+        Mặc định hiển thị 5 năm gần nhất — bấm 1N/3N/5N/Tất cả để xem khoảng khác. {data.note}
+        {L.asOf ? ` E/P cập nhật mới nhất ${dmy(L.asOf)}.` : ""}
       </p>
     </div>
   );
