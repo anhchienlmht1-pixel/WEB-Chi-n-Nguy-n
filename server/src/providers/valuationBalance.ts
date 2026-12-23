@@ -181,15 +181,17 @@ async function fetchWichartRates(): Promise<WichartResult | null> {
     if (!Array.isArray(series) || !series.length) return null;
     const seriesNames = series.map((s) => String(s?.name ?? ""));
 
-    // Chọn chuỗi lãi suất huy động phù hợp: ưu tiên tên có "huy động" + kỳ hạn
-    // 6/12 tháng / NHTMCP / bình quân; nếu không có tên rõ ràng thì lấy chuỗi có
-    // giá trị nằm trong khoảng lãi suất hợp lý.
+    // Chọn chuỗi lãi suất huy động kỳ hạn gần 6-12 tháng (lshd của WiChart có 3
+    // chuỗi theo kỳ hạn: "1-3 tháng", "6-9 tháng", "13 tháng"). Ưu tiên 6-9/6-12,
+    // rồi 12-13 tháng; tránh kỳ hạn ngắn 1-3 tháng.
     const score = (s: any): number => {
       const n = String(s?.name ?? "").toLowerCase();
       let sc = 0;
       if (n.includes("huy động") || n.includes("huy dong")) sc += 4;
-      if (n.includes("12")) sc += 2;
-      if (/\b6\b/.test(n) || n.includes("6-12") || n.includes("6 - 12")) sc += 1;
+      if (n.includes("6-9") || n.includes("6 - 9") || n.includes("6-12") || n.includes("6-11")) sc += 6;
+      else if (n.includes("6 tháng") || n.includes("9 tháng")) sc += 5;
+      else if (/\b12\b/.test(n) || /\b13\b/.test(n)) sc += 4;
+      else if (n.includes("1-3") || n.includes("1 - 3") || n.includes("3 tháng") || n.includes("1 tháng")) sc += 1;
       if (n.includes("nhtmcp") || n.includes("tmcp") || n.includes("bình quân") || n.includes("binh quan"))
         sc += 1;
       return sc;
@@ -229,9 +231,18 @@ async function fetchWichartRates(): Promise<WichartResult | null> {
 export async function getValuationBalance(): Promise<ValuationBalanceResult> {
   const [idx, wichart] = await Promise.all([getIndexValuation("VNINDEX"), fetchWichartRates()]);
 
-  const rates = wichart?.rates ?? FALLBACK_RATES;
+  // WiChart lshd chỉ có ~2 năm gần nhất (từ 2024-12). Để đường lãi suất liền mạch
+  // theo toàn bộ lịch sử E/P, GHÉP: lịch sử dài dùng chuỗi tổng hợp, các tháng
+  // WiChart có thì ĐÈ bằng số thật của WiChart.
+  const merged = new Map<string, number>(FALLBACK_RATES);
+  let wichartFrom: string | null = null;
+  if (wichart && wichart.rates.length) {
+    wichartFrom = wichart.rates[0][0];
+    for (const [ym, v] of wichart.rates) merged.set(ym, v);
+  }
+  const rates = [...merged.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)) as Array<[string, number]>;
   const rateSrc = wichart
-    ? `WiChart/VietnamBiz (${wichart.seriesName})`
+    ? `WiChart/VietnamBiz (${wichart.seriesName}) từ ${wichartFrom}; trước đó tổng hợp nguồn công khai`
     : "tổng hợp nguồn công khai (dự phòng)";
 
   const points: ValuationPoint[] = idx.map((p) => ({
