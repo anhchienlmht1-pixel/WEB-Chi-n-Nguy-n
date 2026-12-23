@@ -1,4 +1,5 @@
 import type { ForeignFlows } from "../signals/foreignFlows.js";
+import { refreshForeignMarket } from "../signals/foreignFlows.js";
 import { Router, Request, Response, NextFunction } from "express";
 import { isSsiIndex, ssiConfigured, ssiIndexQuote, ssiStatus } from "../providers/ssiFastConnect.js";
 import NodeCache from "node-cache";
@@ -323,14 +324,28 @@ router.get(
 router.get(
   "/foreign",
   asyncHandler(async (_req, res) => {
-    // Khối ngoại toàn thị trường: bản tính sẵn mỗi chiều (GitHub Actions); trong phiên trang tự ghép số từ /market/session-stats.
-    const data = await readPrecomputed<ForeignFlows>("foreign-flows");
-    if (!data) {
-      res.status(503).json({ error: "Chưa có số liệu khối ngoại tính sẵn" });
+    // Khối ngoại toàn thị trường. Ưu tiên bản tính sẵn (GitHub Actions, mỗi chiều).
+    // Nếu bản tính sẵn CŨ hơn phiên gần nhất (job trễ hoặc CafeF trả bản cache cho
+    // runner), máy chủ TỰ lấy lại số toàn sàn từ CafeF để headline/luỹ kế/biểu đồ
+    // 60 phiên luôn cập nhật; phần top mã giữ từ bản tính sẵn tới khi job bắt kịp.
+    const pre = await readPrecomputed<ForeignFlows>("foreign-flows");
+    if (pre && pre.sessionDate >= lastClosedSessionDate()) {
+      edgeCache(res, 600, 3600);
+      res.json(pre);
       return;
     }
-    edgeCache(res, 600, 3600);
-    res.json(data);
+    try {
+      const live = await cached("foreign-live", 180, () => refreshForeignMarket(pre), { staleOnError: true });
+      edgeCache(res, 120, 600);
+      res.json(live);
+    } catch {
+      if (pre) {
+        edgeCache(res, 120, 600);
+        res.json(pre);
+        return;
+      }
+      res.status(503).json({ error: "Chưa có số liệu khối ngoại" });
+    }
   })
 );
 

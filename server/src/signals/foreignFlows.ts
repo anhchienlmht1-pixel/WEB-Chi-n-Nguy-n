@@ -69,6 +69,28 @@ export function aggregate(days: ForeignDays["days"], n: number): ForeignWindowAg
   };
 }
 
+// Làm mới NHANH số liệu khối ngoại TOÀN SÀN từ CafeF ngay trên máy chủ (dùng khi
+// bản tính sẵn bị cũ). Chỉ lấy phần thị trường (getMarketForeign — vài trang mỗi
+// sàn, nhẹ); phần theo mã (windows) giữ lại từ bản tính sẵn cũ để không phải quét
+// từng mã (rất tốn). Đủ để headline, luỹ kế và biểu đồ 60 phiên luôn cập nhật.
+export async function refreshForeignMarket(prev: ForeignFlows | null): Promise<ForeignFlows> {
+  const [hose, hnx, upcom] = await Promise.all([
+    getMarketForeign(CAFEF_INDEX.HOSE),
+    getMarketForeign(CAFEF_INDEX.HNX).catch(() => prev?.market.HNX ?? []),
+    getMarketForeign(CAFEF_INDEX.UPCOM).catch(() => prev?.market.UPCOM ?? []),
+  ]);
+  if (hose.length === 0) {
+    if (prev) return prev;
+    throw new Error("CafeF không trả lịch sử khối ngoại HOSE");
+  }
+  return {
+    sessionDate: hose[hose.length - 1].date,
+    asOf: new Date().toISOString(),
+    market: { HOSE: hose, HNX: hnx, UPCOM: upcom },
+    windows: prev?.windows ?? {},
+  };
+}
+
 export async function buildForeignFlows(): Promise<ForeignFlows> {
   const [hose, hnx, upcom] = await Promise.all([
     getMarketForeign(CAFEF_INDEX.HOSE),
