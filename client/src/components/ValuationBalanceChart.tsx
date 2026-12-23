@@ -303,8 +303,8 @@ function MainTip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   const get = (k: string) => payload.find((p: any) => p.dataKey === k)?.value as number | null | undefined;
   return (
-    <div className="rounded-md border border-[var(--sm-line)] bg-[var(--sm-lac1)] px-3 py-2 text-[0.82rem] text-[var(--sm-egg)] shadow-lg">
-      <div className="mb-1 text-[var(--sm-mut)]">{dmy(new Date(label).toISOString())}</div>
+    <div className="rounded-md border border-white/10 bg-[var(--sm-lac1)] px-3 py-2 text-[0.82rem] text-[#f4f1ea] shadow-lg">
+      <div className="mb-1 text-[#9fb0a8]">{dmy(new Date(label).toISOString())}</div>
       <Trow c={C_EP} t="E/P VN-Index" v={pct(get("epIndex"))} />
       <Trow c={C_EX} t="E/P trừ Vingroup" v={pct(get("epExVingroup"))} />
       <Trow c={C_RATE} t="Lãi suất" v={pct(get("rate"))} />
@@ -315,8 +315,8 @@ function SpreadTip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   const v = payload[0]?.value as number | null | undefined;
   return (
-    <div className="rounded-md border border-[var(--sm-line)] bg-[var(--sm-lac1)] px-3 py-2 text-[0.82rem] text-[var(--sm-egg)] shadow-lg">
-      <div className="mb-1 text-[var(--sm-mut)]">{dmy(new Date(label).toISOString())}</div>
+    <div className="rounded-md border border-white/10 bg-[var(--sm-lac1)] px-3 py-2 text-[0.82rem] text-[#f4f1ea] shadow-lg">
+      <div className="mb-1 text-[#9fb0a8]">{dmy(new Date(label).toISOString())}</div>
       <Trow c={(v ?? 0) >= 0 ? C_UP : C_DN} t="Chênh lệch" v={pts(v)} />
     </div>
   );
