@@ -1,8 +1,9 @@
 // "Bàn cân định giá" — tỷ suất thu nhập E/P của VN-Index so với lãi suất huy
-// động. E/P lấy từ provider indexValuation (đã chạy thật: VNDirect ratios cho
-// P/E VN-Index + P/E trừ Vingroup tính từ vốn hóa/P/E VIC,VHM,VRE,VPL). Ở đây
-// chỉ đổi P/E -> E/P (= 100 / P/E) và ghép thêm lãi suất huy động theo tháng.
+// động. E/P lấy từ provider indexValuation (VNDirect: P/E VN-Index + P/E trừ
+// Vingroup). Lãi suất huy động lấy THẬT từ WiChart (nguồn VietnamBiz) lúc chạy;
+// nếu không gọi được thì dùng chuỗi dự phòng tổng hợp bên dưới.
 import { getIndexValuation } from "./indexValuation.js";
+import { fetchWithTimeout } from "./http.js";
 
 export interface ValuationPoint {
   date: string; // YYYY-MM-DD
@@ -24,13 +25,11 @@ export interface ValuationBalanceResult {
   note: string;
 }
 
-// ---- Bảng LÃI SUẤT HUY ĐỘNG 6-12 tháng NHTMCP, theo tháng ----
-// NGUỒN: 2018–2025 tổng hợp từ nguồn công khai (NHNN, Tạp chí Ngân hàng, báo
-// chí & CTCK: SSI/VNDirect/MBS) với các mốc thật rồi nội suy theo tháng (lãi
-// suất đổi chậm); 2025-10 → 2026-12 là bình quân THẬT của 6 NHTMCP qua SSI.
-// Thay/điền số chính xác hơn từ báo cáo SSI Research bằng cách sửa dòng tương
-// ứng — định dạng ["YYYY-MM", rate_%].
-export const DEPOSIT_RATES: Array<[string, number]> = [
+// ---- Chuỗi LÃI SUẤT HUY ĐỘNG DỰ PHÒNG (theo tháng) ----
+// Chỉ dùng khi KHÔNG gọi được WiChart. Tổng hợp từ nguồn công khai (NHNN, Tạp
+// chí Ngân hàng, báo chí & CTCK) nội suy theo tháng; 2025-10→2026-12 là bình
+// quân thật 6 NHTMCP qua SSI. Nguồn chính là WiChart (xem fetchWichartRates).
+const FALLBACK_RATES: Array<[string, number]> = [
   ["2018-01", 6.9],
   ["2018-02", 6.92],
   ["2018-03", 6.94],
@@ -141,11 +140,11 @@ export const DEPOSIT_RATES: Array<[string, number]> = [
   ["2026-12", 5.59],
 ];
 
-function monthRate(dateStr: string): number | null {
+function monthRateFrom(rates: Array<[string, number]>, dateStr: string): number | null {
   const ym = dateStr.slice(0, 7);
   let best: number | null = null;
   let bestKey = "";
-  for (const [k, v] of DEPOSIT_RATES) {
+  for (const [k, v] of rates) {
     if (k <= ym && k > bestKey) {
       bestKey = k;
       best = v;
@@ -157,14 +156,89 @@ function monthRate(dateStr: string): number | null {
 const ep = (pe: number | null | undefined): number | null =>
   pe != null && pe > 0 ? Math.round((100 / pe) * 100) / 100 : null;
 
+// ---- Lãi suất huy động THẬT từ WiChart (nguồn VietnamBiz) ----
+// Endpoint trả { chart: { series: [{ name, unit, data: [[ts_ms, value], ...] }] },
+// timeUpdate }. Chỉ gọi được khi chạy trên Cloudflare (sandbox chặn host này).
+const WICHART_LSHD = "https://api.wichart.vn/vietnambiz/vi-mo?name=lshd";
+const WICHART_HEADERS = {
+  Accept: "application/json, text/plain, */*",
+  "User-Agent": "Mozilla/5.0 (compatible; ChienNguyenStock/1.0)",
+  Referer: "https://wichart.vn/",
+};
+
+interface WichartResult {
+  rates: Array<[string, number]>;
+  seriesName: string;
+  seriesNames: string[];
+}
+
+async function fetchWichartRates(): Promise<WichartResult | null> {
+  try {
+    const res = await fetchWithTimeout(WICHART_LSHD, { headers: WICHART_HEADERS }, 9000);
+    if (!res.ok) return null;
+    const j: any = await res.json();
+    const series: any[] = j?.chart?.series;
+    if (!Array.isArray(series) || !series.length) return null;
+    const seriesNames = series.map((s) => String(s?.name ?? ""));
+
+    // Chọn chuỗi lãi suất huy động phù hợp: ưu tiên tên có "huy động" + kỳ hạn
+    // 6/12 tháng / NHTMCP / bình quân; nếu không có tên rõ ràng thì lấy chuỗi có
+    // giá trị nằm trong khoảng lãi suất hợp lý.
+    const score = (s: any): number => {
+      const n = String(s?.name ?? "").toLowerCase();
+      let sc = 0;
+      if (n.includes("huy động") || n.includes("huy dong")) sc += 4;
+      if (n.includes("12")) sc += 2;
+      if (/\b6\b/.test(n) || n.includes("6-12") || n.includes("6 - 12")) sc += 1;
+      if (n.includes("nhtmcp") || n.includes("tmcp") || n.includes("bình quân") || n.includes("binh quan"))
+        sc += 1;
+      return sc;
+    };
+    const cand = series.filter((s) => Array.isArray(s?.data) && s.data.length);
+    if (!cand.length) return null;
+    cand.sort((a, b) => score(b) - score(a));
+    const chosen = cand[0];
+
+    const raw: Array<[number, number]> = chosen.data
+      .map((e: any) => [Number(e?.[0]), Number(e?.[1])] as [number, number])
+      .filter((e: [number, number]) => Number.isFinite(e[0]) && Number.isFinite(e[1]));
+    if (!raw.length) return null;
+    raw.sort((a, b) => a[0] - b[0]);
+
+    // Nếu giá trị dạng phân số (median < 1) thì quy ra %.
+    const sorted = raw.map((e) => e[1]).sort((a, b) => a - b);
+    const med = sorted[Math.floor(sorted.length / 2)];
+    const mul = med > 0 && med < 1 ? 100 : 1;
+
+    // Rút về theo tháng (điểm cuối mỗi tháng).
+    const byMonth = new Map<string, number>();
+    for (const [t, v] of raw) {
+      const d = new Date(t);
+      if (Number.isNaN(d.getTime())) continue;
+      const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      byMonth.set(ym, Math.round(v * mul * 100) / 100);
+    }
+    const rates = [...byMonth.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)) as Array<[string, number]>;
+    if (rates.length < 12) return null;
+    return { rates, seriesName: String(chosen?.name ?? "lshd"), seriesNames };
+  } catch {
+    return null;
+  }
+}
+
 export async function getValuationBalance(): Promise<ValuationBalanceResult> {
-  const idx = await getIndexValuation("VNINDEX");
+  const [idx, wichart] = await Promise.all([getIndexValuation("VNINDEX"), fetchWichartRates()]);
+
+  const rates = wichart?.rates ?? FALLBACK_RATES;
+  const rateSrc = wichart
+    ? `WiChart/VietnamBiz (${wichart.seriesName})`
+    : "tổng hợp nguồn công khai (dự phòng)";
 
   const points: ValuationPoint[] = idx.map((p) => ({
     date: p.d,
     epIndex: ep(p.pe),
     epExVingroup: ep(p.peExVin),
-    rate: monthRate(p.d),
+    rate: monthRateFrom(rates, p.d),
   }));
 
   // Điểm mới nhất có E/P VN-Index.
@@ -176,9 +250,7 @@ export async function getValuationBalance(): Promise<ValuationBalanceResult> {
     }
   }
 
-  const rateAsOf = DEPOSIT_RATES.length
-    ? DEPOSIT_RATES.reduce((a, b) => (b[0] > a[0] ? b : a))[0]
-    : null;
+  const rateAsOf = rates.length ? rates.reduce((a, b) => (b[0] > a[0] ? b : a))[0] : null;
 
   return {
     points,
@@ -192,6 +264,6 @@ export async function getValuationBalance(): Promise<ValuationBalanceResult> {
     rateAsOf,
     note:
       "E/P = 1 / P/E trượt của VN-Index (VNDirect). E/P trừ Vingroup loại VIC/VHM/VRE/VPL theo vốn hóa. " +
-      "Lãi suất huy động 6-12th NHTMCP nhập tay theo báo cáo SSI Research. Chỉ mang tính tham khảo, không phải khuyến nghị.",
+      `Lãi suất huy động theo tháng — nguồn ${rateSrc}. Chỉ mang tính tham khảo, không phải khuyến nghị.`,
   };
 }
