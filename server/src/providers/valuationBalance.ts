@@ -9,7 +9,7 @@ export interface ValuationPoint {
   date: string; // YYYY-MM-DD
   epIndex: number | null; // E/P VN-Index (%)
   epExVingroup: number | null; // E/P VN-Index trừ Vingroup (%)
-  rate: number | null; // lãi suất huy động 6-12th NHTMCP (%)
+  rate: number | null; // lãi suất huy động 12-13th NHTM lớn (%)
 }
 
 export interface ValuationBalanceResult {
@@ -102,21 +102,21 @@ const FALLBACK_RATES: Array<[string, number]> = [
   ["2023-10", 5.8],
   ["2023-11", 5.6],
   ["2023-12", 5.4],
-  // 2024: chỉnh lại để nối trơn xuống mốc THẬT của WiChart (2024-12 = 4.28,
-  // 6-9th NHTM lớn), tránh bước nhảy giả ở chỗ ghép nguồn. 2024-12 sẽ bị WiChart
+  // 2024: chỉnh lại để nối trơn xuống mốc THẬT của WiChart (2024-12 = 4.86,
+  // 13 tháng NHTM lớn), tránh bước nhảy giả ở chỗ ghép nguồn. 2024-12 sẽ bị WiChart
   // đè khi chạy; để sẵn cho trường hợp dự phòng.
-  ["2024-01", 5.15],
-  ["2024-02", 4.95],
-  ["2024-03", 4.75],
-  ["2024-04", 4.6],
-  ["2024-05", 4.5],
-  ["2024-06", 4.45],
-  ["2024-07", 4.4],
-  ["2024-08", 4.4],
-  ["2024-09", 4.45],
-  ["2024-10", 4.4],
-  ["2024-11", 4.35],
-  ["2024-12", 4.3],
+  ["2024-01", 5.35],
+  ["2024-02", 5.25],
+  ["2024-03", 5.1],
+  ["2024-04", 5.0],
+  ["2024-05", 4.95],
+  ["2024-06", 4.9],
+  ["2024-07", 4.9],
+  ["2024-08", 4.9],
+  ["2024-09", 4.9],
+  ["2024-10", 4.9],
+  ["2024-11", 4.88],
+  ["2024-12", 4.86],
   ["2025-01", 4.95],
   ["2025-02", 4.9],
   ["2025-03", 4.85],
@@ -184,16 +184,15 @@ async function fetchWichartRates(): Promise<WichartResult | null> {
     if (!Array.isArray(series) || !series.length) return null;
     const seriesNames = series.map((s) => String(s?.name ?? ""));
 
-    // Chọn chuỗi lãi suất huy động kỳ hạn gần 6-12 tháng (lshd của WiChart có 3
-    // chuỗi theo kỳ hạn: "1-3 tháng", "6-9 tháng", "13 tháng"). Ưu tiên 6-9/6-12,
-    // rồi 12-13 tháng; tránh kỳ hạn ngắn 1-3 tháng.
+    // Chọn chuỗi lãi suất huy động KỲ HẠN DÀI 12-13 tháng (lshd của WiChart có 3
+    // chuỗi theo kỳ hạn: "1-3 tháng", "6-9 tháng", "13 tháng"). Ưu tiên 12-13
+    // tháng (cao hơn, sát mức chứng chỉ tiền gửi hơn), rồi 6-9; tránh 1-3 tháng.
     const score = (s: any): number => {
       const n = String(s?.name ?? "").toLowerCase();
       let sc = 0;
       if (n.includes("huy động") || n.includes("huy dong")) sc += 4;
-      if (n.includes("6-9") || n.includes("6 - 9") || n.includes("6-12") || n.includes("6-11")) sc += 6;
-      else if (n.includes("6 tháng") || n.includes("9 tháng")) sc += 5;
-      else if (/\b12\b/.test(n) || /\b13\b/.test(n)) sc += 4;
+      if (/\b13\b/.test(n) || /\b12\b/.test(n) || n.includes("12-13") || n.includes("12 tháng") || n.includes("13 tháng")) sc += 6;
+      else if (n.includes("6-9") || n.includes("6 - 9") || n.includes("6-12") || n.includes("9 tháng") || n.includes("6 tháng")) sc += 3;
       else if (n.includes("1-3") || n.includes("1 - 3") || n.includes("3 tháng") || n.includes("1 tháng")) sc += 1;
       if (n.includes("nhtmcp") || n.includes("tmcp") || n.includes("bình quân") || n.includes("binh quan"))
         sc += 1;

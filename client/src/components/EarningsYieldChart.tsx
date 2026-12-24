@@ -190,7 +190,7 @@ export default function EarningsYieldChart() {
         </span>
         <span className="flex items-center gap-2">
           <i className="inline-block h-[3px] w-5 rounded-full" style={{ background: C_RATE }} />
-          Lãi suất huy động 6–12 tháng NHTMCP
+          Lãi suất huy động 12 tháng NHTMCP
         </span>
         <span className="flex items-center gap-2">
           <i className="inline-block h-3 w-5 rounded-[3px]" style={{ background: F_NEG }} />
