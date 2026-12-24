@@ -14,6 +14,10 @@ const CARD = "rounded-[18px] border border-[var(--sm-line)] bg-[var(--sm-chart)]
 const C_EP = "#1e3a5f";
 const C_EXV = "#e07b2e";
 const C_RATE = "#c0262d";
+// CCTG ước lượng = lãi suất huy động 12 tháng + chênh lệch CCTG hiện tại (~+2 điểm %).
+// CCTG không có chuỗi dữ liệu lịch sử liên tục nên đây là ƯỚC LƯỢNG minh họa, không
+// phải số thật từng kỳ (12/2026: 12th ~5,6% + 2 ≈ 7,6%; CCTG thực tế 7,5-9% tuỳ NH/kỳ hạn).
+const CD_SPREAD = 2.0;
 const F_NEG = "rgba(192,38,45,0.16)";
 const F_NEG2 = "rgba(192,38,45,0.28)";
 const F_POS = "rgba(56,120,190,0.22)";
@@ -40,7 +44,6 @@ interface LabelProps {
 
 const vn = (n: number, d = 1) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-const mY = (m: string) => `T${Number(m.slice(5, 7))}/${m.slice(0, 4)}`;
 const year = (d: string) => d.slice(0, 4);
 
 function mkRow(d: string, ep: number | null, exv: number | null, rate: number | null): Row {
@@ -75,7 +78,7 @@ function Tip({ active, payload }: { active?: boolean; payload?: { payload: Row }
       <div className="space-y-1">
         {line(C_EP, "E/P VN-Index", r.ep)}
         {line(C_EXV, "E/P không gồm Vingroup", r.exv)}
-        {line(C_RATE, "Lãi suất huy động", r.rate)}
+        {line(C_RATE, "CCTG (ước lượng)", r.rate)}
         {r.spread != null && (
           <div className="mt-1 flex justify-between gap-6 border-t border-[var(--sm-line)] pt-1">
             <span className="text-[var(--sm-egg2)]">Chênh lệch E/P − lãi suất</span>
@@ -127,14 +130,22 @@ export default function EarningsYieldChart() {
   const rows = useMemo<Row[]>(() => {
     return (data?.points ?? [])
       .filter((p) => p.date >= "2018-01-01" && p.epIndex != null)
-      .map((p) => mkRow(p.date, p.epIndex, p.epExVingroup, p.rate));
+      .map((p) => mkRow(p.date, p.epIndex, p.epExVingroup, p.rate == null ? null : Math.round((p.rate + CD_SPREAD) * 100) / 100));
   }, [data]);
 
   const iEp = lastIdx(rows, "ep"),
     iEx = lastIdx(rows, "exv"),
     iRate = lastIdx(rows, "rate"),
     iSp = lastIdx(rows, "spread");
-  const L = data?.latest ?? null;
+  // Giá trị mới nhất lấy từ chuỗi đã tính (cột "rate" = CCTG ước lượng).
+  const L = rows.length
+    ? {
+        epIndex: iEp >= 0 ? rows[iEp].ep : null,
+        epExVingroup: iEx >= 0 ? rows[iEx].exv : null,
+        rate: iRate >= 0 ? rows[iRate].rate : null,
+        spread: iSp >= 0 ? rows[iSp].spread : null,
+      }
+    : null;
   const yearTicks = rows.filter((r, i) => (i === 0 ? r.d.slice(5, 7) === "01" : year(r.d) !== year(rows[i - 1].d))).map((r) => r.d);
   const loading = !data;
   const spLast = L?.spread ?? null;
@@ -143,8 +154,8 @@ export default function EarningsYieldChart() {
     <section data-chart-card aria-label="Bàn cân định giá E/P so với lãi suất huy động" className={`${CARD} p-5 sm:p-6`}>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 max-w-3xl">
-          <h3 className="text-[1.2rem] font-semibold text-[var(--sm-egg)]">Bàn cân định giá: tỷ suất thu nhập E/P so với lãi suất huy động (2018–2026)</h3>
-          <p className="mt-1 text-[0.88rem] text-[var(--sm-egg2)]">So sánh tỷ suất thu nhập E/P của VN-Index với lãi suất huy động: khi lãi suất vượt E/P (vùng "tiền đắt"), gửi tiết kiệm hấp dẫn hơn cổ phiếu.</p>
+          <h3 className="text-[1.2rem] font-semibold text-[var(--sm-egg)]">Bàn cân định giá: tỷ suất thu nhập E/P so với lãi suất chứng chỉ tiền gửi (2018–2026)</h3>
+          <p className="mt-1 text-[0.88rem] text-[var(--sm-egg2)]">So sánh tỷ suất thu nhập E/P của VN-Index với lãi suất chứng chỉ tiền gửi (ước lượng): khi lãi suất vượt E/P (vùng "tiền đắt"), gửi tiết kiệm hấp dẫn hơn cổ phiếu.</p>
         </div>
         <div className="flex items-start gap-5">
           {L && (
@@ -162,7 +173,7 @@ export default function EarningsYieldChart() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--sm-mut)]">Lãi suất</dt>
+                <dt className="text-[var(--sm-mut)]">CCTG (ước lg)</dt>
                 <dd className="text-[1.15rem] font-semibold tabular-nums" style={{ color: C_RATE }}>
                   {L.rate != null ? `${vn(L.rate, 1)}%` : "—"}
                 </dd>
@@ -190,7 +201,7 @@ export default function EarningsYieldChart() {
         </span>
         <span className="flex items-center gap-2">
           <i className="inline-block h-[3px] w-5 rounded-full" style={{ background: C_RATE }} />
-          Lãi suất huy động 12 tháng NHTMCP
+          Lãi suất chứng chỉ tiền gửi (ước lượng)
         </span>
         <span className="flex items-center gap-2">
           <i className="inline-block h-3 w-5 rounded-[3px]" style={{ background: F_NEG }} />
@@ -213,7 +224,7 @@ export default function EarningsYieldChart() {
                 <Tooltip content={<Tip />} cursor={{ stroke: "var(--sm-mut)", strokeDasharray: "3 3" }} />
                 <Area dataKey="band" stroke="none" fill={F_NEG} isAnimationActive={false} activeDot={false} connectNulls={false} />
                 <Line type="linear" dataKey="exv" stroke={C_EXV} strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "rgba(224,123,46,.25)" }} isAnimationActive={false} connectNulls={false} label={endLabel(C_EXV, "E/P trừ VIC: ", iEx)} />
-                <Line dataKey="rate" stroke={C_RATE} strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "rgba(192,38,45,.25)" }} type="stepAfter" isAnimationActive={false} connectNulls={false} label={endLabel(C_RATE, `Lãi suất ${rows[iRate]?.d ? mY(rows[iRate].d.slice(0, 7)) : ""}: `, iRate, true, iRate < iEp - 2)} />
+                <Line dataKey="rate" stroke={C_RATE} strokeWidth={2} strokeDasharray="5 3" dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "rgba(192,38,45,.25)" }} type="stepAfter" isAnimationActive={false} connectNulls={false} label={endLabel(C_RATE, "CCTG ước lượng: ", iRate, true, iRate < iEp - 2)} />
                 <Line type="linear" dataKey="ep" stroke={C_EP} strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "rgba(30,58,95,.25)" }} isAnimationActive={false} label={endLabel(C_EP, "E/P VN-Index: ", iEp)} />
               </ComposedChart>
             </ResponsiveContainer>
@@ -251,7 +262,8 @@ export default function EarningsYieldChart() {
 
       <p className="mt-3 text-[0.75rem] leading-relaxed text-[var(--sm-mut)]">
         {data?.note ??
-          "E/P: 1 / P/E trượt 4 quý của VN-Index theo từng phiên (VNDirect). Lãi suất huy động theo tháng từ WiChart."}
+          "E/P: 1 / P/E trượt 4 quý của VN-Index theo từng phiên (VNDirect). Lãi suất huy động theo tháng từ WiChart."}{" "}
+        <b>Đường "CCTG (ước lượng)"</b> = lãi suất huy động 12 tháng ở trên + {CD_SPREAD.toFixed(1)} điểm % (mức chênh của chứng chỉ tiền gửi so với tiết kiệm hiện nay). CCTG không có chuỗi dữ liệu lịch sử liên tục nên đây là ƯỚC LƯỢNG minh họa, không phải số thật từng kỳ.
         {iEp >= 0 ? ` E/P mới nhất phiên ${dmy(rows[iEp].d)}.` : ""} Số liệu tham khảo, không phải khuyến nghị mua bán.
       </p>
     </section>
