@@ -14,10 +14,32 @@ const CARD = "rounded-[18px] border border-[var(--sm-line)] bg-[var(--sm-chart)]
 const C_EP = "#1e3a5f";
 const C_EXV = "#e07b2e";
 const C_RATE = "#c0262d";
-// CCTG ước lượng = lãi suất huy động 12 tháng + chênh lệch CCTG hiện tại (~+2 điểm %).
-// CCTG không có chuỗi dữ liệu lịch sử liên tục nên đây là ƯỚC LƯỢNG minh họa, không
-// phải số thật từng kỳ (12/2026: 12th ~5,6% + 2 ≈ 7,6%; CCTG thực tế 7,5-9% tuỳ NH/kỳ hạn).
-const CD_SPREAD = 2.0;
+// CCTG ước lượng = lãi suất huy động 12 tháng + chênh lệch CCTG THAY ĐỔI THEO THỜI GIAN.
+// Thời bình CCTG chỉ nhỉnh hơn tiết kiệm (~+0,4 điểm %); từ 2025 và nhất là nửa cuối
+// 2026 ("cuộc đua CCTG" do ngân hàng khát vốn) chênh lệch giãn tới ~+3 điểm %, đưa
+// CCTG lên vùng ~8,5-9%. CCTG không có chuỗi dữ liệu lịch sử nên đây là ƯỚC LƯỢNG.
+const CD_SPREAD_ANCHORS: Array<[string, number]> = [
+  ["2018-01", 0.4],
+  ["2024-12", 0.4],
+  ["2025-06", 0.8],
+  ["2025-12", 1.5],
+  ["2026-06", 2.4],
+  ["2026-09", 2.9],
+  ["2026-12", 3.0],
+];
+const ymNum = (s: string) => Number(s.slice(0, 4)) * 12 + Number(s.slice(5, 7));
+function cdSpread(ym: string): number {
+  const a = CD_SPREAD_ANCHORS;
+  if (ym <= a[0][0]) return a[0][1];
+  if (ym >= a[a.length - 1][0]) return a[a.length - 1][1];
+  for (let i = 1; i < a.length; i++) {
+    if (ym <= a[i][0]) {
+      const f = (ymNum(ym) - ymNum(a[i - 1][0])) / (ymNum(a[i][0]) - ymNum(a[i - 1][0]));
+      return Math.round((a[i - 1][1] + (a[i][1] - a[i - 1][1]) * f) * 100) / 100;
+    }
+  }
+  return a[a.length - 1][1];
+}
 const F_NEG = "rgba(192,38,45,0.16)";
 const F_NEG2 = "rgba(192,38,45,0.28)";
 const F_POS = "rgba(56,120,190,0.22)";
@@ -130,7 +152,7 @@ export default function EarningsYieldChart() {
   const rows = useMemo<Row[]>(() => {
     return (data?.points ?? [])
       .filter((p) => p.date >= "2018-01-01" && p.epIndex != null)
-      .map((p) => mkRow(p.date, p.epIndex, p.epExVingroup, p.rate == null ? null : Math.round((p.rate + CD_SPREAD) * 100) / 100));
+      .map((p) => mkRow(p.date, p.epIndex, p.epExVingroup, p.rate == null ? null : Math.round((p.rate + cdSpread(p.date.slice(0, 7))) * 100) / 100));
   }, [data]);
 
   const iEp = lastIdx(rows, "ep"),
@@ -263,7 +285,7 @@ export default function EarningsYieldChart() {
       <p className="mt-3 text-[0.75rem] leading-relaxed text-[var(--sm-mut)]">
         {data?.note ??
           "E/P: 1 / P/E trượt 4 quý của VN-Index theo từng phiên (VNDirect). Lãi suất huy động theo tháng từ WiChart."}{" "}
-        <b>Đường "CCTG (ước lượng)"</b> = lãi suất huy động 12 tháng ở trên + {CD_SPREAD.toFixed(1)} điểm % (mức chênh của chứng chỉ tiền gửi so với tiết kiệm hiện nay). CCTG không có chuỗi dữ liệu lịch sử liên tục nên đây là ƯỚC LƯỢNG minh họa, không phải số thật từng kỳ.
+        <b>Đường "CCTG (ước lượng)"</b> = lãi suất huy động 12 tháng ở trên + chênh lệch CCTG thay đổi theo thời gian (~+0,4 điểm % thời bình, giãn tới ~+3 điểm % giai đoạn "cuộc đua chứng chỉ tiền gửi" cuối 2026 → CCTG lên vùng ~8,5–9%). CCTG không có chuỗi dữ liệu lịch sử liên tục nên đây là ƯỚC LƯỢNG minh họa, không phải số thật từng kỳ.
         {iEp >= 0 ? ` E/P mới nhất phiên ${dmy(rows[iEp].d)}.` : ""} Số liệu tham khảo, không phải khuyến nghị mua bán.
       </p>
     </section>
