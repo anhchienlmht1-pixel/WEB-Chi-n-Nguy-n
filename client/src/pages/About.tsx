@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import SearchBox from "../components/SearchBox";
 import MarketIndexCards from "../components/MarketIndexCards";
 import { AdvisorAndAccount, HomePillarsCompact, SectionHead } from "../components/HomeSections";
-import ValuationBalanceChart from "../components/ValuationBalanceChart";
 
 // Trang Giới thiệu (trang chủ) — bố cục trang giới thiệu sản phẩm:
 //  1. Mở đầu: thông điệp + 2 nút hành động, bên phải là chỉ số hôm nay + 3 bước Dữ liệu → Sóng ngành → Tín hiệu (rút gọn)
@@ -54,16 +53,7 @@ export default function About() {
       </section>
 
       <div className="gutter-x mx-auto max-w-[1920px] pb-20">
-        {/* 2. Bàn cân định giá: E/P vs lãi suất */}
-        <section aria-label="Bàn cân định giá" className="pt-8">
-          <SectionHead
-            title="Bàn cân định giá: E/P so với lãi suất huy động"
-            lead="Khi lãi suất huy động vượt tỷ suất thu nhập E/P của VN-Index, kênh gửi tiết kiệm hấp dẫn hơn cổ phiếu (vùng “tiền đắt”). Số liệu tham khảo, không phải khuyến nghị mua bán."
-          />
-          <ValuationBalanceChart />
-        </section>
-
-        {/* 3. Người phụ trách + mở tài khoản */}
+        {/* 2. Người phụ trách + mở tài khoản */}
         <section aria-label="Liên hệ" className="pt-10">
           <SectionHead title="Người phụ trách và mở tài khoản" />
           <AdvisorAndAccount />
