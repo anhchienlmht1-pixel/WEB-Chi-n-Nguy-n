@@ -101,7 +101,7 @@ function NetChart({ days, idxName }: { days: (ForeignMarketDay & { live?: boolea
   // thang đo theo phiên lớn thứ hai, phiên vượt thang thì cắt và ghi số
   const abs = days.map((d) => Math.abs(d.net)).sort((a, b) => b - a);
   const max = Math.max(1, abs[0] > abs[1] * 1.6 ? abs[1] * 1.1 : abs[0]);
-  const H = 200;
+  const H = 260;
   const closes = days.map((d) => d.close).filter((c): c is number => c != null);
   const lo = Math.min(...closes), up = Math.max(...closes);
   const pts = days
@@ -131,7 +131,7 @@ function NetChart({ days, idxName }: { days: (ForeignMarketDay & { live?: boolea
               className="relative flex-1 outline-none"
             >
               <span
-                className="absolute inset-x-[18%] rounded-[2px]"
+                className="absolute inset-x-[8%] rounded-[2px]"
                 style={{
                   background: d.net >= 0 ? UP : DN,
                   opacity: hi == null || hi === i ? (d.live ? 0.55 : 0.9) : 0.35,
@@ -150,7 +150,7 @@ function NetChart({ days, idxName }: { days: (ForeignMarketDay & { live?: boolea
         })}
       </div>
       <p className="mt-4 text-[0.75rem] text-[var(--sm-mut)]">{idxName} (cùng trục thời gian)</p>
-      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className="mt-1 h-[80px] w-full" aria-hidden="true">
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className="mt-1 h-[100px] w-full" aria-hidden="true">
         <polyline fill="none" stroke="var(--chart-2)" strokeWidth="2" vectorEffect="non-scaling-stroke" points={pts} />
         {hi != null && <line x1={((hi + 0.5) / days.length) * 1000} x2={((hi + 0.5) / days.length) * 1000} y1="0" y2="100" stroke="var(--sm-mut)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
       </svg>
