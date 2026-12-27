@@ -103,11 +103,16 @@ export default function ValuationRangeChart({ rows, title, period, metric = "P/B
               );
             })}
           </div>
-          {hv && (
+          {hv && (() => {
+            // Căn tooltip theo vị trí cột để không tràn mép: cột sát trái căn trái,
+            // sát phải căn phải (lật sang trái), còn lại căn giữa.
+            const frac = (rows.indexOf(hv) + 0.5) / rows.length;
+            const anchor = frac <= 0.15 ? "translate-x-0" : frac >= 0.85 ? "-translate-x-full" : "-translate-x-1/2";
+            return (
             <div
-              className="pointer-events-none absolute z-10 w-[11.5rem] -translate-x-1/2 rounded-[10px] border border-[var(--sm-line)] bg-[var(--sm-pop)] p-2.5 text-[12.5px] shadow-[0_10px_30px_-14px_rgba(15,26,23,0.35)]"
+              className={`pointer-events-none absolute z-10 w-[11.5rem] ${anchor} rounded-[10px] border border-[var(--sm-line)] bg-[var(--sm-pop)] p-2.5 text-[12.5px] shadow-[0_10px_30px_-14px_rgba(15,26,23,0.35)]`}
               style={{
-                left: `calc(${AXW}px + (100% - ${AXW}px) * ${(rows.indexOf(hv) + 0.5) / rows.length})`,
+                left: `calc(${AXW}px + (100% - ${AXW}px) * ${frac})`,
                 top: Math.max(0, y(hv.max) - 108),
               }}
             >
@@ -123,7 +128,8 @@ export default function ValuationRangeChart({ rows, title, period, metric = "P/B
                 <dd className="text-right">{fmt(hv.max)}</dd>
               </dl>
             </div>
-          )}
+            );
+          })()}
         </div>
       </div>
     </section>
