@@ -378,7 +378,8 @@ export default function ForeignFlows() {
   // Panel "mạnh nhất / yếu nhất" cạnh biểu đồ luôn theo PHIÊN GẦN NHẤT, không phụ
   // thuộc bộ chọn khoảng thời gian của mục "Theo mã" bên dưới.
   const latestWin = live ? st.data?.foreignLive : data?.windows["1"];
-  const latestNote = live ? `Trong phiên ${dmy(today)}` : latestWin ? `Phiên ${dmy(latestWin.to)}` : "";
+  const latestDate = data?.windows["1"]?.to;
+  const latestNote = live ? `Trong phiên ${dmy(today)}` : latestDate ? `Phiên ${dmy(latestDate)}` : "";
   const winNote = useLive
     ? `Trong phiên ${dmy(today)}, bảng giá KBS`
     : data?.windows[range]
