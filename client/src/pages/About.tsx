@@ -42,7 +42,10 @@ export default function About() {
             </p>
           </div>
           <div className="min-w-0 lg:col-span-5">
-            <h2 className="mb-3 text-[1.05rem] font-semibold text-[var(--sm-egg)]">Thị trường hôm nay</h2>
+            <h2 className="mb-3 flex items-center gap-2.5 text-[1.05rem] font-semibold text-[var(--sm-egg)]">
+              <span className="inline-block h-4 w-[3px] rounded-full bg-[var(--heat-up)]" aria-hidden="true" />
+              Thị trường hôm nay
+            </h2>
             <MarketIndexCards />
             <div className="mt-5">
               <HomePillarsCompact />

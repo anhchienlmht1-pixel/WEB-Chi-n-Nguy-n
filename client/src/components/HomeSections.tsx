@@ -382,7 +382,7 @@ export function HomePillarsCompact() {
           to={x.to}
           className={`group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-[rgba(16,185,129,0.07)] focus-visible:bg-[rgba(16,185,129,0.07)] sm:px-5 ${i > 0 ? "border-t border-[var(--sm-line2)]" : ""}`}
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--sm-line)] text-[var(--sm-egg)] transition-colors group-hover:border-[var(--sm-gold)] group-hover:text-[var(--sm-gold2)]">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--sm-line)] text-[var(--sm-egg)] transition-colors group-hover:border-[var(--heat-up)] group-hover:bg-[rgba(16,185,129,0.1)] group-hover:text-[var(--heat-up)]">
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               {LUCIDE[x.icon]}
             </svg>
@@ -394,7 +394,7 @@ export function HomePillarsCompact() {
             </span>
             <span className="mt-1 block text-[0.9rem] leading-snug text-[var(--sm-egg2)]">{x.line}</span>
           </span>
-          <svg viewBox="0 0 20 20" width="16" height="16" className="shrink-0 text-[var(--sm-mut)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--sm-gold2)]" aria-hidden="true">
+          <svg viewBox="0 0 20 20" width="16" height="16" className="shrink-0 text-[var(--sm-mut)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--heat-up)]" aria-hidden="true">
             <path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </Link>
