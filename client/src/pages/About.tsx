@@ -39,7 +39,7 @@ export default function About() {
   return (
     <div className="text-[var(--sm-egg)]">
       {/* 1. Mở đầu — tối giản, canh giữa */}
-      <section className="relative overflow-hidden border-b border-[var(--sm-line)]">
+      <section className="hero-shell relative overflow-hidden border-b border-[var(--sm-line)]">
         <div aria-hidden="true" className="hero-bg pointer-events-none absolute inset-0" />
         <div className="gutter-x relative z-[1] mx-auto flex max-w-[680px] flex-col items-center pt-20 pb-24 text-center lg:pt-24 lg:pb-28">
           <MarketChip />

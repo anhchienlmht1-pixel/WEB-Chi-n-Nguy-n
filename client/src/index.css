@@ -873,6 +873,10 @@ b, strong { font-weight: 600; }
 /* Nhãn viết hoa giãn chữ kiểu cũ: về chữ thường, gọn */
 .uppercase.tracking-\[0\.06em\], .uppercase.tracking-\[0\.08em\], .uppercase.tracking-\[0\.1em\] { text-transform: none; letter-spacing: 0; }
 
+/* Nền khối mở đầu trang chủ: xanh pastel, đậm góc trên-trái, nhạt dần sang phải & xuống dưới (chỉ chế độ sáng) */
+.hero-shell { background-image: radial-gradient(135% 135% at 0% 0%, #c4e8d4 0%, #ddf2e7 48%, #f4faf7 100%); }
+.theme-dark .hero-shell { background-image: none; }
+
 /* Nền phần mở đầu trang chủ: lưới 48px rất mờ, mờ dần xuống dưới, quầng lục bảo góc phải */
 .hero-bg {
   background-image:
