@@ -16,24 +16,26 @@ export default function About() {
         <div aria-hidden="true" className="hero-bg pointer-events-none absolute inset-0" />
         <div className="gutter-x relative z-[1] mx-auto grid max-w-[1920px] items-center gap-x-12 gap-y-10 pt-12 pb-16 lg:grid-cols-12 lg:pt-16 lg:pb-20">
           <div className="lg:col-span-7">
-            <h1 className="text-[clamp(2.05rem,3.3vw,3.05rem)] leading-[1.14] tracking-[-0.03em] text-[var(--sm-egg)]">
-              <span className="block">
-                Bám sát <em className="hl-key not-italic">xu hướng</em> <span className="whitespace-nowrap">thị trường</span>
-              </span>
-              <span className="block">
-                <em className="hl-key not-italic">Dữ liệu</em> <span className="whitespace-nowrap">tối giản, hiệu quả</span>
-              </span>
+            <h1 className="text-[clamp(2.1rem,3.4vw,3.15rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[var(--sm-egg)]">
+              Bám sát xu hướng thị trường,
+              <br className="hidden sm:block" /> dữ liệu tối giản — hiệu quả.
             </h1>
-            <p className="mt-6 max-w-[32rem] text-[1.12rem] leading-relaxed text-[var(--sm-egg2)]">
+            <div className="mt-5 h-[3px] w-12 rounded-full bg-[var(--heat-up)]" aria-hidden="true" />
+            <p className="mt-5 max-w-[33rem] text-[1.12rem] leading-relaxed text-[var(--sm-egg2)]">
               Bull Stock cung cấp dữ liệu ngành, tín hiệu thị trường và góc nhìn khách quan dựa trên số liệu thu thập được.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3">
               <Link to="/tin-hieu" className="sm-btn sm-btn-p">
                 Xem tín hiệu hôm nay
               </Link>
               <Link to="/huong-dan-mo-tai-khoan" className="sm-btn">
                 Mở tài khoản KAFI
               </Link>
+            </div>
+            <div className="mt-7 flex flex-wrap gap-2 text-[0.84rem] text-[var(--sm-egg2)]">
+              <span className="rounded-full border border-[var(--sm-line)] px-3 py-1">Dữ liệu 18 công ty chứng khoán</span>
+              <span className="rounded-full border border-[var(--sm-line)] px-3 py-1">Khối ngoại 60 phiên</span>
+              <span className="rounded-full border border-[var(--sm-line)] px-3 py-1">Cập nhật mỗi phiên</span>
             </div>
             <p className="mt-7 text-[0.92rem] text-[var(--sm-egg2)]">
               <b className="text-[var(--sm-egg)]">Nguyễn Anh Chiến</b> · Chuyên viên tư vấn đầu tư, Chứng khoán KAFI
