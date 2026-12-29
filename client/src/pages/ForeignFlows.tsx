@@ -10,7 +10,7 @@ import { Link } from "react-router-dom";
 // Lịch sử: CafeF (tính sẵn mỗi chiều). Trong phiên: bảng giá KBS (khối lượng × giá khớp gần nhất, ước tính).
 // Chỉ là số liệu giao dịch, không kèm nhận định mua bán.
 
-const CARD = "rounded-[18px] border border-[var(--sm-line)] bg-[var(--sm-chart)] shadow-[0_1px_2px_rgba(31,43,29,0.04),0_8px_24px_-12px_rgba(31,43,29,0.12)]";
+const CARD = "rounded-[14px] border border-[var(--sm-line)] bg-[var(--sm-chart)] shadow-[0_1px_2px_rgba(15,23,38,0.04),0_2px_6px_-3px_rgba(15,23,38,0.07)]";
 const UP = "var(--heat-up)";
 const DN = "var(--heat-down)";
 const EXS = [
