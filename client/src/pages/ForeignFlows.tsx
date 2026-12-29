@@ -228,6 +228,36 @@ function TopList({ title, rows }: { title: string; rows: ForeignStockAgg[] }) {
   );
 }
 
+// Danh sách gọn cạnh biểu đồ: top mã mua ròng (mạnh) hoặc bán ròng (yếu) của phiên.
+function MiniTop({ label, rows, dir }: { label: string; rows: ForeignStockAgg[]; dir: "up" | "dn" }) {
+  const color = dir === "up" ? UP : DN;
+  return (
+    <div className="mt-3.5">
+      <div className="mb-1.5 flex items-center gap-2 text-[0.78rem] font-semibold" style={{ color }}>
+        <span className="inline-block h-2 w-2 rounded-[2px]" style={{ background: color }} aria-hidden="true" />
+        {label}
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-[0.82rem] text-[var(--sm-mut)]">—</p>
+      ) : (
+        <ul>
+          {rows.slice(0, 5).map((r) => (
+            <li key={r.s} className="flex items-center justify-between gap-2 border-b border-dashed border-[var(--sm-line2)] py-[0.3rem] text-[0.88rem] last:border-0">
+              <Link to={`/stock/${r.s}`} className="flex min-w-0 items-center gap-2 font-semibold text-[var(--sm-egg)] hover:underline">
+                <CompanyLogo symbol={r.s} size={18} />
+                <span className="truncate">{r.s}</span>
+              </Link>
+              <span className="font-semibold whitespace-nowrap tabular-nums" style={{ color }}>
+                {ty(r.net)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Sectors({ rows }: { rows: ForeignSectorAgg[] }) {
   const pos = rows.filter((r) => r.net > 0).slice(0, 6);
   const neg = rows.filter((r) => r.net < 0).slice(-6);
@@ -345,6 +375,10 @@ export default function ForeignFlows() {
 
   const useLive = range === "1" && live;
   const win = useLive ? st.data!.foreignLive! : data?.windows[range];
+  // Panel "mạnh nhất / yếu nhất" cạnh biểu đồ luôn theo PHIÊN GẦN NHẤT, không phụ
+  // thuộc bộ chọn khoảng thời gian của mục "Theo mã" bên dưới.
+  const latestWin = live ? st.data?.foreignLive : data?.windows["1"];
+  const latestNote = live ? `Trong phiên ${dmy(today)}` : latestWin ? `Phiên ${dmy(latestWin.to)}` : "";
   const winNote = useLive
     ? `Trong phiên ${dmy(today)}, bảng giá KBS`
     : data?.windows[range]
@@ -401,10 +435,20 @@ export default function ForeignFlows() {
                 <h2 className="text-[1.15rem] font-semibold">Mua bán ròng 60 phiên · {exInfo.label}</h2>
                 <span className="text-[0.82rem] text-[var(--sm-mut)]">Rê chuột vào cột để xem mua, bán, ròng từng phiên</span>
               </div>
-              <div className="mt-3 overflow-x-auto overflow-y-hidden pb-1 sm:overflow-visible">
-                <div className="min-w-[560px] sm:min-w-0">
-                  <NetChart days={days.slice(-60)} idxName={exInfo.idx} />
+              <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,290px)]">
+                <div className="min-w-0 overflow-x-auto overflow-y-hidden pb-1 sm:overflow-visible">
+                  <div className="min-w-[500px] sm:min-w-0">
+                    <NetChart days={days.slice(-60)} idxName={exInfo.idx} />
+                  </div>
                 </div>
+                <aside className="rounded-[12px] border border-[var(--sm-line)] bg-[color-mix(in_srgb,var(--sm-chart)_55%,transparent)] p-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-[0.98rem] font-semibold">Mạnh nhất · yếu nhất</h3>
+                    <span className="text-[0.73rem] text-[var(--sm-mut)] whitespace-nowrap">{latestNote}</span>
+                  </div>
+                  <MiniTop label="Mua ròng mạnh nhất" rows={latestWin?.topBuy ?? []} dir="up" />
+                  <MiniTop label="Bán ròng mạnh nhất" rows={latestWin?.topSell ?? []} dir="dn" />
+                </aside>
               </div>
             </section>
           </>
