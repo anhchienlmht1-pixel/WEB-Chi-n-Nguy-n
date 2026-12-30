@@ -894,6 +894,80 @@ b, strong { font-weight: 600; }
     linear-gradient(to bottom, rgba(236, 242, 239, 0.04) 1px, transparent 1px);
 }
 
+/* ===== Trang chủ "vũ trụ": logo Bull Stock ở tâm, các mục quay quanh ===== */
+:root { --uni-tag-bg:#fff; --uni-tag-ink:#0c2418; --uni-tag-line:#e3ede7; --uni-tag-sub:#7a8a80; }
+.theme-dark { --uni-tag-bg:rgba(20,30,22,0.92); --uni-tag-ink:#e3ece0; --uni-tag-line:rgba(185,203,169,0.2); --uni-tag-sub:#8fa882; }
+.uni-space { position:relative; min-height:860px; overflow:hidden;
+  background:radial-gradient(60% 55% at 50% 46%, rgba(16,185,129,0.22), transparent 70%),
+    radial-gradient(120% 120% at 50% 40%, #f3fbf7 0%, #e4f3ec 55%, #d7ece2 100%); }
+.theme-dark .uni-space {
+  background:radial-gradient(60% 55% at 50% 46%, rgba(16,185,129,0.28), transparent 70%),
+    radial-gradient(120% 120% at 50% 40%, #0f1c15 0%, #0a130e 100%); }
+.uni-stars { position:absolute; inset:0; pointer-events:none; opacity:.5;
+  background-image:radial-gradient(1.4px 1.4px at 12% 22%,#0e8f5f55,transparent),
+    radial-gradient(1.4px 1.4px at 82% 16%,#0e8f5f44,transparent),
+    radial-gradient(1.2px 1.2px at 68% 70%,#0e8f5f44,transparent),
+    radial-gradient(1.2px 1.2px at 26% 76%,#0e8f5f44,transparent),
+    radial-gradient(1.6px 1.6px at 90% 60%,#0e8f5f44,transparent),
+    radial-gradient(1.2px 1.2px at 42% 12%,#0e8f5f33,transparent),
+    radial-gradient(1.4px 1.4px at 8% 54%,#0e8f5f33,transparent); }
+.theme-dark .uni-stars { opacity:.85;
+  background-image:radial-gradient(1.5px 1.5px at 12% 22%,#aef0cf,transparent),
+    radial-gradient(1.5px 1.5px at 82% 16%,#9ee9c3,transparent),
+    radial-gradient(1.3px 1.3px at 68% 70%,#8fe3b8,transparent),
+    radial-gradient(1.3px 1.3px at 26% 76%,#8fe3b8,transparent),
+    radial-gradient(1.7px 1.7px at 90% 60%,#aef0cf,transparent),
+    radial-gradient(1.3px 1.3px at 42% 12%,#7fd9ab,transparent),
+    radial-gradient(1.5px 1.5px at 8% 54%,#7fd9ab,transparent); }
+.uni-system { position:absolute; inset:0; display:grid; place-items:center; }
+.uni-ringline { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50%; border:1px dashed rgba(12,120,80,0.22); }
+.theme-dark .uni-ringline { border-color:rgba(120,210,170,0.22); }
+.uni-r1 { width:400px; height:400px; animation:unispin 120s linear infinite; }
+.uni-r2 { width:700px; height:700px; animation:unispin 200s linear infinite reverse; }
+.uni-core { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:4; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px; }
+.uni-disc { width:148px; height:148px; border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(circle at 34% 28%, #39d79b 0%, #0e8f5f 48%, #0a6b49 100%);
+  box-shadow:0 0 0 10px rgba(16,185,129,0.12), 0 0 60px 6px rgba(16,185,129,0.45), inset 0 2px 10px rgba(255,255,255,0.3);
+  animation:unipulse 5s ease-in-out infinite; }
+.uni-disc img { width:78px; height:78px; }
+.uni-word { font-weight:700; font-size:1.5rem; letter-spacing:-0.01em; line-height:1; color:var(--uni-tag-ink); }
+.uni-word small { display:block; font-size:0.72rem; font-weight:600; letter-spacing:0.3em; color:#0e8f5f; margin-top:5px; }
+.uni-orbit { position:absolute; left:50%; top:50%; width:0; height:0; z-index:3; }
+.uni-spin { position:absolute; animation:unispin var(--dur) linear infinite; animation-delay:var(--delay); }
+.uni-arm { transform:translateX(var(--r)); }
+.uni-counter { animation:unispinr var(--dur) linear infinite; animation-delay:var(--delay); }
+.uni-planet { transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:7px; width:max-content; text-decoration:none; }
+.uni-ball { width:34px; height:34px; border-radius:50%;
+  background:radial-gradient(circle at 32% 26%, rgba(255,255,255,0.75), transparent 46%), var(--hue);
+  box-shadow:0 4px 12px -4px rgba(3,60,40,0.45), 0 0 0 4px rgba(255,255,255,0.55); }
+.theme-dark .uni-ball { box-shadow:0 4px 12px -4px rgba(0,0,0,0.5), 0 0 0 4px rgba(20,30,22,0.7); }
+.uni-tag { background:var(--uni-tag-bg); border:1px solid var(--uni-tag-line); border-radius:999px; padding:5px 12px; font-size:0.84rem; font-weight:600; color:var(--uni-tag-ink); white-space:nowrap; box-shadow:0 3px 10px -5px rgba(3,60,40,0.3); }
+.uni-tag small { display:block; font-weight:400; font-size:0.68rem; color:var(--uni-tag-sub); letter-spacing:0; }
+.uni-planet:hover .uni-ball { box-shadow:0 6px 16px -4px rgba(3,60,40,0.5), 0 0 0 5px rgba(16,185,129,0.35); }
+.uni-planet:hover .uni-tag { border-color:#9bd9c6; color:#0b6e49; }
+.theme-dark .uni-planet:hover .uni-tag { color:#4fd18b; }
+.uni-cta .uni-tag { background:#0e8f5f; color:#fff; border-color:transparent; }
+.uni-cta .uni-tag small { color:#d7f3e7; }
+@keyframes unispin { to { transform:rotate(360deg); } }
+@keyframes unispinr { to { transform:rotate(-360deg); } }
+@keyframes unipulse { 0%,100% { box-shadow:0 0 0 10px rgba(16,185,129,0.12),0 0 60px 6px rgba(16,185,129,0.42),inset 0 2px 10px rgba(255,255,255,0.3); } 50% { box-shadow:0 0 0 14px rgba(16,185,129,0.16),0 0 80px 12px rgba(16,185,129,0.58),inset 0 2px 10px rgba(255,255,255,0.3); } }
+.uni-hint { position:absolute; left:0; right:0; bottom:26px; text-align:center; color:var(--uni-tag-sub); font-size:13px; z-index:4; }
+.uni-mobile { display:none; max-width:460px; margin:0 auto; padding:0 20px 28px; flex-direction:column; gap:10px; }
+.uni-mrow { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--uni-tag-line); border-radius:12px; background:var(--uni-tag-bg); color:var(--uni-tag-ink); text-decoration:none; font-weight:600; }
+.uni-mcta { background:#0e8f5f; color:#fff; border-color:transparent; }
+@media (prefers-reduced-motion:reduce) {
+  .uni-r1, .uni-r2, .uni-disc { animation:none; }
+  .uni-spin { animation:none; transform:rotate(var(--start)); }
+  .uni-counter { animation:none; transform:rotate(calc(-1 * var(--start))); }
+}
+@media (max-width:760px) {
+  .uni-space { min-height:auto; }
+  .uni-system { position:static; display:block; padding:30px 0 6px; }
+  .uni-ringline, .uni-orbit, .uni-hint { display:none; }
+  .uni-core { position:static; transform:none; margin:0 auto 22px; }
+  .uni-mobile { display:flex; }
+}
+
 /* Màu biểu đồ đi theo màu chủ đạo: cột/đường chính = --chart-1, phụ = --chart-2, so sánh = xám */
 :root { --chart-1: #10b981; --chart-2: #0f766e; --chart-3: #9aa8a3; }
 .theme-dark { --chart-1: #34d399; --chart-2: #2dd4bf; --chart-3: #6d8078; }
