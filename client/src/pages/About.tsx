@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { AdvisorAndAccount, SectionHead } from "../components/HomeSections";
+import CompanyLogo from "../components/CompanyLogo";
 
 // Trang chủ "vũ trụ": logo Bull Stock ở tâm, các mục quay quanh như hành tinh.
 //  - Quỹ đạo trong: 5 mục Dữ liệu thị trường.  - Quỹ đạo ngoài: 3 ngành + Mở tài khoản.
@@ -9,6 +10,8 @@ import { AdvisorAndAccount, SectionHead } from "../components/HomeSections";
 type Planet = {
   to: string; label: string; sub?: string; hue: string;
   r: number; dur: number; start: number; cta?: boolean;
+  // Hành tinh ngành: hiện logo tổ hợp của các công ty vốn điều lệ lớn nhất (theo SSI).
+  logos?: string[];
 };
 
 const IN = 80; // chu kỳ quỹ đạo trong (s)
@@ -20,8 +23,8 @@ const PLANETS: Planet[] = [
   { to: "/khoi-ngoai", label: "Khối ngoại", sub: "Mua bán ròng", hue: "#c9a24a", r: 200, dur: IN, start: 144 },
   { to: "/tin-hieu", label: "Tín hiệu", sub: "Danh mục xu hướng", hue: "#16a34a", r: 200, dur: IN, start: 216 },
   { to: "/song-nganh", label: "Sóng ngành", sub: "Ngành nào đang lên", hue: "#2fac83", r: 200, dur: IN, start: 288 },
-  { to: "/nganh-ngan-hang", label: "Ngành ngân hàng", hue: "#0ea5a0", r: 345, dur: OUT, start: 36 },
-  { to: "/nganh-chung-khoan", label: "Ngành chứng khoán", hue: "#3b8f5f", r: 345, dur: OUT, start: 126 },
+  { to: "/nganh-ngan-hang", label: "Ngành ngân hàng", hue: "#0ea5a0", r: 345, dur: OUT, start: 36, logos: ["TCB", "MBB", "VPB", "BID", "VCB"] },
+  { to: "/nganh-chung-khoan", label: "Ngành chứng khoán", hue: "#3b8f5f", r: 345, dur: OUT, start: 126, logos: ["TCX", "SSI", "VPX", "VIX", "VCK"] },
   { to: "/nganh-bat-dong-san", label: "Ngành bất động sản", hue: "#8a6a1e", r: 345, dur: OUT, start: 216 },
   { to: "/huong-dan-mo-tai-khoan", label: "Mở tài khoản KAFI", sub: "Miễn phí · mã CHIEN005", hue: "#0e8f5f", r: 345, dur: OUT, start: 306, cta: true },
 ];
@@ -29,11 +32,26 @@ const PLANETS: Planet[] = [
 // Lệch pha để mỗi hành tinh bắt đầu ở đúng góc "start" (delay âm = tua tới).
 const delayOf = (start: number, dur: number) => `${(-(start / 360) * dur).toFixed(2)}s`;
 
+// Thân hành tinh: logo tổ hợp (hành tinh ngành) hoặc quả cầu màu.
+function PlanetNode({ p }: { p: Planet }) {
+  if (p.logos) {
+    return (
+      <span className="uni-logos">
+        {p.logos.map((s) => (
+          <CompanyLogo key={s} symbol={s} size={18} fallback="none" />
+        ))}
+      </span>
+    );
+  }
+  return <span className="uni-ball" style={{ "--hue": p.hue } as CSSProperties} />;
+}
+
 export default function About() {
   return (
     <div className="text-[var(--sm-egg)]">
       {/* 1. Vũ trụ Bull Stock */}
       <section className="uni-space border-b border-[var(--sm-line)]" aria-label="Khám phá Bull Stock">
+        <div className="uni-nebula" aria-hidden="true" />
         <div className="uni-stars" aria-hidden="true" />
         <div className="uni-system">
           <div className="uni-ringline uni-r1" aria-hidden="true" />
@@ -59,7 +77,7 @@ export default function About() {
                   <div className="uni-arm" style={{ "--r": `${p.r}px` } as CSSProperties}>
                     <div className="uni-counter" style={spin}>
                       <Link to={p.to} className={`uni-planet${p.cta ? " uni-cta" : ""}`}>
-                        <span className="uni-ball" style={{ "--hue": p.hue } as CSSProperties} />
+                        <PlanetNode p={p} />
                         <span className="uni-tag">
                           {p.label}
                           {p.sub && <small>{p.sub}</small>}
@@ -76,7 +94,7 @@ export default function About() {
           <nav className="uni-mobile" aria-label="Các mục chính">
             {PLANETS.map((p) => (
               <Link key={p.to} to={p.to} className={`uni-mrow${p.cta ? " uni-mcta" : ""}`}>
-                <span className="uni-ball" style={{ "--hue": p.hue } as CSSProperties} />
+                <PlanetNode p={p} />
                 <span>{p.label}</span>
               </Link>
             ))}

@@ -897,28 +897,76 @@ b, strong { font-weight: 600; }
 /* ===== Trang chủ "vũ trụ": logo Bull Stock ở tâm, các mục quay quanh ===== */
 :root { --uni-tag-bg:#fff; --uni-tag-ink:#0c2418; --uni-tag-line:#e3ede7; --uni-tag-sub:#7a8a80; }
 .theme-dark { --uni-tag-bg:rgba(20,30,22,0.92); --uni-tag-ink:#e3ece0; --uni-tag-line:rgba(185,203,169,0.2); --uni-tag-sub:#8fa882; }
+/* Nền vũ trụ tự dựng: không gian sâu + tinh vân emerald + trường sao */
 .uni-space { position:relative; min-height:860px; overflow:hidden;
-  background:radial-gradient(60% 55% at 50% 46%, rgba(16,185,129,0.22), transparent 70%),
-    radial-gradient(120% 120% at 50% 40%, #f3fbf7 0%, #e4f3ec 55%, #d7ece2 100%); }
-.theme-dark .uni-space {
-  background:radial-gradient(60% 55% at 50% 46%, rgba(16,185,129,0.28), transparent 70%),
-    radial-gradient(120% 120% at 50% 40%, #0f1c15 0%, #0a130e 100%); }
-.uni-stars { position:absolute; inset:0; pointer-events:none; opacity:.5;
-  background-image:radial-gradient(1.4px 1.4px at 12% 22%,#0e8f5f55,transparent),
-    radial-gradient(1.4px 1.4px at 82% 16%,#0e8f5f44,transparent),
-    radial-gradient(1.2px 1.2px at 68% 70%,#0e8f5f44,transparent),
-    radial-gradient(1.2px 1.2px at 26% 76%,#0e8f5f44,transparent),
-    radial-gradient(1.6px 1.6px at 90% 60%,#0e8f5f44,transparent),
-    radial-gradient(1.2px 1.2px at 42% 12%,#0e8f5f33,transparent),
-    radial-gradient(1.4px 1.4px at 8% 54%,#0e8f5f33,transparent); }
-.theme-dark .uni-stars { opacity:.85;
-  background-image:radial-gradient(1.5px 1.5px at 12% 22%,#aef0cf,transparent),
-    radial-gradient(1.5px 1.5px at 82% 16%,#9ee9c3,transparent),
-    radial-gradient(1.3px 1.3px at 68% 70%,#8fe3b8,transparent),
-    radial-gradient(1.3px 1.3px at 26% 76%,#8fe3b8,transparent),
-    radial-gradient(1.7px 1.7px at 90% 60%,#aef0cf,transparent),
-    radial-gradient(1.3px 1.3px at 42% 12%,#7fd9ab,transparent),
-    radial-gradient(1.5px 1.5px at 8% 54%,#7fd9ab,transparent); }
+  background:radial-gradient(130% 120% at 50% 40%, #0a1f1a 0%, #06130f 56%, #020a08 100%); }
+/* tinh vân: các khối màu mềm, làm mờ + hòa sáng → đám mây dải ngân hà */
+.uni-nebula { position:absolute; inset:-12%; pointer-events:none; mix-blend-mode:screen; filter:blur(40px); opacity:.92;
+  background:
+    radial-gradient(26% 20% at 47% 45%, rgba(88,224,180,0.50), transparent 70%),
+    radial-gradient(32% 25% at 56% 51%, rgba(58,168,200,0.42), transparent 72%),
+    radial-gradient(20% 16% at 40% 56%, rgba(120,200,255,0.30), transparent 70%),
+    radial-gradient(28% 22% at 62% 41%, rgba(150,128,230,0.26), transparent 72%),
+    radial-gradient(16% 13% at 50% 48%, rgba(235,245,255,0.40), transparent 66%),
+    radial-gradient(44% 32% at 49% 49%, rgba(30,110,100,0.45), transparent 76%);
+  animation:uni-drift 26s ease-in-out infinite alternate; }
+/* trường sao */
+.uni-stars { position:absolute; inset:0; pointer-events:none; animation:unitwinkle 6s ease-in-out infinite;
+  background-repeat:no-repeat;
+  background-image:
+    radial-gradient(1.4px 1.4px at 6% 12%,#fff,transparent),
+    radial-gradient(1.3px 1.3px at 14% 32%,#eafff5,transparent),
+    radial-gradient(1.4px 1.4px at 9% 54%,#d6ecff,transparent),
+    radial-gradient(1.2px 1.2px at 4% 74%,#fff,transparent),
+    radial-gradient(1.3px 1.3px at 11% 88%,#cfe3ff,transparent),
+    radial-gradient(1.4px 1.4px at 19% 20%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 23% 44%,#eafff5,transparent),
+    radial-gradient(1.3px 1.3px at 17% 66%,#d6ecff,transparent),
+    radial-gradient(1.2px 1.2px at 27% 82%,#fff,transparent),
+    radial-gradient(1.4px 1.4px at 31% 14%,#cfe3ff,transparent),
+    radial-gradient(1.2px 1.2px at 34% 38%,#fff,transparent),
+    radial-gradient(1.3px 1.3px at 29% 60%,#eafff5,transparent),
+    radial-gradient(1.2px 1.2px at 37% 78%,#d6ecff,transparent),
+    radial-gradient(1.3px 1.3px at 43% 24%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 44% 66%,#cfe3ff,transparent),
+    radial-gradient(1.4px 1.4px at 51% 10%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 54% 34%,#eafff5,transparent),
+    radial-gradient(1.3px 1.3px at 49% 86%,#d6ecff,transparent),
+    radial-gradient(1.2px 1.2px at 57% 72%,#fff,transparent),
+    radial-gradient(1.4px 1.4px at 62% 18%,#cfe3ff,transparent),
+    radial-gradient(1.2px 1.2px at 66% 42%,#fff,transparent),
+    radial-gradient(1.3px 1.3px at 59% 64%,#eafff5,transparent),
+    radial-gradient(1.2px 1.2px at 64% 84%,#d6ecff,transparent),
+    radial-gradient(1.4px 1.4px at 71% 26%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 74% 50%,#cfe3ff,transparent),
+    radial-gradient(1.3px 1.3px at 69% 70%,#fff,transparent),
+    radial-gradient(1.4px 1.4px at 77% 14%,#eafff5,transparent),
+    radial-gradient(1.2px 1.2px at 82% 36%,#d6ecff,transparent),
+    radial-gradient(1.3px 1.3px at 78% 60%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 84% 80%,#cfe3ff,transparent),
+    radial-gradient(1.4px 1.4px at 88% 24%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 91% 48%,#eafff5,transparent),
+    radial-gradient(1.3px 1.3px at 86% 66%,#d6ecff,transparent),
+    radial-gradient(1.4px 1.4px at 94% 16%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 96% 40%,#cfe3ff,transparent),
+    radial-gradient(1.3px 1.3px at 92% 74%,#fff,transparent); }
+/* vài ngôi sao sáng, có quầng */
+.uni-stars::after { content:""; position:absolute; inset:0; pointer-events:none;
+  background-repeat:no-repeat;
+  background-image:
+    radial-gradient(2.4px 2.4px at 22% 24%,#fff,transparent),
+    radial-gradient(2.2px 2.2px at 73% 30%,#e4f6ff,transparent),
+    radial-gradient(2.4px 2.4px at 60% 72%,#fff,transparent),
+    radial-gradient(2.2px 2.2px at 33% 66%,#eef3ff,transparent),
+    radial-gradient(2.2px 2.2px at 84% 62%,#fff,transparent);
+  filter:drop-shadow(0 0 3px rgba(205,235,255,0.85)); }
+@keyframes unitwinkle { 0%,100% { opacity:.65; } 50% { opacity:1; } }
+@keyframes uni-drift { from { transform:translate3d(-1.5%,-1%,0) scale(1.03); } to { transform:translate3d(2%,1.5%,0) scale(1.09); } }
+/* chữ tâm + gợi ý sáng lên cho nền tối */
+.uni-space .uni-ringline { border-color:rgba(150,220,190,0.20); }
+.uni-space .uni-word { color:#eaf6ef; text-shadow:0 2px 14px rgba(0,0,0,0.55); }
+.uni-space .uni-word small { color:#4fe0a0; text-shadow:0 1px 8px rgba(0,0,0,0.5); }
+.uni-space .uni-hint { color:rgba(210,235,224,0.8); text-shadow:0 1px 8px rgba(0,0,0,0.5); }
 .uni-system { position:absolute; inset:0; display:grid; place-items:center; }
 .uni-ringline { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50%; border:1px dashed rgba(12,120,80,0.22); }
 .theme-dark .uni-ringline { border-color:rgba(120,210,170,0.22); }
@@ -940,10 +988,13 @@ b, strong { font-weight: 600; }
 .uni-ball { width:34px; height:34px; border-radius:50%;
   background:radial-gradient(circle at 32% 26%, rgba(255,255,255,0.75), transparent 46%), var(--hue);
   box-shadow:0 4px 12px -4px rgba(3,60,40,0.45), 0 0 0 4px rgba(255,255,255,0.55); }
-.theme-dark .uni-ball { box-shadow:0 4px 12px -4px rgba(0,0,0,0.5), 0 0 0 4px rgba(20,30,22,0.7); }
+.theme-dark .uni-ball { box-shadow:0 4px 12px -4px rgba(0,0,0,0.5), 0 0 0 4px rgba(255,255,255,0.28); }
 .uni-tag { background:var(--uni-tag-bg); border:1px solid var(--uni-tag-line); border-radius:999px; padding:5px 12px; font-size:0.84rem; font-weight:600; color:var(--uni-tag-ink); white-space:nowrap; box-shadow:0 3px 10px -5px rgba(3,60,40,0.3); }
 .uni-tag small { display:block; font-weight:400; font-size:0.68rem; color:var(--uni-tag-sub); letter-spacing:0; }
 .uni-planet:hover .uni-ball { box-shadow:0 6px 16px -4px rgba(3,60,40,0.5), 0 0 0 5px rgba(16,185,129,0.35); }
+/* cụm logo tổ hợp cho hành tinh ngành */
+.uni-logos { display:inline-flex; align-items:center; gap:3px; background:#fff; border:1px solid #e3ede7; border-radius:999px; padding:4px 8px; box-shadow:0 4px 14px -4px rgba(0,0,0,0.55); }
+.uni-planet:hover .uni-logos { border-color:#9bd9c6; }
 .uni-planet:hover .uni-tag { border-color:#9bd9c6; color:#0b6e49; }
 .theme-dark .uni-planet:hover .uni-tag { color:#4fd18b; }
 .uni-cta .uni-tag { background:#0e8f5f; color:#fff; border-color:transparent; }
@@ -956,7 +1007,7 @@ b, strong { font-weight: 600; }
 .uni-mrow { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--uni-tag-line); border-radius:12px; background:var(--uni-tag-bg); color:var(--uni-tag-ink); text-decoration:none; font-weight:600; }
 .uni-mcta { background:#0e8f5f; color:#fff; border-color:transparent; }
 @media (prefers-reduced-motion:reduce) {
-  .uni-r1, .uni-r2, .uni-disc { animation:none; }
+  .uni-r1, .uni-r2, .uni-disc, .uni-stars, .uni-nebula { animation:none; }
   .uni-spin { animation:none; transform:rotate(var(--start)); }
   .uni-counter { animation:none; transform:rotate(calc(-1 * var(--start))); }
 }
