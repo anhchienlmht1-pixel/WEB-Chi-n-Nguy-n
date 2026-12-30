@@ -28,7 +28,7 @@ const PLANETS: Planet[] = [
   { to: "/song-nganh", label: "Sóng ngành", sub: "Ngành nào đang lên", hue: "#2fac83", r: 200, dur: IN, start: 288 },
   { to: "/nganh-ngan-hang", label: "Ngành ngân hàng", hue: "#0ea5a0", r: 345, dur: OUT, start: 36, logos: ["TCB", "MBB", "VPB", "BID", "VCB"] },
   { to: "/nganh-chung-khoan", label: "Ngành chứng khoán", hue: "#3b8f5f", r: 345, dur: OUT, start: 126, logos: ["TCX", "SSI", "VPX", "VIX", "VCK"] },
-  { to: "/nganh-bat-dong-san", label: "Ngành bất động sản", hue: "#8a6a1e", r: 345, dur: OUT, start: 216 },
+  { to: "/nganh-bat-dong-san", label: "Ngành bất động sản", hue: "#8a6a1e", r: 345, dur: OUT, start: 216, logos: ["VHM", "VIC", "NVL", "VRE", "KDH"] },
   { to: "/huong-dan-mo-tai-khoan", label: "Mở tài khoản KAFI", sub: "Miễn phí · mã CHIEN005", hue: "#0e8f5f", r: 345, dur: OUT, start: 306, cta: true, icon: "kafi" },
 ];
 
