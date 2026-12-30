@@ -1003,6 +1003,10 @@ b, strong { font-weight: 600; }
 .uni-bs b { font-size:9px; font-weight:700; letter-spacing:0.06em; color:#fff; border-radius:5px; padding:2px 6px; line-height:1.25; text-align:center; }
 .uni-buy { background:#16a34a; }
 .uni-sell { background:#e23b3b; }
+/* logo app KAFI cho hành tinh Mở tài khoản */
+.uni-kafi { display:grid; place-items:center; }
+.uni-kafi img { width:40px; height:40px; border-radius:11px; display:block; box-shadow:0 4px 14px -4px rgba(0,0,0,0.55), 0 0 0 3px rgba(255,255,255,0.5); }
+.uni-planet:hover .uni-kafi img { box-shadow:0 6px 16px -4px rgba(0,0,0,0.6), 0 0 0 4px rgba(16,185,129,0.4); }
 .uni-planet:hover .uni-tag { border-color:#9bd9c6; color:#0b6e49; }
 .theme-dark .uni-planet:hover .uni-tag { color:#4fd18b; }
 .uni-cta .uni-tag { background:#0e8f5f; color:#fff; border-color:transparent; }

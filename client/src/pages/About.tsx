@@ -12,8 +12,9 @@ type Planet = {
   r: number; dur: number; start: number; cta?: boolean;
   // Hành tinh ngành: hiện logo tổ hợp của các công ty vốn điều lệ lớn nhất (theo SSI).
   logos?: string[];
-  // Icon đặc biệt: "candles" = nến (Định giá), "indexline" = đường VN-Index (Toàn cảnh), "buysell" = nhãn BUY/SELL (Tín hiệu).
-  icon?: "candles" | "indexline" | "buysell";
+  // Icon đặc biệt: "candles" = nến (Định giá), "indexline" = đường VN-Index (Toàn cảnh),
+  // "buysell" = nhãn BUY/SELL (Tín hiệu), "kafi" = logo app KAFI (Mở tài khoản).
+  icon?: "candles" | "indexline" | "buysell" | "kafi";
 };
 
 const IN = 80; // chu kỳ quỹ đạo trong (s)
@@ -28,7 +29,7 @@ const PLANETS: Planet[] = [
   { to: "/nganh-ngan-hang", label: "Ngành ngân hàng", hue: "#0ea5a0", r: 345, dur: OUT, start: 36, logos: ["TCB", "MBB", "VPB", "BID", "VCB"] },
   { to: "/nganh-chung-khoan", label: "Ngành chứng khoán", hue: "#3b8f5f", r: 345, dur: OUT, start: 126, logos: ["TCX", "SSI", "VPX", "VIX", "VCK"] },
   { to: "/nganh-bat-dong-san", label: "Ngành bất động sản", hue: "#8a6a1e", r: 345, dur: OUT, start: 216 },
-  { to: "/huong-dan-mo-tai-khoan", label: "Mở tài khoản KAFI", sub: "Miễn phí · mã CHIEN005", hue: "#0e8f5f", r: 345, dur: OUT, start: 306, cta: true },
+  { to: "/huong-dan-mo-tai-khoan", label: "Mở tài khoản KAFI", sub: "Miễn phí · mã CHIEN005", hue: "#0e8f5f", r: 345, dur: OUT, start: 306, cta: true, icon: "kafi" },
 ];
 
 // Lệch pha để mỗi hành tinh bắt đầu ở đúng góc "start" (delay âm = tua tới).
@@ -49,6 +50,13 @@ function PlanetNode({ p }: { p: Planet }) {
             <rect x="28.5" y="7" width="7" height="12" rx="1.5" fill="#16a34a" />
           </g>
         </svg>
+      </span>
+    );
+  }
+  if (p.icon === "kafi") {
+    return (
+      <span className="uni-kafi">
+        <img src="/kafi-logo.png" alt="KAFI" />
       </span>
     );
   }
