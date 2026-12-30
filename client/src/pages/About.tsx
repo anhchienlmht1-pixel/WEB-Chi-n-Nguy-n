@@ -12,15 +12,15 @@ type Planet = {
   r: number; dur: number; start: number; cta?: boolean;
   // Hành tinh ngành: hiện logo tổ hợp của các công ty vốn điều lệ lớn nhất (theo SSI).
   logos?: string[];
-  // Icon đặc biệt cho hành tinh (vd "candles" = nến Nhật cho Định giá).
-  icon?: "candles";
+  // Icon đặc biệt cho hành tinh: "candles" = nến Nhật (Định giá), "indexline" = đường VN-Index (Toàn cảnh).
+  icon?: "candles" | "indexline";
 };
 
 const IN = 80; // chu kỳ quỹ đạo trong (s)
 const OUT = 130; // chu kỳ quỹ đạo ngoài (s)
 
 const PLANETS: Planet[] = [
-  { to: "/toan-canh-thi-truong", label: "Toàn cảnh thị trường", sub: "Chỉ số · độ rộng · ngành", hue: "#10b981", r: 200, dur: IN, start: 0 },
+  { to: "/toan-canh-thi-truong", label: "Toàn cảnh thị trường", sub: "Chỉ số · độ rộng · ngành", hue: "#10b981", r: 200, dur: IN, start: 0, icon: "indexline" },
   { to: "/dinh-gia-thi-truong", label: "Định giá thị trường", sub: "P/E · P/B · E/P", hue: "#0f766e", r: 200, dur: IN, start: 72, icon: "candles" },
   { to: "/khoi-ngoai", label: "Khối ngoại", sub: "Mua bán ròng", hue: "#c9a24a", r: 200, dur: IN, start: 144 },
   { to: "/tin-hieu", label: "Tín hiệu", sub: "Danh mục xu hướng", hue: "#16a34a", r: 200, dur: IN, start: 216 },
@@ -48,6 +48,23 @@ function PlanetNode({ p }: { p: Planet }) {
             <line x1="32" y1="3" x2="32" y2="24" stroke="#16a34a" />
             <rect x="28.5" y="7" width="7" height="12" rx="1.5" fill="#16a34a" />
           </g>
+        </svg>
+      </span>
+    );
+  }
+  if (p.icon === "indexline") {
+    return (
+      <span className="uni-icon">
+        <svg width="36" height="28" viewBox="0 0 44 34" aria-hidden="true">
+          <defs>
+            <linearGradient id="uni-idx" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#16a34a" stopOpacity="0.28" />
+              <stop offset="1" stopColor="#16a34a" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M3 24 L11 20 L17 23 L24 13 L31 16 L41 6 L41 31 L3 31 Z" fill="url(#uni-idx)" />
+          <polyline points="3,24 11,20 17,23 24,13 31,16 41,6" fill="none" stroke="#16a34a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="41" cy="6" r="2.4" fill="#16a34a" />
         </svg>
       </span>
     );
