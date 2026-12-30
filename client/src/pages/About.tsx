@@ -12,8 +12,8 @@ type Planet = {
   r: number; dur: number; start: number; cta?: boolean;
   // Hành tinh ngành: hiện logo tổ hợp của các công ty vốn điều lệ lớn nhất (theo SSI).
   logos?: string[];
-  // Icon đặc biệt cho hành tinh: "candles" = nến Nhật (Định giá), "indexline" = đường VN-Index (Toàn cảnh).
-  icon?: "candles" | "indexline";
+  // Icon đặc biệt: "candles" = nến (Định giá), "indexline" = đường VN-Index (Toàn cảnh), "buysell" = nhãn BUY/SELL (Tín hiệu).
+  icon?: "candles" | "indexline" | "buysell";
 };
 
 const IN = 80; // chu kỳ quỹ đạo trong (s)
@@ -23,7 +23,7 @@ const PLANETS: Planet[] = [
   { to: "/toan-canh-thi-truong", label: "Toàn cảnh thị trường", sub: "Chỉ số · độ rộng · ngành", hue: "#10b981", r: 200, dur: IN, start: 0, icon: "indexline" },
   { to: "/dinh-gia-thi-truong", label: "Định giá thị trường", sub: "P/E · P/B · E/P", hue: "#0f766e", r: 200, dur: IN, start: 72, icon: "candles" },
   { to: "/khoi-ngoai", label: "Khối ngoại", sub: "Mua bán ròng", hue: "#c9a24a", r: 200, dur: IN, start: 144 },
-  { to: "/tin-hieu", label: "Tín hiệu", sub: "Danh mục xu hướng", hue: "#16a34a", r: 200, dur: IN, start: 216 },
+  { to: "/tin-hieu", label: "Tín hiệu", sub: "Danh mục xu hướng", hue: "#16a34a", r: 200, dur: IN, start: 216, icon: "buysell" },
   { to: "/song-nganh", label: "Sóng ngành", sub: "Ngành nào đang lên", hue: "#2fac83", r: 200, dur: IN, start: 288 },
   { to: "/nganh-ngan-hang", label: "Ngành ngân hàng", hue: "#0ea5a0", r: 345, dur: OUT, start: 36, logos: ["TCB", "MBB", "VPB", "BID", "VCB"] },
   { to: "/nganh-chung-khoan", label: "Ngành chứng khoán", hue: "#3b8f5f", r: 345, dur: OUT, start: 126, logos: ["TCX", "SSI", "VPX", "VIX", "VCK"] },
@@ -49,6 +49,16 @@ function PlanetNode({ p }: { p: Planet }) {
             <rect x="28.5" y="7" width="7" height="12" rx="1.5" fill="#16a34a" />
           </g>
         </svg>
+      </span>
+    );
+  }
+  if (p.icon === "buysell") {
+    return (
+      <span className="uni-icon">
+        <span className="uni-bs">
+          <b className="uni-buy">BUY</b>
+          <b className="uni-sell">SELL</b>
+        </span>
       </span>
     );
   }
