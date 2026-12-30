@@ -995,6 +995,9 @@ b, strong { font-weight: 600; }
 /* cụm logo tổ hợp cho hành tinh ngành */
 .uni-logos { display:inline-flex; align-items:center; gap:3px; background:#fff; border:1px solid #e3ede7; border-radius:999px; padding:4px 8px; box-shadow:0 4px 14px -4px rgba(0,0,0,0.55); }
 .uni-planet:hover .uni-logos { border-color:#9bd9c6; }
+/* node icon (nến Nhật cho Định giá) */
+.uni-icon { display:grid; place-items:center; background:#fff; border:1px solid #e3ede7; border-radius:12px; padding:6px 9px; box-shadow:0 4px 14px -4px rgba(0,0,0,0.55); }
+.uni-planet:hover .uni-icon { border-color:#9bd9c6; }
 .uni-planet:hover .uni-tag { border-color:#9bd9c6; color:#0b6e49; }
 .theme-dark .uni-planet:hover .uni-tag { color:#4fd18b; }
 .uni-cta .uni-tag { background:#0e8f5f; color:#fff; border-color:transparent; }
